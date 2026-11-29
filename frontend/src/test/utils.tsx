@@ -103,6 +103,20 @@ export function mockApi(handlers: Record<string, Handler> = {}) {
     if (method === 'GET' && path === '/api/deepwork/sessions/active')
       return new Response(null, { status: 204 });
     if (method === 'GET' && path === '/api/deepwork/sessions') return jsonResponse(200, emptyPage);
+    // Cadernos (Fase 17): nenhuma nota, flags desligadas.
+    if (method === 'GET' && path === '/api/notes') return jsonResponse(200, emptyPage);
+    if (method === 'GET' && path === '/api/notes/config')
+      return jsonResponse(200, {
+        maxTitle: 200,
+        maxBody: 200000,
+        maxNotesPerUser: 2000,
+        maxTags: 30,
+        attachmentsEnabled: false,
+        aiEnabled: false,
+      });
+    if (method === 'GET' && path === '/api/notes/titles') return jsonResponse(200, []);
+    if (method === 'GET' && /^\/api\/notes\/[^/]+\/backlinks$/.test(path))
+      return jsonResponse(200, []);
     // Horários (Fase 16): grade vazia e nenhuma aula hoje.
     if (method === 'GET' && path === '/api/schedule') return jsonResponse(200, emptySchedule);
     if (method === 'GET' && path === '/api/schedule/today') return jsonResponse(200, emptyToday);

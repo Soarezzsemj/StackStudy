@@ -29,6 +29,13 @@ const paths = {
       <path d="M7 3h11.5A2.5 2.5 0 0 1 21 5.5V17" />
     </>
   ),
+  notebook: (
+    <>
+      <rect x="5" y="3" width="14" height="18" rx="2.5" />
+      <path d="M5 8h14" />
+      <path d="M9 12h6" />
+    </>
+  ),
   grades: (
     <>
       <path d="M4 20V10" />

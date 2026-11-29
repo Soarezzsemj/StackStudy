@@ -116,18 +116,66 @@ export function refreshSession(): Promise<string | null> {
   return refreshInFlight;
 }
 
-async function request<T>(path: string, options: RequestOptions): Promise<T> {
+/** Envia com o token e, no 401, renova a sessão uma vez e repete. */
+async function authorized(path: string, options: RequestOptions): Promise<Response> {
   const useAuth = options.auth ?? true;
   const token = useAuth ? useAuthStore.getState().accessToken : null;
   let res = await sendWithRetry(path, options, token);
 
   if (res.status === 401 && useAuth) {
     const fresh = await refreshSession();
-    if (!fresh) return parse<T>(res);
+    if (!fresh) return res;
     res = await sendWithRetry(path, options, fresh);
     if (res.status === 401) useAuthStore.getState().clear('expired');
   }
-  return parse<T>(res);
+  return res;
+}
+
+async function request<T>(path: string, options: RequestOptions): Promise<T> {
+  return parse<T>(await authorized(path, options));
+}
+
+/** Nome do arquivo do `Content-Disposition` (`filename*` em UTF-8 tem preferência). */
+export function fileNameFromDisposition(header: string | null): string | undefined {
+  if (!header) return undefined;
+  const star = /filename\*=UTF-8''([^;]+)/i.exec(header);
+  if (star?.[1]) {
+    try {
+      return decodeURIComponent(star[1].trim());
+    } catch {
+      // Codificação inválida: tenta o nome simples.
+    }
+  }
+  return /filename="([^"]+)"/i.exec(header)?.[1];
+}
+
+/**
+ * GET de um arquivo (exportações .md e .zip): devolve o conteúdo e o nome sugerido pelo servidor.
+ * Erros seguem o formato JSON de sempre.
+ */
+export function apiDownload(path: string): Promise<{ blob: Blob; fileName?: string }> {
+  return trackSlow(
+    (async () => {
+      const res = await authorized(path, {});
+      if (!res.ok) return parse<never>(res);
+      return {
+        blob: await res.blob(),
+        fileName: fileNameFromDisposition(res.headers.get('Content-Disposition')),
+      };
+    })(),
+  );
+}
+
+/** Entrega um arquivo baixado ao usuário (link temporário). */
+export function saveBlob(blob: Blob, fileName: string) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = fileName;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
 }
 
 /**

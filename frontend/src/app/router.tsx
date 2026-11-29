@@ -24,6 +24,7 @@ import {
   NotFoundPage,
   ProfilePage,
   ReviewPage,
+  NotebooksPage,
   SchedulePage,
   StackPage,
 } from './lazyPages';
@@ -73,6 +74,8 @@ export const routes: RouteObject[] = [
               { path: '/', element: <CockpitPage /> },
               { path: '/stack', element: <StackPage /> },
               { path: '/schedule', element: <SchedulePage /> },
+              { path: '/notebooks', element: <NotebooksPage /> },
+              { path: '/notebooks/:noteId', element: <NotebooksPage /> },
               { path: '/deep-work', element: <DeepWorkPage /> },
               { path: '/flashcards', element: <FlashcardsPage /> },
               { path: '/flashcards/decks/:deckId', element: <DeckPage /> },

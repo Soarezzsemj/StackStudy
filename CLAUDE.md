@@ -13,7 +13,7 @@ Todas as alterações ficam apenas no working tree; o dono do projeto revisa e c
 Cockpit para estudantes de qualquer curso (posicionamento neutro, ver Decisão 27). Módulos:
 **Cockpit** (`/`), **The Stack** (`/stack`), **Deep Work** (`/deep-work`), **Flashcards**
 (`/flashcards`), **Grade Predictor** (`/grades`), **Roadmaps** (`/roadmaps`), **Salas de estudo** (`/rooms`),
-**Horários** (`/schedule`). Rota interna
+**Horários** (`/schedule`), **Cadernos** (`/notebooks`). Rota interna
 `/_design` mostra o design system.
 
 | Fase | Escopo | Status |
@@ -33,6 +33,7 @@ Cockpit para estudantes de qualquer curso (posicionamento neutro, ver Decisão 2
 | 13.1 | Visual alinhado ao mockup (`docs/mockup/`): tokens centrais, shell, login/cadastro em duas colunas, rótulos de topo | ✅ |
 | 14 | Grade Predictor redesenhado (abas, regra, destaque, cenários, cartões pequenos) e matérias em grade na barra lateral | ✅ |
 | 15 | The Stack em quadro (kanban): colunas por status, arrastar/teclado/"Mover para", posição manual, filtro por matéria na URL | ✅ |
+| 17 | Cadernos: notas Markdown no banco, #tags, [[links]] e ligações, busca em português, autosave com versão, exportar .md/.zip/PDF, renderização segura | ✅ |
 | 16 | Horários: grade semanal de aulas, "hoje" no fuso do usuário, conflitos sem bloquear, dias e horários no cadastro da matéria, Cockpit e Deep Work | ✅ |
 
 ## Estrutura
@@ -51,7 +52,7 @@ DEPLOY.md            passo a passo do deploy (Neon + Render + Vercel) e backup
 ### Backend (`com.stackstudy`)
 
 Pacotes por feature: `auth` (inclui `AuthSession`), `account` (perfil, preferências, conta,
-exportação), `cockpit` (home agregada), `admin` (papel, métricas e painel de status), `roadmap` (catálogo, acesso Premium, progresso), `room` (salas, presença em memória, moderação), `schedule` (horários de aula), `subject` (inclui semestres), `task`, `session`, `flashcard`, `grade`, `common`. Em cada feature: `*Controller` → `*Service` → `*Repository`, DTOs em `dto/` (records),
+exportação), `cockpit` (home agregada), `admin` (papel, métricas e painel de status), `roadmap` (catálogo, acesso Premium, progresso), `room` (salas, presença em memória, moderação), `schedule` (horários de aula), `note` (cadernos), `subject` (inclui semestres), `task`, `session`, `flashcard`, `grade`, `common`. Em cada feature: `*Controller` → `*Service` → `*Repository`, DTOs em `dto/` (records),
 entidades JPA nunca saem do service.
 
 - `common.error`: `ApiException` + `ErrorCode` + `GlobalExceptionHandler`. Toda resposta de erro
@@ -97,6 +98,11 @@ features/stack/ StackPage (Quadro | Lista), TaskBoard (colunas, cartões, menu "
                 (`?materia=` ↔ store), viewMode.ts (visão no localStorage); lógica pura e testada
                 em board.ts, due.ts, grouping.ts, filters.ts, shortcuts.ts; queries.ts (TanStack
                 Query, inclusive `useBoardColumn` e `useMoveTask` otimista)
+features/notebooks/ NotebooksPage (/notebooks, /notebooks/:noteId; três colunas ou abas),
+                NotesSidebar, NoteEditor (Editar/Visualizar, [[ autocompletar, impressão),
+                NoteSidePanel (IA "em breve" e ligações), NoteMarkdown (renderizador seguro),
+                NotebooksExport (.zip no Perfil), useNoteAutosave (debounce + versão + conflito);
+                lógica pura e testada em noteMarkdownParse.ts, noteText.ts, folders.ts
 features/schedule/ SchedulePage (/schedule: grade, Hoje, adicionar/editar aula, sem horário,
                 imprimir), WeekGrid (grade + alternativa em lista), SchedulePanels, WeekdayToggles,
                 SubjectSlotsFields (seção do diálogo de matéria), TodayClassesCard (Cockpit);
@@ -278,6 +284,46 @@ diálogo **e** filtra pela matéria; o chip da matéria só filtra; a barra late
 (`useSetSubjectFilter`, nova entrada no histórico: o "voltar" desfaz). Etiqueta "Filtrando: X ✕"
 limpa. Voltar para /stack pelo menu restaura o filtro da sessão (troca a URL sem histórico);
 recarregar a página é sessão nova (geral). Vale nas duas visões, junto com tipo, status e busca.
+
+## Cadernos (Fase 17)
+
+**Dados (V16)**: `notes` (`user_id`, `subject_id` opcional com `SET NULL`, `title` ≤ 200,
+`title_key` = título sem acentos/minúsculas, `body_md`, `search` tsvector + GIN, `version` para
+bloqueio otimista), `note_tags (note_id, tag)` e `note_links (from_note_id, to_title,
+to_note_id)`. "Pastas" = matérias + "Sem matéria", sem aninhar. Texto **no banco**, nunca em disco.
+
+- Limites em `stackstudy.notes.*` (título 200, corpo 200 mil, 2000 notas/usuário, 30 tags/nota,
+  120 escritas/min/usuário pelo `RateLimiter`; `.zip` 5 a cada 10 min). 409 `NOTE_LIMIT_REACHED`.
+- API `/api/notes`: `GET ?subjectId=&withoutSubject=&tag=&q=&page=&size=` (sem o corpo; com `q`,
+  trecho + `highlights`), `POST`, `GET/PUT/DELETE /{id}` (PUT exige `version`; velha = 409
+  `NOTE_VERSION_CONFLICT`, também via `@Version` numa corrida), `GET /{id}/backlinks`,
+  `GET /titles?q=` (autocompletar), `GET /tags`, `GET /config` (limites e flags),
+  `GET /{id}/export` (.md com front matter) e `GET /export` (.zip em fluxo, pasta por matéria,
+  nomes seguros por `NoteText.safeFileName`).
+- Ao salvar: `#tags` e `[[Título]]` saem do texto (`NoteText`, fora de código); links resolvem
+  pela `title_key` só entre notas do usuário (repetido = a mais antiga). Criar, renomear e apagar
+  chamam `NoteIndex.resolve` para o título novo e o antigo.
+- **Busca**: o vetor é gravado por SQL com o texto já sem acentos (`NoteText.foldAligned`; o
+  `unaccent` do Postgres não é IMMUTABLE e pediria extensão), `plainto_tsquery('portuguese')`,
+  título casando primeiro (`LIKE` na `title_key`), depois `ts_rank`. Trecho e destaques calculados
+  em Java (mesmo tamanho do original, sem HTML).
+- Títulos e textos nunca vão para log. Exportação LGPD: `notes`, `noteTags`, `noteLinks`.
+- `NOTE_ATTACHMENTS_ENABLED` (padrão false): só a interface `NoteAttachmentStorage`; ligar sem
+  implementação impede o boot. `NOTES_AI_ENABLED` (padrão false): a tela só diz "em breve".
+
+**Renderização (segurança)**: `noteMarkdownParse.ts` → árvore → elementos React; **nunca**
+`innerHTML`. Tag HTML vira texto; link só `http(s)`/`mailto` (`safeHref` tira espaços e controles
+antes de olhar o esquema), com `target="_blank" rel="noopener noreferrer nofollow"`; imagem por URL
+**não é carregada** (texto alternativo + aviso). `NoteMarkdown.test.tsx` cobre `<script>`,
+`javascript:` (inclusive com maiúsculas e tab), `onerror`, SVG, `data:`, `vbscript:`, `file:`.
+
+**Tela**: três colunas (≥ 1280 px) ou abas Notas/Editor/Ligações. Autosave 1,5 s após parar de
+digitar, um envio por vez, com a `version`; 409 = aviso com "Recarregar" e "Manter minha versão"
+(copia o texto para a área de transferência e grava por cima). `beforeunload` com alteração
+pendente; trocar de nota salva na hora. Tags vivem no texto ("+ tag" acrescenta `#tag`).
+`[[` abre o autocompletar (combobox + listbox); link sem nota = tracejado, clique cria. "Exportar
+PDF" = impressão com `.note-print` (cabeçalho com matéria e data, rodapé, quebras de página). O
+`.zip` fica em Perfil › Privacidade e dados.
 
 ## Horários (Fase 16)
 
@@ -1054,3 +1100,14 @@ Passo a passo em `DEPLOY.md`. Resumo da arquitetura:
     `.ics` ficaram para depois (precisam de e-mail/push ou de assinatura de calendário).
 114. Vitest com `testTimeout` de 15 s: telas inteiras com `userEvent` levam 2–3 s sozinhas e
     passavam dos 5 s com todos os arquivos em paralelo.
+115. **Texto das notas no Postgres**, nunca em disco (o Render free apaga o disco a cada deploy).
+    Anexos ficam para quando houver armazenamento de objetos (flag + interface já prontas).
+116. **Renderizador próprio** (como nos flashcards) em vez de biblioteca + sanitizador: sem HTML
+    no caminho, a superfície de XSS é só o que o parser aceita, e o pacote não cresce.
+117. **Busca com o texto sem acentos gravado pela aplicação** (tsvector por SQL a cada escrita) em
+    vez da extensão `unaccent`: funciona no Neon sem permissão extra e mantém o índice GIN.
+118. **Tags vivem no texto** (como no Obsidian): uma fonte só; "+ tag" escreve `#tag` no fim.
+119. **Títulos podem repetir**; link resolve para a nota mais antiga com aquele título.
+120. Apagar a matéria **não apaga as notas** (ficam em "Sem matéria"), como os decks.
+121. Testes com pool Hikari de 4 conexões: o cache de contextos do Spring (um por combinação de
+    propriedades) esgotava as 100 conexões do Postgres de teste.

@@ -51,6 +51,7 @@ vi.mock('@/app/lazyPages', async () => {
     rooms,
     signup,
     schedule,
+    notebooks,
   ] = await Promise.all([
     import('@/features/cockpit/CockpitPage'),
     import('@/features/stack/StackPage'),
@@ -68,6 +69,7 @@ vi.mock('@/app/lazyPages', async () => {
     import('@/features/rooms/RoomsPage'),
     import('@/features/auth/signup/SignupPage'),
     import('@/features/schedule/SchedulePage'),
+    import('@/features/notebooks/NotebooksPage'),
   ]);
   return {
     CockpitPage: cockpit.CockpitPage,
@@ -86,6 +88,7 @@ vi.mock('@/app/lazyPages', async () => {
     RoomsPage: rooms.RoomsPage,
     SignupPage: signup.SignupPage,
     SchedulePage: schedule.SchedulePage,
+    NotebooksPage: notebooks.NotebooksPage,
   };
 });
 

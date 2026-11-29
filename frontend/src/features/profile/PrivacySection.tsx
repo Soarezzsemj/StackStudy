@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { NotebooksExport } from '@/features/notebooks/NotebooksExport';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { Button, Card, Dialog, ErrorState, Icon, TextField } from '@/components/ui';
@@ -51,6 +52,8 @@ export function PrivacySection({ user }: { user: User }) {
           </div>
           {exportData.error && <ErrorState message={errorMessage(t, exportData.error)} />}
         </div>
+
+        <NotebooksExport />
 
         <div className="flex flex-col gap-3 border-t border-border pt-6">
           <h3 className="label text-danger">{t('profile.privacy.deleteTitle')}</h3>

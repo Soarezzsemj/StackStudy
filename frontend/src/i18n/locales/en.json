@@ -28,7 +28,8 @@
     "admin": "Administration",
     "roadmaps": "Roadmaps",
     "rooms": "Study rooms",
-    "schedule": "Schedule"
+    "schedule": "Schedule",
+    "notebooks": "Notebooks"
   },
   "shell": {
     "root": "~/stackstudy",
@@ -142,7 +143,9 @@
     "INVALID_VERIFICATION_TOKEN": "This confirmation link is invalid or has expired.",
     "UNSUPPORTED_IMAGE": "Use a JPEG or PNG image up to 2 MB.",
     "TASK_NOT_IN_COLUMN": "The reference task moved to another column. Refresh the board and try again.",
-    "SLOT_LIMIT_REACHED": "Class time limit reached (6 per subject and 60 in total)."
+    "SLOT_LIMIT_REACHED": "Class time limit reached (6 per subject and 60 in total).",
+    "NOTE_VERSION_CONFLICT": "This note was saved elsewhere. Reload to see the newest version.",
+    "NOTE_LIMIT_REACHED": "You reached the note limit for your account."
   },
   "pages": {
     "cockpit": {
@@ -1970,5 +1973,90 @@
       "open": "See schedule"
     },
     "deepWorkNotice": "You are in class time for {{subject}} (until {{time}})."
+  },
+  "notebooks": {
+    "title": "Notebooks",
+    "newNote": "Note",
+    "untitled": "Untitled",
+    "noSubject": "No subject",
+    "search": "Search notes",
+    "searchPlaceholder": "Search notes",
+    "results": "Search results",
+    "noResults": "No notes found.",
+    "empty": "No notes yet. Create the first one with \"+ Note\".",
+    "foldersLabel": "Notes by subject",
+    "loadError": "Could not load the notes.",
+    "noteError": "Could not open this note.",
+    "loadMore": "Load more",
+    "footer_one": "{{count}} note · {{folders}} folders. Your text is saved to your account and you can export everything anytime.",
+    "footer_other": "{{count}} notes · {{folders}} folders. Your text is saved to your account and you can export everything anytime.",
+    "pickTitle": "Pick a note",
+    "pickBody": "Open a note from the list or create a new one. Folders are your subjects.",
+    "tabsLabel": "Screen parts",
+    "tabs": {
+      "notes": "Notes",
+      "editor": "Editor",
+      "links": "Links"
+    },
+    "editor": {
+      "breadcrumb": "Folder and note",
+      "modeLabel": "Editor mode",
+      "mode": {
+        "edit": "Edit",
+        "view": "Preview"
+      },
+      "exportPdf": "Export PDF",
+      "exportMd": ".md",
+      "title": "Note title",
+      "body": "Note text (Markdown)",
+      "bodyPlaceholder": "Write in Markdown. Use #tag to label and [[Title]] to link notes.",
+      "tags": "Note tags",
+      "addTag": "+ tag",
+      "newTag": "New tag",
+      "folder": "Folder",
+      "suggestions": "Notes with this title",
+      "words_one": "{{count}} word",
+      "words_other": "{{count}} words",
+      "conflict": "This note was saved in another tab or device after you opened it. Reload to see the other version, or keep yours (your text is also copied to the clipboard).",
+      "reload": "Reload",
+      "keepMine": "Keep my version"
+    },
+    "status": {
+      "saved": "Saved",
+      "savedNow": "Saved just now",
+      "saving": "Saving…",
+      "dirty": "Unsaved changes",
+      "untitled": "Add a title to save",
+      "error": "Could not save",
+      "conflict": "Conflict: nothing was saved"
+    },
+    "render": {
+      "imageBlocked": "Image not loaded: {{alt}}",
+      "imageNoAlt": "no description",
+      "imageBlockedHint": "Images from external addresses are not loaded, so the reader is not revealed.",
+      "openLink": "Open note \"{{title}}\"",
+      "createLink": "Create note \"{{title}}\"",
+      "taskDone": "Done",
+      "taskOpen": "To do"
+    },
+    "ai": {
+      "title": "AI on this note",
+      "soon": "AI in notebooks coming soon: summaries, key points and flashcards from the note."
+    },
+    "backlinks": {
+      "title": "Links to this note",
+      "none": "No note links here yet.",
+      "loadError": "Could not load the links."
+    },
+    "print": {
+      "footer": "Made with StackStudy"
+    },
+    "export": {
+      "title": "Export notebooks",
+      "hint": "All your notes in a .zip file: one folder per subject and one .md file per note.",
+      "button": "Export notebooks (.zip)",
+      "exporting": "Exporting…",
+      "done": "File downloaded."
+    }
   }
 }

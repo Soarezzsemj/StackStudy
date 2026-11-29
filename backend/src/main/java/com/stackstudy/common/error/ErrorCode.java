@@ -31,6 +31,9 @@ public enum ErrorCode {
   TASK_NOT_IN_COLUMN(HttpStatus.CONFLICT),
   // Horários (Fase 16): até 6 por matéria e 60 por usuário.
   SLOT_LIMIT_REACHED(HttpStatus.CONFLICT),
+  // Cadernos (Fase 17): salvar com versão velha (outra aba salvou antes) e limite de notas.
+  NOTE_VERSION_CONFLICT(HttpStatus.CONFLICT),
+  NOTE_LIMIT_REACHED(HttpStatus.CONFLICT),
   // Etapa Premium com ROADMAPS_PREMIUM_ENABLED=true e sem direito.
   ROADMAP_STAGE_LOCKED(HttpStatus.FORBIDDEN),
   // Salas de estudo (Fase 10).

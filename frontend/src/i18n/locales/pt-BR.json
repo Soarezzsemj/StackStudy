@@ -28,7 +28,8 @@
     "admin": "Administração",
     "roadmaps": "Roadmaps",
     "rooms": "Salas de estudo",
-    "schedule": "Horários"
+    "schedule": "Horários",
+    "notebooks": "Cadernos"
   },
   "shell": {
     "root": "~/stackstudy",
@@ -142,7 +143,9 @@
     "INVALID_VERIFICATION_TOKEN": "Este link de confirmação é inválido ou expirou.",
     "UNSUPPORTED_IMAGE": "Use uma imagem JPEG ou PNG de até 2 MB.",
     "TASK_NOT_IN_COLUMN": "A tarefa de referência mudou de coluna. Atualize o quadro e tente de novo.",
-    "SLOT_LIMIT_REACHED": "Limite de horários atingido (6 por matéria e 60 no total)."
+    "SLOT_LIMIT_REACHED": "Limite de horários atingido (6 por matéria e 60 no total).",
+    "NOTE_VERSION_CONFLICT": "Esta nota foi salva em outro lugar. Recarregue para ver a versão mais nova.",
+    "NOTE_LIMIT_REACHED": "Você chegou ao limite de notas da conta."
   },
   "pages": {
     "cockpit": {
@@ -1970,5 +1973,90 @@
       "open": "Ver horários"
     },
     "deepWorkNotice": "Você está em horário de aula de {{subject}} (até {{time}})."
+  },
+  "notebooks": {
+    "title": "Cadernos",
+    "newNote": "Nota",
+    "untitled": "Sem título",
+    "noSubject": "Sem matéria",
+    "search": "Buscar nas notas",
+    "searchPlaceholder": "Buscar nas notas",
+    "results": "Resultados da busca",
+    "noResults": "Nenhuma nota encontrada.",
+    "empty": "Nenhuma nota ainda. Crie a primeira com \"+ Nota\".",
+    "foldersLabel": "Notas por matéria",
+    "loadError": "Não foi possível carregar as notas.",
+    "noteError": "Não foi possível abrir esta nota.",
+    "loadMore": "Carregar mais",
+    "footer_one": "{{count}} nota · {{folders}} pastas. Seu texto fica salvo na conta e você exporta tudo quando quiser.",
+    "footer_other": "{{count}} notas · {{folders}} pastas. Seu texto fica salvo na conta e você exporta tudo quando quiser.",
+    "pickTitle": "Escolha uma nota",
+    "pickBody": "Abra uma nota na lista ou crie uma nova. As pastas são as suas matérias.",
+    "tabsLabel": "Partes da tela",
+    "tabs": {
+      "notes": "Notas",
+      "editor": "Editor",
+      "links": "Ligações"
+    },
+    "editor": {
+      "breadcrumb": "Pasta e nota",
+      "modeLabel": "Modo do editor",
+      "mode": {
+        "edit": "Editar",
+        "view": "Visualizar"
+      },
+      "exportPdf": "Exportar PDF",
+      "exportMd": ".md",
+      "title": "Título da nota",
+      "body": "Texto da nota (Markdown)",
+      "bodyPlaceholder": "Escreva em Markdown. Use #tag para marcar e [[Título]] para ligar notas.",
+      "tags": "Tags da nota",
+      "addTag": "+ tag",
+      "newTag": "Nova tag",
+      "folder": "Pasta",
+      "suggestions": "Notas com esse título",
+      "words_one": "{{count}} palavra",
+      "words_other": "{{count}} palavras",
+      "conflict": "Esta nota foi salva em outra aba ou aparelho depois que você abriu. Recarregue para ver a outra versão, ou mantenha a sua (o seu texto também vai para a área de transferência).",
+      "reload": "Recarregar",
+      "keepMine": "Manter minha versão"
+    },
+    "status": {
+      "saved": "Salvo",
+      "savedNow": "Salvo agora",
+      "saving": "Salvando…",
+      "dirty": "Alterações não salvas",
+      "untitled": "Dê um título para salvar",
+      "error": "Não foi possível salvar",
+      "conflict": "Conflito: nada foi salvo"
+    },
+    "render": {
+      "imageBlocked": "Imagem não carregada: {{alt}}",
+      "imageNoAlt": "sem descrição",
+      "imageBlockedHint": "Imagens por endereço externo não são carregadas, para não revelar quem está lendo.",
+      "openLink": "Abrir a nota \"{{title}}\"",
+      "createLink": "Criar a nota \"{{title}}\"",
+      "taskDone": "Feito",
+      "taskOpen": "A fazer"
+    },
+    "ai": {
+      "title": "IA nesta nota",
+      "soon": "IA nos cadernos em breve: resumos, pontos-chave e flashcards a partir da nota."
+    },
+    "backlinks": {
+      "title": "Ligações para esta nota",
+      "none": "Nenhuma nota aponta para esta ainda.",
+      "loadError": "Não foi possível carregar as ligações."
+    },
+    "print": {
+      "footer": "Feito no StackStudy"
+    },
+    "export": {
+      "title": "Exportar cadernos",
+      "hint": "Todas as suas notas num arquivo .zip: uma pasta por matéria e um arquivo .md por nota.",
+      "button": "Exportar cadernos (.zip)",
+      "exporting": "Exportando…",
+      "done": "Arquivo baixado."
+    }
   }
 }

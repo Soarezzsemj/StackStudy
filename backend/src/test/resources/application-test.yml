@@ -1,3 +1,10 @@
+# Os testes guardam vários contextos do Spring em cache (um por combinação de propriedades), e
+# cada um mantém seu pool aberto no mesmo Postgres de teste (máx. 100 conexões): pool pequeno.
+spring:
+  datasource:
+    hikari:
+      maximum-pool-size: 4
+      minimum-idle: 1
 stackstudy:
   security:
     jwt:

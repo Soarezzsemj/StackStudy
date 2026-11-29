@@ -386,6 +386,66 @@
     box-shadow: none !important;
   }
 
+  /* Cadernos (Fase 17): "Exportar PDF" imprime só a nota, legível e sem menus. */
+  .notebooks-page .note-print {
+    display: block !important;
+    color: #000;
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: 12pt;
+    line-height: 1.6;
+  }
+
+  .note-print * {
+    color: #000 !important;
+    background: none !important;
+    border-color: #999 !important;
+  }
+
+  .note-print-header {
+    margin-bottom: 12pt;
+    border-bottom: 1px solid #999;
+    padding-bottom: 4pt;
+    font-size: 9pt;
+  }
+
+  .note-print-title {
+    margin: 0 0 12pt;
+    font-size: 22pt;
+    line-height: 1.2;
+  }
+
+  .note-print h2,
+  .note-print h3,
+  .note-print h4 {
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+
+  .note-print pre,
+  .note-print blockquote,
+  .note-print li,
+  .note-print img {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .note-print p {
+    orphans: 3;
+    widows: 3;
+  }
+
+  .note-print a[href]::after {
+    content: ' (' attr(href) ')';
+    font-size: 9pt;
+  }
+
+  .note-print-footer {
+    margin-top: 24pt;
+    border-top: 1px solid #999;
+    padding-top: 4pt;
+    font-size: 8pt;
+  }
+
   .legal-doc h2 {
     break-after: avoid;
   }

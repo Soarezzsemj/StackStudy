@@ -50,6 +50,19 @@ public class DataExportService {
         "SELECT s.* FROM subjects s JOIN semesters se ON se.id = s.semester_id"
             + " WHERE se.user_id = ? ORDER BY s.created_at");
     QUERIES.put("tasks", "SELECT * FROM tasks WHERE user_id = ? ORDER BY created_at");
+    // Cadernos (Fase 17): notas com o texto, tags e links extraídos (sem o vetor de busca).
+    QUERIES.put(
+        "notes",
+        "SELECT id, subject_id, title, body_md, version, created_at, updated_at"
+            + " FROM notes WHERE user_id = ? ORDER BY created_at");
+    QUERIES.put(
+        "noteTags",
+        "SELECT t.* FROM note_tags t JOIN notes n ON n.id = t.note_id"
+            + " WHERE n.user_id = ? ORDER BY t.note_id, t.tag");
+    QUERIES.put(
+        "noteLinks",
+        "SELECT l.* FROM note_links l JOIN notes n ON n.id = l.from_note_id"
+            + " WHERE n.user_id = ? ORDER BY l.from_note_id, l.to_title");
     // Horários (Fase 16).
     QUERIES.put(
         "classSlots", "SELECT * FROM class_slots WHERE user_id = ? ORDER BY weekday, start_time");

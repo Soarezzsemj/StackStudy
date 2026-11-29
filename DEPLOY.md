@@ -35,7 +35,8 @@ GitHub Actions ── pg_dump semanal (criptografado) ──► artifact privado
 - [ ] 7. Monitor gratuito chamando `/actuator/health/liveness` a cada 5–10 min (opcional, recomendado)
 - [ ] 8. Painel do admin: conta criada **antes**, depois `ADMIN_EMAILS` no Render (opcional)
 - [ ] 9. Roadmaps: `ROADMAPS_PREMIUM_ENABLED` ausente ou `false` (lançamento, tudo grátis)
-- [ ] 10. Leu "O que fazer se…"
+- [ ] 10. Cadernos: `NOTE_ATTACHMENTS_ENABLED` e `NOTES_AI_ENABLED` ausentes ou `false`
+- [ ] 11. Leu "O que fazer se…"
 
 ---
 
@@ -348,6 +349,39 @@ O cadastro em 3 passos funciona sem configurar nada. As variáveis abaixo são o
 
 ---
 
+## 12. Cadernos (notas no banco; anexos e IA desligados)
+
+O texto das notas fica **no Postgres** (`notes.body_md`), nunca em arquivo no servidor: o disco do
+Render free é apagado a cada deploy. Não há variável obrigatória.
+
+- **Tamanho**: até 200 mil caracteres por nota e 2000 notas por usuário (`stackstudy.notes.*` no
+  `application.yml`). No pior caso (todos no limite) isso passaria da cota free do Neon (0,5 GB);
+  na prática uma nota de aula tem poucos KB. Acompanhe `pg_database_size` no painel do admin.
+- **Busca**: full-text em português (`tsvector` + índice GIN), sem extensão do Postgres (o texto é
+  normalizado sem acentos pela aplicação). Nada a configurar no Neon.
+- **Exportar**: `.md` por nota e `.zip` com tudo (montado em fluxo, sem guardar no disco).
+- **Escritas** (autosave a cada ~1,5 s de pausa): limite de 120 por minuto por usuário, em memória.
+
+### Anexos e imagens (`NOTE_ATTACHMENTS_ENABLED`, padrão `false`)
+
+Só existe o ponto de extensão `note.NoteAttachmentStorage` (guardar, ler, apagar). **O boot falha**
+se a flag for ligada sem um bean que implemente a interface. Para ligar no futuro:
+
+1. Escolha um armazenamento de objetos (S3, Cloudflare R2, Supabase Storage...) e crie o bucket
+   **privado**; credenciais só por variável de ambiente.
+2. Implemente `NoteAttachmentStorage` (com `@Component`), uma tabela de anexos nova (migration) com
+   `user_id` (entra na exportação LGPD e é apagada em cascata) e as rotas de envio com limite de
+   tamanho e tipo conferido pelo conteúdo (como a foto de perfil).
+3. Sirva os arquivos só para o dono (URL assinada curta ou proxy pela API); nunca público.
+4. Ligue `NOTE_ATTACHMENTS_ENABLED=true` no Render.
+
+Hoje, imagem por endereço externo no Markdown **não é carregada** na tela (mostra o texto
+alternativo), para não revelar o endereço de quem lê.
+
+### IA nos cadernos (`NOTES_AI_ENABLED`, padrão `false`)
+
+A tela mostra "IA nos cadernos em breve". Não há chamada a provedor de IA nesta fase.
+
 ## O que fazer se…
 
 **O primeiro acesso demora muito (cold start).**
@@ -430,6 +464,8 @@ Quando o cold start incomodar, troque o plano do Render: serviço → **Settings
 | `REFRESH_COOKIE_SAME_SITE` | não | SameSite do cookie (padrão `Lax`). Só `Strict`, `Lax` ou `None` (este exige Secure). |
 | `ADMIN_EMAILS` | não | E-mails (vírgula) de contas **já criadas** que viram ADMIN ao iniciar. Ver "Painel do admin". |
 | `ADMIN_LINK_RENDER` / `_NEON` / `_VERCEL` / `_BACKUP` | não | Links `https://` para os painéis dos provedores no Admin: Status. |
+| `NOTE_ATTACHMENTS_ENABLED` | não | `false` (padrão). `true` exige um `NoteAttachmentStorage` (o boot falha sem ele). Ver "Cadernos". |
+| `NOTES_AI_ENABLED` | não | `false` (padrão): o painel de IA da nota mostra "em breve". |
 | `ROADMAPS_PREMIUM_ENABLED` | não | `false` (padrão): roadmaps todos grátis. `true` bloqueia as etapas PREMIUM; não ligue antes de existir assinatura. Ver "Roadmaps". |
 | `TERMS_VERSION`, `PRIVACY_VERSION`, `MIN_AGE`, `APP_URL` | não | Cadastro: versões do aceite (padrão `1.0`), idade mínima (padrão 18) e endereço do frontend. Ver "Cadastro". |
 | `EMAIL_VERIFICATION_ENABLED`, `PROFILE_PHOTO_ENABLED`, `AUTH_GOOGLE_*` | não | Desligados por padrão; ligar exige provedor/armazenamento/credenciais (o boot falha sem eles). Ver "Cadastro". |

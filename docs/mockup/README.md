@@ -17,7 +17,7 @@ Os PNGs foram otimizados sem perda (pixels idênticos, largura original de 2880 
 | Grade Predictor | `grade-predictor.png` | `/grades` | Fase 3; layout: Fase 14 | Barras do CR por semestre e o GPA 4,0 ao lado do CR 0–10 (o app mostra CR do semestre e acumulado na escala escolhida). Abas, regra, destaque, "precisa X", cenários e "Todas as matérias" já seguem o mockup. |
 | Salas de estudo | `salas-de-estudo.png` | `/rooms`, `/rooms/:id` | já existe (Fase 10) | Título curto "SALAS"; código com botão Copiar no cartão da sala; "Bloquear usuário" no cartão de regras. |
 | Horários | `horarios.png` | `/schedule` | já existe (Fase 16) | Lembrete antes da aula ("ative em Perfil") e o texto da aula atual na barra de status. |
-| Cadernos | `cadernos.png` | — | futura | Tela inteira (notas por matéria, editor, IA na nota, exportar) e o item "Cadernos" no menu. |
+| Cadernos | `cadernos.png` | `/notebooks` | já existe (Fase 17) | Painel de IA (resumo, pontos-chave, gerar flashcards/questionário): só "em breve"; contador de IA. |
 | Estudo com IA | `estudo-com-ia.png` | — | futura | Tela inteira (enviar material, gerar flashcards e questões, revisar e salvar). |
 | Planos | `planos.png` | — | futura | Tela inteira (planos, cobrança, perguntas) e o cartão "Plano grátis · IA 7 de 10" na barra lateral. |
 | Gerenciar assinatura | `gerenciar-assinatura.png` | — | futura | Tela inteira (plano atual, uso, histórico de cobranças). |

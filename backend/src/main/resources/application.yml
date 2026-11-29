@@ -119,6 +119,20 @@ stackstudy:
     suggest:
       limit: 30
       window: PT1M
+  # Cadernos (Fase 17): texto das notas no banco (nunca no disco do servidor).
+  notes:
+    max-title: 200
+    max-body: 200000
+    max-notes-per-user: 2000
+    max-tags: 30
+    # Escritas (criar, salvar, apagar) por usuário: o autosave (~1,5 s) cabe com folga.
+    writes:
+      limit: 120
+      window: PT1M
+    # Anexos e imagens: só o ponto de extensão (NoteAttachmentStorage); ver DEPLOY.md.
+    attachments-enabled: ${NOTE_ATTACHMENTS_ENABLED:false}
+    # Painel de IA na nota: a tela mostra "em breve" enquanto estiver desligado.
+    ai-enabled: ${NOTES_AI_ENABLED:false}
   # Salas de estudo (Fase 10). Presença em memória; heartbeats não tocam no banco.
   rooms:
     max-owned-rooms: 5

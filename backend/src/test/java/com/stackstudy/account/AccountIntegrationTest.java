@@ -364,6 +364,12 @@ class AccountIntegrationTest extends IntegrationTest {
     api.post("/api/subjects/" + subject + "/absences", Map.of("date", "2026-09-01", "count", 2))
         .andExpect(status().isCreated());
     api.patch("/api/me/preferences", Map.of("focusMinutes", 30)).andExpect(status().isOk());
+    // Cadernos (Fase 17): nota com tag e link.
+    api.create(
+        "/api/notes",
+        Map.of("title", "Nota " + tag, "bodyMd", "Texto #revisao [[Outra " + tag + "]]"));
+    api.put("/api/subjects/" + subject + "/slots", Map.of("groups", List.of()))
+        .andExpect(status().isOk());
   }
 
   @Test
@@ -388,7 +394,10 @@ class AccountIntegrationTest extends IntegrationTest {
             "decks",
             "cards",
             "deepWorkSettings",
-            "sessions")) {
+            "sessions",
+            "notes",
+            "noteTags",
+            "noteLinks")) {
       assertThat(export.path(section)).as(section).hasSize(1);
     }
     assertThat(export.path("cards").get(0).path("tags")).hasSize(2);
@@ -477,7 +486,9 @@ class AccountIntegrationTest extends IntegrationTest {
             "card_reviews",
             "deep_work_settings",
             "grade_settings",
-            "flashcard_settings")) {
+            "flashcard_settings",
+            "notes",
+            "class_slots")) {
       assertThat(
               jdbc.queryForObject(
                   "SELECT count(*) FROM " + table + " WHERE user_id = ?", Integer.class, aliceId))
@@ -493,6 +504,13 @@ class AccountIntegrationTest extends IntegrationTest {
     assertThat(
             jdbc.queryForObject(
                 "SELECT count(*) FROM assessments WHERE name = ?", Integer.class, "P1 Alice" + tag))
+        .isZero();
+    // Tags e links das notas vão junto (cascade a partir de notes).
+    assertThat(
+            jdbc.queryForObject(
+                "SELECT count(*) FROM note_links WHERE to_title = ?",
+                Integer.class,
+                "outra alice" + tag))
         .isZero();
 
     // Bob intacto.
