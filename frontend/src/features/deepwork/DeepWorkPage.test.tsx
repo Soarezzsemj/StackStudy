@@ -7,7 +7,7 @@ import type { DeepWorkStats, HeatmapData, StudySession } from '@/lib/api/deepwor
 import type { Semester, Subject } from '@/lib/api/stack';
 import { useAuthStore } from '@/stores/authStore';
 import { useDeepWorkStore } from '@/stores/deepWorkStore';
-import { jsonResponse, mockApi, renderWithProviders, testUser } from '@/test/utils';
+import { emptyToday, jsonResponse, mockApi, renderWithProviders, testUser } from '@/test/utils';
 
 const semester: Semester = {
   id: 's1',
@@ -119,6 +119,30 @@ describe('Deep Work page', () => {
     );
     expect(body).toEqual({ subjectId: 'sub1', taskId: null, mode: 'POMODORO', plannedMinutes: 25 });
     expect(await screen.findByRole('button', { name: 'Pausar' })).toBeInTheDocument();
+  });
+
+  it('in class time of the chosen subject, only shows a discreet notice', async () => {
+    const slot = {
+      id: 'c1',
+      subjectId: 'sub1',
+      subjectName: 'Anatomia',
+      subjectColor: '#6aa7ff',
+      weekday: 3 as const,
+      startTime: '10:00',
+      endTime: '12:00',
+    };
+    setup({
+      'GET /api/schedule/today': () =>
+        jsonResponse(200, { ...emptyToday, slotsInSemester: 1, today: [slot], current: slot }),
+    });
+    await screen.findByRole('timer');
+    expect(screen.queryByText(/horário de aula/)).not.toBeInTheDocument();
+    await userEvent.selectOptions(await screen.findByRole('combobox', { name: 'Matéria' }), 'sub1');
+    expect(
+      await screen.findByText('Você está em horário de aula de Anatomia (até 12:00).'),
+    ).toBeInTheDocument();
+    // Não bloqueia: o botão continua disponível.
+    expect(screen.getByRole('button', { name: 'Iniciar foco' })).toBeEnabled();
   });
 
   it('restores the active session from the server timestamps (survives reload)', async () => {

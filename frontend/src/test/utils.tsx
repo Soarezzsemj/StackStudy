@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryRouter, RouterProvider, type RouteObject } from 'react-router-dom';
 import { vi } from 'vitest';
 import type { GradesOverview } from '@/lib/api/grades';
+import type { ScheduleToday, ScheduleWeek } from '@/lib/api/schedule';
 import type { User } from '@/lib/api/types';
 
 export const testUser: User = {
@@ -68,6 +69,22 @@ export const emptyOverview: GradesOverview = {
   },
 };
 
+export const emptySchedule: ScheduleWeek = {
+  days: ([1, 2, 3, 4, 5, 6, 7] as const).map((weekday) => ({ weekday, slots: [] })),
+  conflicts: [],
+  unscheduled: [],
+};
+
+export const emptyToday: ScheduleToday = {
+  timeZone: 'UTC',
+  date: '2026-11-25',
+  weekday: 3,
+  now: '10:00',
+  slotsInSemester: 0,
+  today: [],
+  remaining: [],
+};
+
 /**
  * Mock de fetch roteado por `"MÉTODO /caminho"` (sem a query). Listas do The Stack sem handler
  * respondem vazio; o resto responde 404.
@@ -86,6 +103,11 @@ export function mockApi(handlers: Record<string, Handler> = {}) {
     if (method === 'GET' && path === '/api/deepwork/sessions/active')
       return new Response(null, { status: 204 });
     if (method === 'GET' && path === '/api/deepwork/sessions') return jsonResponse(200, emptyPage);
+    // Horários (Fase 16): grade vazia e nenhuma aula hoje.
+    if (method === 'GET' && path === '/api/schedule') return jsonResponse(200, emptySchedule);
+    if (method === 'GET' && path === '/api/schedule/today') return jsonResponse(200, emptyToday);
+    if (method === 'GET' && /^\/api\/subjects\/[^/]+\/slots$/.test(path))
+      return jsonResponse(200, []);
     // Grade Predictor: sem semestre, sem matérias.
     if (method === 'GET' && path === '/api/grades/overview')
       return jsonResponse(200, emptyOverview);

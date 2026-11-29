@@ -11,6 +11,9 @@ export const CockpitPage = lazy(() =>
 export const StackPage = lazy(() =>
   import('@/features/stack/StackPage').then((m) => ({ default: m.StackPage })),
 );
+export const SchedulePage = lazy(() =>
+  import('@/features/schedule/SchedulePage').then((m) => ({ default: m.SchedulePage })),
+);
 export const DeepWorkPage = lazy(() =>
   import('@/features/deepwork/DeepWorkPage').then((m) => ({ default: m.DeepWorkPage })),
 );

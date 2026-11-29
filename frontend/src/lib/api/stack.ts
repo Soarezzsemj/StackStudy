@@ -1,5 +1,6 @@
 import { api } from './client';
 import type { GradeMethod } from './grades';
+import type { SlotGroupInput } from './schedule';
 
 // Tipos e chamadas do The Stack: semestres, matérias e tarefas.
 
@@ -69,6 +70,8 @@ export interface SubjectInput {
   status?: SubjectStatus;
   /** Null = usa a preferência do usuário. */
   gradingRule?: GradeMethod | null;
+  /** Dias e horários (Fase 16), salvos junto. Ausente = não mexe; lista vazia = apaga. */
+  slots?: SlotGroupInput[];
 }
 
 export interface Task {

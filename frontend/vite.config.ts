@@ -42,6 +42,9 @@ export default defineConfig(({ mode }) => {
       css: false,
       restoreMocks: true,
       unstubGlobals: true,
+      // Telas inteiras digitando com userEvent no jsdom levam 2–3 s sozinhas; com todos os
+      // arquivos em paralelo passavam dos 5 s padrão. Travamento de verdade ainda falha.
+      testTimeout: 15_000,
     },
   };
 });

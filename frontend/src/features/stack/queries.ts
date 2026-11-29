@@ -18,6 +18,7 @@ import {
   type TaskStatus,
 } from '@/lib/api/stack';
 import { gradeKeys } from '@/features/grades/queries';
+import { invalidateSchedule } from '@/features/schedule/queries';
 import { useAuthStore } from '@/stores/authStore';
 import { boardPageSize, insertIntoPages, movedTask, removeFromPages } from './board';
 import { buildTaskQuery, type TaskFilters } from './filters';
@@ -245,6 +246,8 @@ export function useSaveSubject() {
       Promise.all([
         qc.invalidateQueries({ queryKey: stackKeys.allSubjects }),
         invalidateGrades(qc),
+        // Nome, cor e horários aparecem na grade de aulas.
+        invalidateSchedule(qc),
       ]),
   });
 }
@@ -254,7 +257,8 @@ export function useDeleteSubject() {
   return useMutation({
     mutationFn: (id: string) => stackApi.deleteSubject(id),
     // As tarefas, notas e faltas da matéria somem junto (cascade no banco).
-    onSuccess: () => Promise.all([invalidateTasks(qc), invalidateGrades(qc)]),
+    onSuccess: () =>
+      Promise.all([invalidateTasks(qc), invalidateGrades(qc), invalidateSchedule(qc)]),
   });
 }
 

@@ -16,7 +16,7 @@ Os PNGs foram otimizados sem perda (pixels idênticos, largura original de 2880 
 | Flashcards | `flashcards.png` | `/flashcards` | já existe (Fase 4) | Botão "Criar com IA"; revisão embutida na página (o app revisa em `/flashcards/review`); retenção como número do topo; lista lateral de decks com "N hoje". |
 | Grade Predictor | `grade-predictor.png` | `/grades` | Fase 3; layout: Fase 14 | Barras do CR por semestre e o GPA 4,0 ao lado do CR 0–10 (o app mostra CR do semestre e acumulado na escala escolhida). Abas, regra, destaque, "precisa X", cenários e "Todas as matérias" já seguem o mockup. |
 | Salas de estudo | `salas-de-estudo.png` | `/rooms`, `/rooms/:id` | já existe (Fase 10) | Título curto "SALAS"; código com botão Copiar no cartão da sala; "Bloquear usuário" no cartão de regras. |
-| Horários | `horarios.png` | — | futura | Tela inteira (grade semanal de aulas, "hoje", adicionar aula, conflitos) e o item "Horários" no menu. |
+| Horários | `horarios.png` | `/schedule` | já existe (Fase 16) | Lembrete antes da aula ("ative em Perfil") e o texto da aula atual na barra de status. |
 | Cadernos | `cadernos.png` | — | futura | Tela inteira (notas por matéria, editor, IA na nota, exportar) e o item "Cadernos" no menu. |
 | Estudo com IA | `estudo-com-ia.png` | — | futura | Tela inteira (enviar material, gerar flashcards e questões, revisar e salvar). |
 | Planos | `planos.png` | — | futura | Tela inteira (planos, cobrança, perguntas) e o cartão "Plano grátis · IA 7 de 10" na barra lateral. |

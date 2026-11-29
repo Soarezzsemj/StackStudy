@@ -223,6 +223,36 @@ describe('The Stack page (lista)', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
 
+  it('new subject saves days and times in the same request', async () => {
+    const { fetchMock } = setup({
+      'POST /api/subjects': (init) =>
+        jsonResponse(201, { ...anatomy, id: 'sub9', name: JSON.parse(String(init?.body)).name }),
+    });
+    const panel = await screen.findByRole('region', { name: 'Matérias' });
+    await userEvent.click(await within(panel).findByRole('button', { name: 'Nova matéria' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Nova matéria' });
+    await userEvent.type(within(dialog).getByRole('textbox', { name: 'Nome' }), 'Estatística');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Adicionar horário' }));
+    const group = within(dialog).getByRole('group', { name: 'Horário 1' });
+
+    // Sem dia escolhido, não salva.
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Salvar' }));
+    expect(within(group).getByText('Escolha pelo menos um dia.')).toBeInTheDocument();
+    expect(calls(fetchMock, 'POST', '/api/subjects')).toHaveLength(0);
+
+    await userEvent.click(within(group).getByRole('button', { name: 'terça' }));
+    await userEvent.click(within(group).getByRole('button', { name: 'quinta' }));
+    await userEvent.type(within(group).getByRole('textbox', { name: 'Sala' }), 'Sala 12');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Salvar' }));
+
+    await waitFor(() => expect(calls(fetchMock, 'POST', '/api/subjects')).toHaveLength(1));
+    const body = JSON.parse(String(calls(fetchMock, 'POST', '/api/subjects')[0]![1]!.body));
+    expect(body).toMatchObject({
+      name: 'Estatística',
+      slots: [{ weekdays: [2, 4], startTime: '08:00', endTime: '10:00', room: 'Sala 12' }],
+    });
+  });
+
   it('shows backend validation errors on the field', async () => {
     setup({
       'POST /api/subjects': () =>

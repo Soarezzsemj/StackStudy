@@ -359,6 +359,33 @@
     box-shadow: none !important;
   }
 
+  /* Horários (Fase 16): "Exportar (PDF)" = imprimir a grade da semana, sem menu nem painéis. */
+  #main {
+    overflow: visible !important;
+    padding: 0 !important;
+  }
+
+  .schedule-page header {
+    display: flex !important;
+  }
+
+  .schedule-page .page-title {
+    font-size: 28px;
+  }
+
+  .schedule-grid {
+    overflow: visible !important;
+    break-inside: avoid;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .schedule-page .card {
+    border-color: #999 !important;
+    background: none !important;
+    box-shadow: none !important;
+  }
+
   .legal-doc h2 {
     break-after: avoid;
   }

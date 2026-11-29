@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { TodayClassesCard } from '@/features/schedule/TodayClassesCard';
 import { useNavigate } from 'react-router-dom';
 import { ErrorState, PageTitle } from '@/components/ui';
 import { useActiveSession } from '@/features/deepwork/queries';
@@ -97,6 +98,7 @@ export function CockpitPage() {
                   <MiniHeatmapCard data={cockpit.data} />
                 </div>
                 <aside className="flex flex-col gap-6">
+                  <TodayClassesCard today={cockpit.data.schedule} />
                   {!(
                     cockpit.data.onboarding.hasTask && cockpit.data.onboarding.hasFocusSession
                   ) && <OnboardingCard data={cockpit.data} onStep={setup} />}

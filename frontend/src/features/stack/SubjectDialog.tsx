@@ -1,8 +1,12 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, Dialog, ErrorState, SelectField, TextField } from '@/components/ui';
 import { errorMessage, fieldErrors } from '@/features/auth/errorMessage';
 import { GradingRulePicker } from '@/features/grades/GradingRulePicker';
+import { useScheduleWeek, useSubjectSlots } from '@/features/schedule/queries';
+import { groupSlots, MAX_PER_SUBJECT, timeError } from '@/features/schedule/scheduleLogic';
+import { SubjectSlotsFields } from '@/features/schedule/SubjectSlotsFields';
+import type { SlotGroupInput } from '@/lib/api/schedule';
 import type { GradeMethod } from '@/lib/api/grades';
 import {
   SUBJECT_COLORS,
@@ -59,6 +63,21 @@ export function SubjectDialog({
   const save = useSaveSubject();
   const remove = useDeleteSubject();
   const errors = fieldErrors(save.error);
+  // Dias e horários (Fase 16): null = ainda carregando os da matéria (não envia nada).
+  const existingSlots = useSubjectSlots(subject?.id);
+  const week = useScheduleWeek();
+  const [slotGroups, setSlotGroups] = useState<SlotGroupInput[] | null>(subject ? null : []);
+  const [slotErrors, setSlotErrors] = useState(false);
+  useEffect(() => {
+    if (slotGroups === null && existingSlots.data) setSlotGroups(groupSlots(existingSlots.data));
+  }, [existingSlots.data, slotGroups]);
+  const otherSlots = (week.data?.days.flatMap((d) => d.slots) ?? []).filter(
+    (s) => s.subjectId !== subject?.id,
+  );
+  const slotsInvalid =
+    slotGroups !== null &&
+    (slotGroups.some((g) => g.weekdays.length === 0 || timeError(g.startTime, g.endTime)) ||
+      slotGroups.reduce((n, g) => n + g.weekdays.length, 0) > MAX_PER_SUBJECT);
 
   function onSubmit(e: FormEvent) {
     e.preventDefault();
@@ -67,6 +86,10 @@ export function SubjectDialog({
       return;
     }
     setNameError(undefined);
+    if (slotsInvalid) {
+      setSlotErrors(true);
+      return;
+    }
     save.mutate(
       {
         id: subject?.id,
@@ -80,6 +103,12 @@ export function SubjectDialog({
           color,
           status,
           gradingRule: gradingRule || null,
+          // Só manda os horários se a seção carregou (senão apagaria os que existem).
+          ...(slotGroups !== null
+            ? {
+                slots: slotGroups.map((g) => ({ ...g, room: g.room?.trim() || null })),
+              }
+            : {}),
         },
       },
       { onSuccess: onClose },
@@ -230,6 +259,21 @@ export function SubjectDialog({
           </div>
           {errors.color && <p className="text-sm text-danger">{errors.color}</p>}
         </fieldset>
+
+        <SubjectSlotsFields
+          groups={slotGroups}
+          onChange={setSlotGroups}
+          showErrors={slotErrors}
+          otherSlots={otherSlots}
+          loadFailed={existingSlots.isError}
+        />
+        {slotErrors &&
+          slotGroups !== null &&
+          slotGroups.reduce((n, g) => n + g.weekdays.length, 0) > MAX_PER_SUBJECT && (
+            <p role="alert" className="text-sm text-danger">
+              {t('schedule.form.errors.limit', { max: MAX_PER_SUBJECT })}
+            </p>
+          )}
 
         {confirmDelete && (
           <p id="subject-delete-warning" className="text-sm text-warning">

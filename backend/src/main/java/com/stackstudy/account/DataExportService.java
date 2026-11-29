@@ -50,6 +50,9 @@ public class DataExportService {
         "SELECT s.* FROM subjects s JOIN semesters se ON se.id = s.semester_id"
             + " WHERE se.user_id = ? ORDER BY s.created_at");
     QUERIES.put("tasks", "SELECT * FROM tasks WHERE user_id = ? ORDER BY created_at");
+    // Horários (Fase 16).
+    QUERIES.put(
+        "classSlots", "SELECT * FROM class_slots WHERE user_id = ? ORDER BY weekday, start_time");
     QUERIES.put(
         "studySessions", "SELECT * FROM study_sessions WHERE user_id = ? ORDER BY started_at");
     QUERIES.put(

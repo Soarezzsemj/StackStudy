@@ -8,7 +8,7 @@ import type { SubjectGrades } from '@/lib/api/grades';
 import { useAuthStore } from '@/stores/authStore';
 import { useStackStore } from '@/stores/stackStore';
 import { useUiStore } from '@/stores/uiStore';
-import { jsonResponse, mockApi, renderWithProviders, testUser } from '@/test/utils';
+import { emptyToday, jsonResponse, mockApi, renderWithProviders, testUser } from '@/test/utils';
 import {
   daysUntil,
   firstName,
@@ -283,6 +283,52 @@ describe('Cockpit', () => {
     expect(
       fetchMock.mock.calls.filter(([url]) => String(url).startsWith('/api/grades/overview')).length,
     ).toBeLessThanOrEqual(1);
+  });
+
+  it('cartão "Aulas de hoje" só aparece com horários (aula agora e a próxima)', async () => {
+    const slot = {
+      id: 'c1',
+      subjectId: 'sub1',
+      subjectName: 'Anatomia',
+      subjectColor: '#6aa7ff',
+      weekday: 3 as const,
+      startTime: '10:00',
+      endTime: '12:00',
+      room: 'A-110',
+    };
+    const next = {
+      ...slot,
+      id: 'c2',
+      subjectName: 'História',
+      weekday: 4 as const,
+      startTime: '08:00',
+    };
+    setup({
+      ...full,
+      schedule: {
+        ...emptyToday,
+        slotsInSemester: 2,
+        today: [slot],
+        current: slot,
+        remaining: [],
+        next,
+        nextDate: '2026-11-26',
+      },
+    });
+    const card = await screen.findByRole('region', { name: 'Aulas de hoje' });
+    expect(within(card).getByText('Agora')).toBeInTheDocument();
+    expect(within(card).getByText('Anatomia')).toBeInTheDocument();
+    expect(within(card).getByText('quinta às 08:00')).toBeInTheDocument();
+    expect(within(card).getByRole('link', { name: 'Ver horários' })).toHaveAttribute(
+      'href',
+      '/schedule',
+    );
+  });
+
+  it('sem horários, o cartão "Aulas de hoje" não aparece', async () => {
+    setup(full);
+    await screen.findByRole('region', { name: 'Próximo passo' });
+    expect(screen.queryByRole('region', { name: 'Aulas de hoje' })).not.toBeInTheDocument();
   });
 
   it('ações rápidas: nova tarefa abre o diálogo na The Stack', async () => {

@@ -1,4 +1,6 @@
 import { useId } from 'react';
+import { useScheduleToday } from '@/features/schedule/queries';
+import { useTimeZone } from '@/lib/useTimeZone';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Button, Card, Chip, ErrorState, Icon, SelectField } from '@/components/ui';
@@ -49,6 +51,11 @@ export function TimerCard({
   const now = useNow(!!active || !!breakState);
   const { start, pause, resume, cancel } = useSessionActions();
   const timerId = useId();
+  // Aviso discreto (Fase 16): a matéria do foco está em horário de aula agora. Não bloqueia nada.
+  const schedule = useScheduleToday(useTimeZone());
+  const focusSubjectId = active?.subjectId ?? subjectId;
+  const classNow = schedule.data?.current;
+  const inClass = !!classNow && !!focusSubjectId && classNow.subjectId === focusSubjectId;
 
   // Tarefas pendentes da matéria escolhida (opcional).
   const tasks = useQuery({
@@ -220,6 +227,14 @@ export function TimerCard({
         )}
       </div>
 
+      {inClass && classNow && (
+        <p role="status" className="text-center text-sm text-text-on-space">
+          {t('schedule.deepWorkNotice', {
+            subject: classNow.subjectName,
+            time: classNow.endTime,
+          })}
+        </p>
+      )}
       {subjects.length === 0 && !active && (
         <p className="text-center text-sm text-text-on-space">{t('deepWork.noSubjects')}</p>
       )}

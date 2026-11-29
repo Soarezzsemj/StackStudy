@@ -1,4 +1,5 @@
 import { api } from './client';
+import type { ScheduleToday } from './schedule';
 import type { DayTotal } from './deepwork';
 import type { SubjectGrades } from './grades';
 import type { TaskPriority, TaskStatus, TaskType } from './stack';
@@ -56,6 +57,8 @@ export interface CockpitData {
   };
   /** Roadmap principal (ausente para quem não segue nenhum). */
   roadmap?: CockpitRoadmap;
+  /** Aulas de hoje (Fase 16; ausente sem horários no semestre atual). */
+  schedule?: ScheduleToday;
 }
 
 export interface CockpitRoadmap {

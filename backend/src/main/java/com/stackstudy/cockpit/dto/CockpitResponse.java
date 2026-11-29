@@ -2,6 +2,7 @@ package com.stackstudy.cockpit.dto;
 
 import com.stackstudy.grade.dto.GradeResponses.SubjectGrades;
 import com.stackstudy.roadmap.dto.RoadmapResponses.CockpitRoadmap;
+import com.stackstudy.schedule.dto.ScheduleDtos.TodayResponse;
 import com.stackstudy.session.dto.SessionResponses.DayTotal;
 import com.stackstudy.task.TaskEnums.Priority;
 import com.stackstudy.task.TaskEnums.Status;
@@ -16,6 +17,7 @@ import java.util.UUID;
  *
  * @param today dia local no fuso pedido
  * @param roadmap roadmap principal e o próximo tópico (null se não segue nenhum)
+ * @param schedule aulas de hoje (Fase 16); null sem horários no semestre atual
  */
 public record CockpitResponse(
     String timeZone,
@@ -27,7 +29,8 @@ public record CockpitResponse(
     Flashcards flashcards,
     List<RiskSubject> atRisk,
     Onboarding onboarding,
-    CockpitRoadmap roadmap) {
+    CockpitRoadmap roadmap,
+    TodayResponse schedule) {
 
   /**
    * Foco (sessões encerradas; a sessão em andamento entra quando termina).

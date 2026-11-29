@@ -27,7 +27,8 @@
     "profile": "Profile",
     "admin": "Administration",
     "roadmaps": "Roadmaps",
-    "rooms": "Study rooms"
+    "rooms": "Study rooms",
+    "schedule": "Schedule"
   },
   "shell": {
     "root": "~/stackstudy",
@@ -140,7 +141,8 @@
     "EMAIL_NOT_VERIFIED": "Confirm your email with the link we sent before signing in.",
     "INVALID_VERIFICATION_TOKEN": "This confirmation link is invalid or has expired.",
     "UNSUPPORTED_IMAGE": "Use a JPEG or PNG image up to 2 MB.",
-    "TASK_NOT_IN_COLUMN": "The reference task moved to another column. Refresh the board and try again."
+    "TASK_NOT_IN_COLUMN": "The reference task moved to another column. Refresh the board and try again.",
+    "SLOT_LIMIT_REACHED": "Class time limit reached (6 per subject and 60 in total)."
   },
   "pages": {
     "cockpit": {
@@ -1861,5 +1863,112 @@
       "pageTitle": "Confirming your email",
       "pageSubtitle": "Just a moment."
     }
+  },
+  "schedule": {
+    "title": "Schedule",
+    "eyebrow": "Class schedule · Term {{semester}}",
+    "eyebrowNone": "Class schedule",
+    "exportPdf": "Export (PDF)",
+    "addClass": "Add class",
+    "loadError": "Could not load the schedule.",
+    "noSemesterTitle": "Start with the term",
+    "noSemesterBody": "Create the current term in The Stack to build your class schedule.",
+    "sideLabel": "Today and class editing",
+    "weekday": {
+      "short": {
+        "1": "Mon",
+        "2": "Tue",
+        "3": "Wed",
+        "4": "Thu",
+        "5": "Fri",
+        "6": "Sat",
+        "7": "Sun"
+      },
+      "long": {
+        "1": "Monday",
+        "2": "Tuesday",
+        "3": "Wednesday",
+        "4": "Thursday",
+        "5": "Friday",
+        "6": "Saturday",
+        "7": "Sunday"
+      }
+    },
+    "grid": {
+      "title": "Week",
+      "label": "Weekly class schedule",
+      "viewLabel": "How to see the week",
+      "view": {
+        "grid": "Grid",
+        "list": "List"
+      },
+      "empty": "No classes yet. Add them in the \"Add class\" panel.",
+      "noClasses": "No classes",
+      "blockLabel": "{{subject}}, {{day}}, {{start}} to {{end}}{{room}}. Edit.",
+      "roomPart": ", room {{room}}",
+      "conflicts_one": "{{count}} time conflict this week: the classes show side by side.",
+      "conflicts_other": "{{count}} time conflicts this week: the classes show side by side."
+    },
+    "today": {
+      "label": "Today",
+      "title": "Today · {{day}}",
+      "count_one": "{{count}} class",
+      "count_other": "{{count}} classes",
+      "none": "No classes today.",
+      "nextOn": "Next: {{subject}}, {{day}} at {{time}}.",
+      "now": "Now",
+      "room": "Room {{room}}",
+      "endsAt": "ends at {{time}} (in {{left}})",
+      "loadError": "Could not load today's classes."
+    },
+    "form": {
+      "title": "Add class",
+      "editTitle": "Edit class",
+      "noSubjects": "Create a subject in The Stack to add classes.",
+      "subject": "Subject",
+      "days": "Weekdays",
+      "start": "Start",
+      "end": "End",
+      "room": "Room",
+      "roomPlaceholder": "E.g. B-204",
+      "summary_one": "{{count}} class per week · {{hours}}.",
+      "summary_other": "{{count}} classes per week · {{hours}}.",
+      "repeatsUntil": "Repeats every week until the end of the term ({{date}}).",
+      "conflict": "Conflict: {{subject}} already takes {{day}}, {{start}} to {{end}}. If you save, both classes show side by side.",
+      "moreConflicts_one": "(+{{count}} other conflict)",
+      "moreConflicts_other": "(+{{count}} other conflicts)",
+      "save": "Save class",
+      "saved": "Class saved.",
+      "errors": {
+        "required": "Enter start and end.",
+        "order": "The end must be after the start.",
+        "window": "Classes go from 06:00 to 23:59.",
+        "days": "Pick at least one day.",
+        "limit": "Each subject has at most {{max}} classes per week."
+      }
+    },
+    "unscheduled": {
+      "title": "No schedule yet",
+      "add": "Add a class time for {{name}}",
+      "hint": "When you create a subject in The Stack you can already set days and room; here you only adjust."
+    },
+    "subjectSection": {
+      "title": "Days and times",
+      "hint": "Optional. Classes repeat every week within the term.",
+      "group": "Time {{n}}",
+      "addGroup": "Add a time",
+      "removeGroup": "Remove time {{n}}",
+      "loadError": "Could not load this subject's class times; they will not be changed."
+    },
+    "cockpit": {
+      "title": "Today's classes",
+      "now": "Now",
+      "next": "Next",
+      "nextToday": "today at {{time}}",
+      "nextOn": "{{day}} at {{time}}",
+      "none": "No class now or later today.",
+      "open": "See schedule"
+    },
+    "deepWorkNotice": "You are in class time for {{subject}} (until {{time}})."
   }
 }

@@ -41,7 +41,7 @@ export function AppShell() {
         {t('shell.skipToContent')}
       </a>
       <div className="flex min-h-0 flex-1">
-        <aside className="hidden w-sidebar shrink-0 border-r border-border lg:block">
+        <aside className="print-hidden hidden w-sidebar shrink-0 border-r border-border lg:block">
           <Sidebar />
         </aside>
         {/* Tablet: menu recolhido (só ícones e pontos); o botão de menu do topo abre o completo.
@@ -49,7 +49,7 @@ export function AppShell() {
         {isTablet && (
           <aside
             aria-label={t('shell.compactMenu')}
-            className="w-[4.5rem] shrink-0 border-r border-border"
+            className="print-hidden w-[4.5rem] shrink-0 border-r border-border"
           >
             <Sidebar compact />
           </aside>

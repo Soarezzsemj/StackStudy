@@ -29,6 +29,8 @@ public enum ErrorCode {
   REVIEW_NOT_LATEST(HttpStatus.CONFLICT),
   // Quadro da The Stack: a tarefa de referência não está na coluna de destino (Fase 15).
   TASK_NOT_IN_COLUMN(HttpStatus.CONFLICT),
+  // Horários (Fase 16): até 6 por matéria e 60 por usuário.
+  SLOT_LIMIT_REACHED(HttpStatus.CONFLICT),
   // Etapa Premium com ROADMAPS_PREMIUM_ENABLED=true e sem direito.
   ROADMAP_STAGE_LOCKED(HttpStatus.FORBIDDEN),
   // Salas de estudo (Fase 10).

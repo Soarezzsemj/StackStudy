@@ -2,6 +2,7 @@ package com.stackstudy.subject;
 
 import com.stackstudy.common.error.ApiException;
 import com.stackstudy.common.security.CurrentUser;
+import com.stackstudy.schedule.ScheduleService;
 import com.stackstudy.subject.dto.SubjectRequest;
 import com.stackstudy.subject.dto.SubjectResponse;
 import com.stackstudy.task.TaskRepository;
@@ -18,16 +19,19 @@ public class SubjectService {
   private final SubjectRepository subjects;
   private final SemesterService semesterService;
   private final TaskRepository tasks;
+  private final ScheduleService schedule;
   private final CurrentUser currentUser;
 
   public SubjectService(
       SubjectRepository subjects,
       SemesterService semesterService,
       TaskRepository tasks,
+      ScheduleService schedule,
       CurrentUser currentUser) {
     this.subjects = subjects;
     this.semesterService = semesterService;
     this.tasks = tasks;
+    this.schedule = schedule;
     this.currentUser = currentUser;
   }
 
@@ -63,7 +67,12 @@ public class SubjectService {
             : SubjectColors.forIndex(subjects.countBySemesterId(request.semesterId()));
     Subject subject = new Subject(request.semesterId(), request.name().trim(), color);
     apply(subject, request, color);
-    return SubjectResponse.from(subjects.save(subject), 0);
+    Subject saved = subjects.saveAndFlush(subject);
+    // Dias e horários na mesma transação: erro neles desfaz a matéria também.
+    if (request.slots() != null) {
+      schedule.replaceFor(saved, request.slots());
+    }
+    return SubjectResponse.from(saved, 0);
   }
 
   @Transactional
@@ -75,10 +84,13 @@ public class SubjectService {
     String color =
         request.color() != null ? SubjectColors.normalize(request.color()) : subject.getColor();
     apply(subject, request, color);
+    if (request.slots() != null) {
+      schedule.replaceFor(subject, request.slots());
+    }
     return SubjectResponse.from(subject, pendingCounts(List.of(subject)).getOrDefault(id, 0L));
   }
 
-  /** Apaga a matéria; as tarefas dela vão junto (ON DELETE CASCADE). */
+  /** Apaga a matéria; as tarefas e os horários dela vão junto (ON DELETE CASCADE). */
   @Transactional
   public void delete(UUID id) {
     subjects.delete(findOwned(id));

@@ -12,7 +12,8 @@ Todas as alterações ficam apenas no working tree; o dono do projeto revisa e c
 
 Cockpit para estudantes de qualquer curso (posicionamento neutro, ver Decisão 27). Módulos:
 **Cockpit** (`/`), **The Stack** (`/stack`), **Deep Work** (`/deep-work`), **Flashcards**
-(`/flashcards`), **Grade Predictor** (`/grades`), **Roadmaps** (`/roadmaps`), **Salas de estudo** (`/rooms`). Rota interna
+(`/flashcards`), **Grade Predictor** (`/grades`), **Roadmaps** (`/roadmaps`), **Salas de estudo** (`/rooms`),
+**Horários** (`/schedule`). Rota interna
 `/_design` mostra o design system.
 
 | Fase | Escopo | Status |
@@ -32,6 +33,7 @@ Cockpit para estudantes de qualquer curso (posicionamento neutro, ver Decisão 2
 | 13.1 | Visual alinhado ao mockup (`docs/mockup/`): tokens centrais, shell, login/cadastro em duas colunas, rótulos de topo | ✅ |
 | 14 | Grade Predictor redesenhado (abas, regra, destaque, cenários, cartões pequenos) e matérias em grade na barra lateral | ✅ |
 | 15 | The Stack em quadro (kanban): colunas por status, arrastar/teclado/"Mover para", posição manual, filtro por matéria na URL | ✅ |
+| 16 | Horários: grade semanal de aulas, "hoje" no fuso do usuário, conflitos sem bloquear, dias e horários no cadastro da matéria, Cockpit e Deep Work | ✅ |
 
 ## Estrutura
 
@@ -49,7 +51,7 @@ DEPLOY.md            passo a passo do deploy (Neon + Render + Vercel) e backup
 ### Backend (`com.stackstudy`)
 
 Pacotes por feature: `auth` (inclui `AuthSession`), `account` (perfil, preferências, conta,
-exportação), `cockpit` (home agregada), `admin` (papel, métricas e painel de status), `roadmap` (catálogo, acesso Premium, progresso), `room` (salas, presença em memória, moderação), `subject` (inclui semestres), `task`, `session`, `flashcard`, `grade`, `common`. Em cada feature: `*Controller` → `*Service` → `*Repository`, DTOs em `dto/` (records),
+exportação), `cockpit` (home agregada), `admin` (papel, métricas e painel de status), `roadmap` (catálogo, acesso Premium, progresso), `room` (salas, presença em memória, moderação), `schedule` (horários de aula), `subject` (inclui semestres), `task`, `session`, `flashcard`, `grade`, `common`. Em cada feature: `*Controller` → `*Service` → `*Repository`, DTOs em `dto/` (records),
 entidades JPA nunca saem do service.
 
 - `common.error`: `ApiException` + `ErrorCode` + `GlobalExceptionHandler`. Toda resposta de erro
@@ -95,6 +97,11 @@ features/stack/ StackPage (Quadro | Lista), TaskBoard (colunas, cartões, menu "
                 (`?materia=` ↔ store), viewMode.ts (visão no localStorage); lógica pura e testada
                 em board.ts, due.ts, grouping.ts, filters.ts, shortcuts.ts; queries.ts (TanStack
                 Query, inclusive `useBoardColumn` e `useMoveTask` otimista)
+features/schedule/ SchedulePage (/schedule: grade, Hoje, adicionar/editar aula, sem horário,
+                imprimir), WeekGrid (grade + alternativa em lista), SchedulePanels, WeekdayToggles,
+                SubjectSlotsFields (seção do diálogo de matéria), TodayClassesCard (Cockpit);
+                lógica pura e testada em scheduleLogic.ts (posição, faixas lado a lado, conflitos,
+                relógio no fuso)
 features/rooms/ RoomsPage (/rooms, /rooms/:id), RoomCard (modo, cronômetro), MembersGrid, RoomSide
                 (ranking, reações, salas, segurança), RoomDialogs, RoomEngine (AppShell: heartbeat e
                 "Ainda está estudando?"); lógica pura e testada em roomLogic.ts
@@ -272,6 +279,41 @@ diálogo **e** filtra pela matéria; o chip da matéria só filtra; a barra late
 limpa. Voltar para /stack pelo menu restaura o filtro da sessão (troca a URL sem histórico);
 recarregar a página é sessão nova (geral). Vale nas duas visões, junto com tipo, status e busca.
 
+## Horários (Fase 16)
+
+**Dados (V15)**: `class_slots` (`user_id`, `subject_id` com cascade, `weekday` 1–7 com segunda = 1,
+`start_time`/`end_time` `TIME`, `room` ≤ 40 sem `< >`, `CHECK`s de ordem e janela 06:00–23:59).
+Hora de parede, sem fuso: a aula vale toda semana dentro do período do semestre da matéria. No JPA
+as duas horas usam `@JdbcType(LocalTimeJdbcType.class)` (setObject direto): o
+`hibernate.jdbc.time_zone: UTC` converteria `LocalTime` pelo fuso da JVM (22:00 viraria 01:00).
+
+API (tudo do usuário logado; matéria ou aula de outro usuário = 404):
+
+- `GET /api/schedule?semesterId=` (padrão: atual) → `semester`, `days` (sempre 7), `conflicts`
+  (pares que se sobrepõem, uma vez), `unscheduled` (matérias do semestre sem horário).
+- `GET /api/schedule/today?tz=` (IANA, validado como no Deep Work) → `today`, `current` +
+  `currentEndsAt` (instante, respeita horário de verão), `remaining`, `next` + `nextDate` +
+  `nextStartsAt` (procura até 7 dias, sem passar do fim do semestre), `slotsInSemester`.
+- `GET/POST/PUT /api/subjects/{id}/slots` (POST: `{ weekdays, startTime, endTime, room }` → um
+  registro por dia; PUT: `{ groups: [...] }` troca todos), `PUT/DELETE
+  /api/subjects/{id}/slots/{slotId}` (uma aula). Escrita devolve `{ slots, conflicts }`:
+  **conflito nunca bloqueia**. Limites: 6 por matéria, 60 por usuário (409 `SLOT_LIMIT_REACHED`).
+- `POST/PUT /api/subjects` aceitam `slots` (mesmos grupos), gravados **na mesma transação** da
+  matéria (horário inválido desfaz a matéria). Ausente = não mexe; lista vazia = apaga.
+- Regras puras em `schedule.ScheduleRules` (validação, conflitos, "hoje"); testes de fuso, virada
+  de dia e horário de verão (Nova York) no unitário e no `ScheduleTodayIntegrationTest` (relógio
+  controlado). Exportação LGPD: `classSlots`.
+
+Frontend: grade seg–sáb das 07h às 22h (cresce se houver aula fora; domingo só com aula), blocos
+coloridos que são botões (Enter edita), aulas sobrepostas lado a lado, coluna de hoje e linha de
+"agora" no fuso do usuário (redesenha a cada minuto só com a aba visível; o "hoje" do servidor
+também só repete com a aba visível). Alternativa "Lista" por dia. Painel "Adicionar aula" com dias
+alternáveis (`aria-pressed`), resumo "N aulas por semana · X h" e aviso de conflito calculado no
+cliente antes de salvar. "Exportar (PDF)" = `window.print()` com CSS de impressão (sem menu,
+painéis nem botões). Cockpit: cartão "Aulas de hoje" (vem no `GET /api/cockpit`, campo
+`schedule`, só com horários). Deep Work: aviso discreto quando a matéria do foco está em aula.
+Diálogo de matéria (The Stack): seção "Dias e horários" com grupos.
+
 ## Deep Work (Fase 2)
 
 API (`/api/deepwork`, tudo do usuário logado; de outro usuário = 404):
@@ -425,7 +467,7 @@ Regras (`flashcard.Sm2`, puro e testado):
   trancadas ficam de fora. A matéria vem inteira e a mensagem sai de `gradeHeadline`.
 - Primeiros passos: semestre, matéria, tarefa, sessão de foco (e deck), numa consulta `EXISTS`.
 
-**17 consultas fixas** (a 17ª é o roadmap principal, Fase 9), qualquer volume de dados (lista no javadoc de `CockpitService`);
+**18 consultas fixas** (a 17ª é o roadmap principal, Fase 9; a 18ª, as aulas de hoje, Fase 16), qualquer volume de dados (lista no javadoc de `CockpitService`);
 `CockpitIntegrationTest` mede com as estatísticas do Hibernate e falha se o número mudar ou
 crescer com os dados. Índices já existentes: tasks (user_id, status, due_date), study_sessions
 (user_id, started_at), cards (user_id, due_on).
@@ -1002,3 +1044,13 @@ Passo a passo em `DEPLOY.md`. Resumo da arquitetura:
     duas.
 109. Sem virtualização: as colunas paginam (200 abertas, 20 feitas, "Ver mais"), o que já limita o
     DOM. Indicador de progresso no cartão ficou de fora (tarefa não tem progresso hoje).
+110. **Horários como `TIME` + dia da semana** (não instantes): aula é hora de parede e o fuso entra só
+    para saber "agora". Viajar de fuso muda o "agora", não a grade.
+111. **Conflito avisa e não bloqueia** (há turmas e laboratórios que se sobrepõem de verdade); a
+    grade mostra as aulas lado a lado.
+112. **"Hoje" dentro do Cockpit** (+1 consulta, 18 no total) em vez de uma chamada à parte: a
+    home continua numa chamada só. A tela Horários e o Deep Work usam `GET /api/schedule/today`.
+113. **PDF pela impressão do navegador** (sem biblioteca). Lembretes antes da aula e exportar
+    `.ics` ficaram para depois (precisam de e-mail/push ou de assinatura de calendário).
+114. Vitest com `testTimeout` de 15 s: telas inteiras com `userEvent` levam 2–3 s sozinhas e
+    passavam dos 5 s com todos os arquivos em paralelo.

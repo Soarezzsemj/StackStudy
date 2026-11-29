@@ -27,7 +27,8 @@
     "profile": "Perfil",
     "admin": "Administração",
     "roadmaps": "Roadmaps",
-    "rooms": "Salas de estudo"
+    "rooms": "Salas de estudo",
+    "schedule": "Horários"
   },
   "shell": {
     "root": "~/stackstudy",
@@ -140,7 +141,8 @@
     "EMAIL_NOT_VERIFIED": "Confirme seu e-mail pelo link que enviamos antes de entrar.",
     "INVALID_VERIFICATION_TOKEN": "Este link de confirmação é inválido ou expirou.",
     "UNSUPPORTED_IMAGE": "Use uma imagem JPEG ou PNG de até 2 MB.",
-    "TASK_NOT_IN_COLUMN": "A tarefa de referência mudou de coluna. Atualize o quadro e tente de novo."
+    "TASK_NOT_IN_COLUMN": "A tarefa de referência mudou de coluna. Atualize o quadro e tente de novo.",
+    "SLOT_LIMIT_REACHED": "Limite de horários atingido (6 por matéria e 60 no total)."
   },
   "pages": {
     "cockpit": {
@@ -1861,5 +1863,112 @@
       "pageTitle": "Confirmando seu e-mail",
       "pageSubtitle": "Só um instante."
     }
+  },
+  "schedule": {
+    "title": "Horários",
+    "eyebrow": "Grade de aulas · Semestre {{semester}}",
+    "eyebrowNone": "Grade de aulas",
+    "exportPdf": "Exportar (PDF)",
+    "addClass": "Adicionar aula",
+    "loadError": "Não foi possível carregar os horários.",
+    "noSemesterTitle": "Comece pelo semestre",
+    "noSemesterBody": "Crie o semestre atual na The Stack para montar a grade de aulas.",
+    "sideLabel": "Hoje e edição de aulas",
+    "weekday": {
+      "short": {
+        "1": "Seg",
+        "2": "Ter",
+        "3": "Qua",
+        "4": "Qui",
+        "5": "Sex",
+        "6": "Sáb",
+        "7": "Dom"
+      },
+      "long": {
+        "1": "segunda",
+        "2": "terça",
+        "3": "quarta",
+        "4": "quinta",
+        "5": "sexta",
+        "6": "sábado",
+        "7": "domingo"
+      }
+    },
+    "grid": {
+      "title": "Semana",
+      "label": "Grade de aulas da semana",
+      "viewLabel": "Como ver a semana",
+      "view": {
+        "grid": "Grade",
+        "list": "Lista"
+      },
+      "empty": "Nenhuma aula ainda. Adicione pelo painel \"Adicionar aula\".",
+      "noClasses": "Sem aulas",
+      "blockLabel": "{{subject}}, {{day}}, {{start}} às {{end}}{{room}}. Editar.",
+      "roomPart": ", sala {{room}}",
+      "conflicts_one": "{{count}} conflito de horário nesta semana: as aulas aparecem lado a lado.",
+      "conflicts_other": "{{count}} conflitos de horário nesta semana: as aulas aparecem lado a lado."
+    },
+    "today": {
+      "label": "Hoje",
+      "title": "Hoje · {{day}}",
+      "count_one": "{{count}} aula",
+      "count_other": "{{count}} aulas",
+      "none": "Nenhuma aula hoje.",
+      "nextOn": "Próxima: {{subject}}, {{day}} às {{time}}.",
+      "now": "Agora",
+      "room": "Sala {{room}}",
+      "endsAt": "termina às {{time}} (em {{left}})",
+      "loadError": "Não foi possível carregar as aulas de hoje."
+    },
+    "form": {
+      "title": "Adicionar aula",
+      "editTitle": "Editar aula",
+      "noSubjects": "Crie uma matéria na The Stack para adicionar aulas.",
+      "subject": "Matéria",
+      "days": "Dias da semana",
+      "start": "Início",
+      "end": "Fim",
+      "room": "Sala",
+      "roomPlaceholder": "Ex.: B-204",
+      "summary_one": "{{count}} aula por semana · {{hours}}.",
+      "summary_other": "{{count}} aulas por semana · {{hours}}.",
+      "repeatsUntil": "Repete toda semana até o fim do semestre ({{date}}).",
+      "conflict": "Conflito: {{subject}} já ocupa {{day}}, {{start}} às {{end}}. Se salvar, as duas aulas aparecem lado a lado.",
+      "moreConflicts_one": "(+{{count}} outro conflito)",
+      "moreConflicts_other": "(+{{count}} outros conflitos)",
+      "save": "Salvar horário",
+      "saved": "Horário salvo.",
+      "errors": {
+        "required": "Informe início e fim.",
+        "order": "O fim precisa ser depois do início.",
+        "window": "As aulas vão das 06:00 às 23:59.",
+        "days": "Escolha pelo menos um dia.",
+        "limit": "Cada matéria tem no máximo {{max}} horários por semana."
+      }
+    },
+    "unscheduled": {
+      "title": "Sem horário ainda",
+      "add": "Adicionar horário de {{name}}",
+      "hint": "Ao criar uma matéria na The Stack, você já pode informar os dias e a sala; aqui só ajusta."
+    },
+    "subjectSection": {
+      "title": "Dias e horários",
+      "hint": "Opcional. As aulas se repetem toda semana dentro do semestre.",
+      "group": "Horário {{n}}",
+      "addGroup": "Adicionar horário",
+      "removeGroup": "Remover o horário {{n}}",
+      "loadError": "Não foi possível carregar os horários desta matéria; eles não serão alterados."
+    },
+    "cockpit": {
+      "title": "Aulas de hoje",
+      "now": "Agora",
+      "next": "Próxima",
+      "nextToday": "hoje às {{time}}",
+      "nextOn": "{{day}} às {{time}}",
+      "none": "Nenhuma aula agora nem mais tarde hoje.",
+      "open": "Ver horários"
+    },
+    "deepWorkNotice": "Você está em horário de aula de {{subject}} (até {{time}})."
   }
 }
