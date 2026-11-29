@@ -1,8 +1,10 @@
 package com.stackstudy.task;
 
 import com.stackstudy.common.web.PageResponse;
+import com.stackstudy.task.TaskEnums.ListOrder;
 import com.stackstudy.task.TaskEnums.Status;
 import com.stackstudy.task.TaskEnums.Type;
+import com.stackstudy.task.dto.TaskMoveRequest;
 import com.stackstudy.task.dto.TaskRequest;
 import com.stackstudy.task.dto.TaskResponse;
 import com.stackstudy.task.dto.TaskStatusRequest;
@@ -43,7 +45,8 @@ public class TaskController {
   }
 
   @GetMapping
-  @Operation(summary = "List tasks with filters, ordered by due date (no due date last)")
+  @Operation(
+      summary = "List tasks with filters, ordered by due date (no due date last) or in board order")
   public PageResponse<TaskResponse> list(
       @RequestParam(required = false) UUID subjectId,
       @Parameter(description = "true: only tasks without a subject") @RequestParam(required = false)
@@ -60,10 +63,19 @@ public class TaskController {
           String q,
       @RequestParam(required = false) Instant dueFrom,
       @RequestParam(required = false) Instant dueTo,
+      @Parameter(
+              description =
+                  "DUE (default): by due date. BOARD: manual position, then most recently"
+                      + " completed, then due date")
+          @RequestParam(defaultValue = "DUE")
+          ListOrder sort,
       @RequestParam(defaultValue = "0") @Min(0) int page,
       @RequestParam(defaultValue = "50") @Min(1) @Max(MAX_PAGE_SIZE) int size) {
     return service.list(
-        new TaskFilter(subjectId, withoutSubject, type, status, q, dueFrom, dueTo), page, size);
+        new TaskFilter(subjectId, withoutSubject, type, status, q, dueFrom, dueTo),
+        sort,
+        page,
+        size);
   }
 
   @PostMapping
@@ -90,6 +102,16 @@ public class TaskController {
   public TaskResponse changeStatus(
       @PathVariable UUID id, @Valid @RequestBody TaskStatusRequest request) {
     return service.changeStatus(id, request.status());
+  }
+
+  @PatchMapping("/{id}/move")
+  @Operation(
+      summary = "Move on the board: target status and the task that ends up right after it",
+      description =
+          "beforeTaskId must be in the target column (409 TASK_NOT_IN_COLUMN); null = end of the"
+              + " column. Moving to DONE sets completedAt; leaving DONE clears it.")
+  public TaskResponse move(@PathVariable UUID id, @Valid @RequestBody TaskMoveRequest request) {
+    return service.move(id, request);
   }
 
   @DeleteMapping("/{id}")

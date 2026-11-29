@@ -109,7 +109,12 @@ afterEach(() => {
   localStorage.clear();
   useNetworkStore.setState({ slowRequests: 0 });
   useRoomStore.setState({ session: null, offsetMs: 0, receivedAt: 0 });
-  useStackStore.setState({ filters: DEFAULT_FILTERS, selectedTaskId: null, dialog: null });
+  useStackStore.setState({
+    filters: DEFAULT_FILTERS,
+    boardStatus: 'all',
+    selectedTaskId: null,
+    dialog: null,
+  });
   __resetClientForTests();
   __resetWakeForTests();
   vi.useRealTimers();

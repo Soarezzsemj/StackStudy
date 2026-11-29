@@ -14,7 +14,7 @@ import java.util.UUID;
 
 /**
  * Tarefa. A matéria é opcional, por isso o dono fica na própria linha ({@code user_id}). Colunas
- * ainda sem uso (peso, minutos estimados, posição) não são mapeadas.
+ * ainda sem uso (peso, minutos estimados) não são mapeadas.
  */
 @Entity
 @Table(name = "tasks")
@@ -54,6 +54,10 @@ public class Task extends BaseEntity {
   @Column(name = "completed_at")
   private Instant completedAt;
 
+  /** Ordem manual no quadro, dentro da coluna do status (null = sem posição: ordena por prazo). */
+  @Column(name = "position")
+  private Integer position;
+
   protected Task() {}
 
   public Task(UUID userId, String title) {
@@ -87,6 +91,21 @@ public class Task extends BaseEntity {
       this.completedAt = null;
     }
     this.status = newStatus;
+  }
+
+  /** Movimento do quadro: novo status (com {@code completedAt} coerente) e nova posição. */
+  public void moveTo(Status newStatus, Integer newPosition, Instant now) {
+    changeStatus(newStatus, now);
+    this.position = newPosition;
+  }
+
+  /** Status trocado fora do quadro (lista, diálogo): a posição da coluna antiga não vale mais. */
+  public void place(Integer newPosition) {
+    this.position = newPosition;
+  }
+
+  public Integer getPosition() {
+    return position;
   }
 
   public UUID getUserId() {

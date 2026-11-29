@@ -139,7 +139,8 @@
     "INVALID_INVITE_CODE": "Invalid invite code.",
     "EMAIL_NOT_VERIFIED": "Confirm your email with the link we sent before signing in.",
     "INVALID_VERIFICATION_TOKEN": "This confirmation link is invalid or has expired.",
-    "UNSUPPORTED_IMAGE": "Use a JPEG or PNG image up to 2 MB."
+    "UNSUPPORTED_IMAGE": "Use a JPEG or PNG image up to 2 MB.",
+    "TASK_NOT_IN_COLUMN": "The reference task moved to another column. Refresh the board and try again."
   },
   "pages": {
     "cockpit": {
@@ -354,11 +355,54 @@
       "open": "Pending",
       "all": "All",
       "subject": "Subject",
-      "allSubjects": "All subjects"
+      "allSubjects": "All subjects",
+      "allColumns": "All columns"
     },
     "shortcuts": {
       "label": "Keyboard shortcuts",
       "hint": "N new · E edit · Space done · ↑ ↓ move"
+    },
+    "view": {
+      "label": "Task view",
+      "board": "Board",
+      "list": "List"
+    },
+    "subjectFilter": {
+      "active": "Filtering: {{name}}",
+      "clear": "Clear the subject filter ({{name}}) and see all"
+    },
+    "board": {
+      "title": "Task board",
+      "count_one": "{{count}} task",
+      "count_other": "{{count}} tasks",
+      "empty": {
+        "TODO": "Nothing to do here.",
+        "DOING": "Nothing in progress.",
+        "DONE": "No tasks done yet."
+      },
+      "addTo": "New task in {{column}}",
+      "addShort": "Task",
+      "quickAddIn": "Quick add task in {{column}}",
+      "showMore": "Show more",
+      "loadError": "Could not load this column.",
+      "move": "Move \"{{title}}\"",
+      "moveTo": "Move to",
+      "moveToColumn": "Move to {{column}}",
+      "moveTop": "To the top of the column",
+      "moveUp": "Move up one",
+      "moveDown": "Move down one",
+      "filterBySubject": "Filter by {{name}}",
+      "announce": "\"{{title}}\" moved to {{column}}, position {{position}} of {{total}}.",
+      "moveError": "Could not move \"{{title}}\"; it went back to where it was.",
+      "instructions": "Enter opens the task. Arrows pick another card. Shift with an arrow moves the task. M opens the Move to menu.",
+      "hint": "Enter open · ↑ ↓ ← → pick · Shift + arrow move · M move to · N new · Space done",
+      "due": {
+        "overdue": "Overdue · {{date}}",
+        "today": "Today",
+        "todayAt": "Today · {{time}}",
+        "tomorrow": "Tomorrow",
+        "tomorrowAt": "Tomorrow · {{time}}"
+      }
     }
   },
   "deepWork": {

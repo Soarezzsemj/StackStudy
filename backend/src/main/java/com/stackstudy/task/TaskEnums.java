@@ -27,4 +27,10 @@ public final class TaskEnums {
     DOING,
     DONE
   }
+
+  /** Ordem da lista: por prazo (visão Lista) ou a do quadro (posição manual, depois prazo). */
+  public enum ListOrder {
+    DUE,
+    BOARD
+  }
 }

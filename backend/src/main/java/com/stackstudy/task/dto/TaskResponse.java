@@ -18,6 +18,7 @@ public record TaskResponse(
     Instant dueAt,
     boolean dueAllDay,
     Instant completedAt,
+    Integer position,
     Instant createdAt,
     Instant updatedAt) {
 
@@ -33,6 +34,7 @@ public record TaskResponse(
         t.getDueAt(),
         t.isDueAllDay(),
         t.getCompletedAt(),
+        t.getPosition(),
         t.getCreatedAt(),
         t.getUpdatedAt());
   }

@@ -1,10 +1,11 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { routes } from '@/app/router';
 import i18n from '@/i18n';
 import type { Semester, Subject, Task } from '@/lib/api/stack';
 import { useAuthStore } from '@/stores/authStore';
+import { STACK_VIEW_KEY } from './viewMode';
 import { emptyPage, jsonResponse, mockApi, renderWithProviders, testUser } from '@/test/utils';
 
 const semester: Semester = {
@@ -86,7 +87,10 @@ afterEach(async () => {
   await i18n.changeLanguage('pt-BR');
 });
 
-describe('The Stack page', () => {
+describe('The Stack page (lista)', () => {
+  // Estes testes são da visão Lista (a de antes da Fase 15); o quadro tem os próprios.
+  beforeEach(() => localStorage.setItem(STACK_VIEW_KEY, 'list'));
+
   it('groups tasks by due date and shows subjects with pending counts', async () => {
     setup();
     expect(await screen.findByRole('heading', { name: /Atrasadas/ })).toBeInTheDocument();

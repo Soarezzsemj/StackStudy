@@ -4,6 +4,7 @@ import { formatGrade } from '@/features/grades/format';
 import { sidebarSubjects, sidebarValue } from '@/features/grades/gradeView';
 import { useGradesOverview } from '@/features/grades/queries';
 import { useCurrentSubjects } from '@/features/stack/queries';
+import { stackPathFor } from '@/features/stack/subjectFilter';
 import { cn } from '@/lib/cn';
 import { useStackStore } from '@/stores/stackStore';
 
@@ -30,7 +31,8 @@ export function SidebarSubjects({
 
   function openSubject(id: string) {
     setFilters({ subject: id });
-    navigate('/stack');
+    // Mesmo filtro do clique no cartão: fica na URL (link e "voltar" funcionam).
+    navigate(stackPathFor(id));
     onNavigate?.();
   }
 

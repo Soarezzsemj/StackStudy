@@ -16,6 +16,7 @@ import type { Semester, Subject } from '@/lib/api/stack';
 import { cn } from '@/lib/cn';
 import { useStackStore } from '@/stores/stackStore';
 import { useSemesterAction } from './queries';
+import { useSetSubjectFilter } from './subjectFilter';
 
 interface SubjectPanelProps {
   semesters: Semester[];
@@ -37,7 +38,8 @@ export function SubjectPanel({
 }: SubjectPanelProps) {
   const { t } = useTranslation();
   const subjectFilter = useStackStore((s) => s.filters.subject);
-  const setFilters = useStackStore((s) => s.setFilters);
+  // Mesmo caminho do clique no cartão: passa pela URL (?materia=), o "voltar" desfaz.
+  const setSubject = useSetSubjectFilter();
   const openDialog = useStackStore((s) => s.openDialog);
   const action = useSemesterAction();
   const active = semesters.filter((s) => !s.archived);
@@ -90,7 +92,7 @@ export function SubjectPanel({
             <FilterItem
               label={t('stack.subjects.all')}
               pressed={subjectFilter === 'all'}
-              onClick={() => setFilters({ subject: 'all' })}
+              onClick={() => setSubject('all')}
             />
             {subjects.map((s) => (
               <FilterItem
@@ -100,7 +102,7 @@ export function SubjectPanel({
                 count={s.pendingTasks}
                 countLabel={t('stack.subjects.pending', { count: s.pendingTasks })}
                 pressed={subjectFilter === s.id}
-                onClick={() => setFilters({ subject: s.id })}
+                onClick={() => setSubject(s.id)}
                 onEdit={() => openDialog({ kind: 'subject', subjectId: s.id })}
                 editLabel={t('stack.subjects.editNamed', { name: s.name })}
                 detail={<SubjectGradeLine grades={gradesById.get(s.id)} />}
@@ -109,7 +111,7 @@ export function SubjectPanel({
             <FilterItem
               label={t('stack.subjects.none')}
               pressed={subjectFilter === 'none'}
-              onClick={() => setFilters({ subject: 'none' })}
+              onClick={() => setSubject('none')}
             />
           </ul>
         )}

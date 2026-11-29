@@ -12,15 +12,16 @@ export function focusTask(id: string) {
 
 /**
  * Liga os atalhos da tela The Stack enquanto ela está montada: N, E, Espaço e setas.
- * `tasks` é a lista visível, na ordem em que aparece.
+ * `tasks` é a lista visível, na ordem em que aparece. `enabled` desliga (ex.: lista escondida
+ * enquanto o quadro, que liga os próprios atalhos, está na tela).
  */
-export function useStackShortcuts(tasks: Task[]) {
+export function useStackShortcuts(tasks: Task[], enabled = true) {
   const dialogOpen = useStackStore((s) => s.dialog !== null);
   const paletteOpen = useUiStore((s) => s.paletteOpen);
   const { mutate: setStatus } = useSetTaskStatus();
 
   useEffect(() => {
-    if (dialogOpen || paletteOpen) return;
+    if (!enabled || dialogOpen || paletteOpen) return;
 
     function onKeyDown(e: KeyboardEvent) {
       if (e.defaultPrevented || e.repeat) return;
@@ -53,5 +54,5 @@ export function useStackShortcuts(tasks: Task[]) {
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [dialogOpen, paletteOpen, tasks, setStatus]);
+  }, [enabled, dialogOpen, paletteOpen, tasks, setStatus]);
 }

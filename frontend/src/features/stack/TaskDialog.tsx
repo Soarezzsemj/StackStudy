@@ -24,6 +24,8 @@ interface TaskDialogProps {
   defaultSubjectId?: string;
   /** Título sugerido ao criar. */
   defaultTitle?: string;
+  /** Status ao criar (ex.: coluna do quadro). */
+  defaultStatus?: TaskStatus;
   onClose: () => void;
 }
 
@@ -32,6 +34,7 @@ export function TaskDialog({
   subjects,
   defaultSubjectId,
   defaultTitle,
+  defaultStatus,
   onClose,
 }: TaskDialogProps) {
   const { t } = useTranslation();
@@ -41,7 +44,7 @@ export function TaskDialog({
   const [subjectId, setSubjectId] = useState(task?.subjectId ?? defaultSubjectId ?? '');
   const [type, setType] = useState<TaskType>(task?.type ?? 'OTHER');
   const [priority, setPriority] = useState<TaskPriority>(task?.priority ?? 'MEDIUM');
-  const [status, setStatus] = useState<TaskStatus>(task?.status ?? 'TODO');
+  const [status, setStatus] = useState<TaskStatus>(task?.status ?? defaultStatus ?? 'TODO');
   const [dueDate, setDueDate] = useState(initialDue.date);
   const [dueTime, setDueTime] = useState(initialDue.time);
   const [titleError, setTitleError] = useState<string>();

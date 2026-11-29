@@ -27,6 +27,8 @@ public enum ErrorCode {
   SESSION_STILL_ACTIVE(HttpStatus.CONFLICT),
   ABSENCE_ALREADY_REGISTERED(HttpStatus.CONFLICT),
   REVIEW_NOT_LATEST(HttpStatus.CONFLICT),
+  // Quadro da The Stack: a tarefa de referência não está na coluna de destino (Fase 15).
+  TASK_NOT_IN_COLUMN(HttpStatus.CONFLICT),
   // Etapa Premium com ROADMAPS_PREMIUM_ENABLED=true e sem direito.
   ROADMAP_STAGE_LOCKED(HttpStatus.FORBIDDEN),
   // Salas de estudo (Fase 10).

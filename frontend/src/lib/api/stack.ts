@@ -82,8 +82,16 @@ export interface Task {
   dueAt?: string;
   dueAllDay: boolean;
   completedAt?: string;
+  /** Ordem manual no quadro (ausente = ordena por prazo). */
+  position?: number;
   createdAt: string;
   updatedAt: string;
+}
+
+/** Mover no quadro: coluna de destino e a tarefa que fica logo depois (null = fim). */
+export interface TaskMoveInput {
+  status: TaskStatus;
+  beforeTaskId: string | null;
 }
 
 export interface TaskInput {
@@ -128,5 +136,6 @@ export const stackApi = {
   updateTask: (id: string, input: TaskInput) => api.put<Task>(`/tasks/${id}`, input),
   setTaskStatus: (id: string, status: TaskStatus) =>
     api.patch<Task>(`/tasks/${id}/status`, { status }),
+  moveTask: (id: string, input: TaskMoveInput) => api.patch<Task>(`/tasks/${id}/move`, input),
   deleteTask: (id: string) => api.delete<void>(`/tasks/${id}`),
 };

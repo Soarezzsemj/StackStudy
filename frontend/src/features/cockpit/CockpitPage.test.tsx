@@ -116,7 +116,13 @@ const full: CockpitData = {
     overdue: [task({ id: 'o1', title: 'Resumo atrasado', dueAt: inDays(-1) })],
     upcoming: [task({ id: 'u1', title: 'Trabalho de História', subjectName: 'História' })],
   },
-  nextExam: task({ id: 'e1', title: 'Prova de Anatomia', type: 'EXAM', dueAt: inDays(10) }),
+  // A tela usa o relógio real: a prova fica a 10 dias de hoje (não do NOW fixo dos testes puros).
+  nextExam: task({
+    id: 'e1',
+    title: 'Prova de Anatomia',
+    type: 'EXAM',
+    dueAt: new Date(Date.now() + 10 * 86_400_000).toISOString(),
+  }),
   flashcards: { dueToday: 12, newToday: 2, reviewsToday: 10, totalCards: 40, decks: 2 },
   atRisk: [{ gradeRisk: true, attendanceRisk: true, subject: anatomy }],
   onboarding: {

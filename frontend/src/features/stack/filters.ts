@@ -16,7 +16,12 @@ export const DEFAULT_FILTERS: TaskFilters = { subject: 'all', type: 'all', statu
 export const PAGE_SIZE = 100;
 
 /** Monta a query string de `GET /api/tasks` a partir dos filtros da tela. */
-export function buildTaskQuery(filters: TaskFilters, page = 0, size = PAGE_SIZE): string {
+export function buildTaskQuery(
+  filters: TaskFilters,
+  page = 0,
+  size = PAGE_SIZE,
+  sort: 'DUE' | 'BOARD' = 'DUE',
+): string {
   const params = new URLSearchParams();
   if (filters.subject === 'none') params.set('withoutSubject', 'true');
   else if (filters.subject !== 'all') params.set('subjectId', filters.subject);
@@ -25,6 +30,7 @@ export function buildTaskQuery(filters: TaskFilters, page = 0, size = PAGE_SIZE)
   else if (filters.status !== 'all') params.set('status', filters.status);
   const q = filters.q.trim();
   if (q) params.set('q', q.slice(0, 100));
+  if (sort === 'BOARD') params.set('sort', 'BOARD');
   params.set('page', String(page));
   params.set('size', String(size));
   return params.toString();

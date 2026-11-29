@@ -139,7 +139,8 @@
     "INVALID_INVITE_CODE": "Código de convite inválido.",
     "EMAIL_NOT_VERIFIED": "Confirme seu e-mail pelo link que enviamos antes de entrar.",
     "INVALID_VERIFICATION_TOKEN": "Este link de confirmação é inválido ou expirou.",
-    "UNSUPPORTED_IMAGE": "Use uma imagem JPEG ou PNG de até 2 MB."
+    "UNSUPPORTED_IMAGE": "Use uma imagem JPEG ou PNG de até 2 MB.",
+    "TASK_NOT_IN_COLUMN": "A tarefa de referência mudou de coluna. Atualize o quadro e tente de novo."
   },
   "pages": {
     "cockpit": {
@@ -354,11 +355,54 @@
       "open": "Pendentes",
       "all": "Todas",
       "subject": "Matéria",
-      "allSubjects": "Todas as matérias"
+      "allSubjects": "Todas as matérias",
+      "allColumns": "Todas as colunas"
     },
     "shortcuts": {
       "label": "Atalhos do teclado",
       "hint": "N nova · E editar · Espaço feita · ↑ ↓ navegar"
+    },
+    "view": {
+      "label": "Visão das tarefas",
+      "board": "Quadro",
+      "list": "Lista"
+    },
+    "subjectFilter": {
+      "active": "Filtrando: {{name}}",
+      "clear": "Limpar o filtro de matéria ({{name}}) e ver todas"
+    },
+    "board": {
+      "title": "Quadro de tarefas",
+      "count_one": "{{count}} tarefa",
+      "count_other": "{{count}} tarefas",
+      "empty": {
+        "TODO": "Nada a fazer por aqui.",
+        "DOING": "Nada em andamento.",
+        "DONE": "Nenhuma tarefa feita ainda."
+      },
+      "addTo": "Nova tarefa em {{column}}",
+      "addShort": "Tarefa",
+      "quickAddIn": "Adicionar tarefa rápida em {{column}}",
+      "showMore": "Ver mais",
+      "loadError": "Não foi possível carregar esta coluna.",
+      "move": "Mover \"{{title}}\"",
+      "moveTo": "Mover para",
+      "moveToColumn": "Mover para {{column}}",
+      "moveTop": "Para o topo da coluna",
+      "moveUp": "Subir uma posição",
+      "moveDown": "Descer uma posição",
+      "filterBySubject": "Filtrar por {{name}}",
+      "announce": "\"{{title}}\" movida para {{column}}, posição {{position}} de {{total}}.",
+      "moveError": "Não foi possível mover \"{{title}}\"; ela voltou para onde estava.",
+      "instructions": "Enter abre a tarefa. Setas escolhem outro cartão. Shift com seta move a tarefa. M abre o menu Mover para.",
+      "hint": "Enter abrir · ↑ ↓ ← → escolher · Shift + seta mover · M mover para · N nova · Espaço feita",
+      "due": {
+        "overdue": "Atrasada · {{date}}",
+        "today": "Hoje",
+        "todayAt": "Hoje · {{time}}",
+        "tomorrow": "Amanhã",
+        "tomorrowAt": "Amanhã · {{time}}"
+      }
     }
   },
   "deepWork": {

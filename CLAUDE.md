@@ -31,6 +31,7 @@ Cockpit para estudantes de qualquer curso (posicionamento neutro, ver Decisão 2
 | 11 | Cadastro em 3 passos: conta, perfil, rotina, aceite (LGPD), senha forte; Google, verificação e foto preparados (desligados) | ✅ |
 | 13.1 | Visual alinhado ao mockup (`docs/mockup/`): tokens centrais, shell, login/cadastro em duas colunas, rótulos de topo | ✅ |
 | 14 | Grade Predictor redesenhado (abas, regra, destaque, cenários, cartões pequenos) e matérias em grade na barra lateral | ✅ |
+| 15 | The Stack em quadro (kanban): colunas por status, arrastar/teclado/"Mover para", posição manual, filtro por matéria na URL | ✅ |
 
 ## Estrutura
 
@@ -88,9 +89,12 @@ features/grades/ GradesPage, GradeFocusCard (abas, regra, destaque, avaliações
 features/deepwork/ DeepWorkPage, TimerCard, InsightsSections (stats, heatmap, histórico), dialogs;
                 DeepWorkEngine (montado no AppShell: fim do pomodoro, pausas, alertas, título da aba);
                 lógica pura e testada em clock.ts, pomodoro.ts, heatmapGrid.ts, format.ts
-features/stack/ StackPage, SubjectPanel, TaskToolbar (filtros + criação rápida), TaskList,
-                Task/Subject/Semester dialogs; lógica pura e testada em due.ts, grouping.ts,
-                filters.ts, shortcuts.ts; queries.ts (TanStack Query)
+features/stack/ StackPage (Quadro | Lista), TaskBoard (colunas, cartões, menu "Mover para",
+                arrastar), SubjectPanel, TaskToolbar (ViewToggle, SubjectFilterTag, filtros,
+                criação rápida), TaskList, Task/Subject/Semester dialogs; subjectFilter.ts
+                (`?materia=` ↔ store), viewMode.ts (visão no localStorage); lógica pura e testada
+                em board.ts, due.ts, grouping.ts, filters.ts, shortcuts.ts; queries.ts (TanStack
+                Query, inclusive `useBoardColumn` e `useMoveTask` otimista)
 features/rooms/ RoomsPage (/rooms, /rooms/:id), RoomCard (modo, cronômetro), MembersGrid, RoomSide
                 (ranking, reações, salas, segurança), RoomDialogs, RoomEngine (AppShell: heartbeat e
                 "Ainda está estudando?"); lógica pura e testada em roomLogic.ts
@@ -225,10 +229,48 @@ API (todas filtradas pelo usuário logado; recurso de outro usuário = 404):
   `dueTo`, `page`, `size` (1–200, padrão 50). Ordem: prazo crescente, sem prazo no fim.
   `POST`, `GET/PUT/DELETE /api/tasks/{id}`, `PATCH /api/tasks/{id}/status`.
 
-Frontend: grupos Atrasadas / Hoje / Esta semana (até domingo) / Depois / Sem prazo (+ "Concluídas
+Frontend (visão Lista): grupos Atrasadas / Hoje / Esta semana (até domingo) / Depois / Sem prazo (+ "Concluídas
 anteriores" se mostrar feitas), calculados no fuso local. Atalhos: `Ctrl K` (Nova tarefa, Nova
 matéria, Novo semestre, navegação), `N` nova, `E` editar selecionada, `Espaço` feita, setas/`j k`
 para navegar. Nunca disparam dentro de campos.
+
+## The Stack em quadro (Fase 15)
+
+- **Visões**: `Quadro | Lista` no topo (`ViewToggle`, `aria-pressed`). A escolha fica só no
+  navegador (`localStorage` `stackstudy.stackView`, padrão Quadro). A Lista é a tela da Fase 1,
+  sem mudança de comportamento.
+- **Posição (V14)**: `tasks.position` (existia desde a V1, nunca usada) virou `INTEGER` nulo +
+  índice `(user_id, status, position)`. Null = sem ordem manual. Ordem do quadro
+  (`TaskService.BOARD_ORDER`, `GET /api/tasks?sort=BOARD`): posição ASC (nulos no fim), conclusão
+  DESC (só "Feita" tem), prazo ASC, criação, id. `sort=DUE` (padrão) é a ordem antiga da Lista.
+- `PATCH /api/tasks/{id}/move` com `{ status, beforeTaskId }` (null = fim da coluna). As duas
+  tarefas precisam ser do usuário (404); `beforeTaskId` fora da coluna de destino = 409
+  `TASK_NOT_IN_COLUMN`; igual ao id = 400. Uma transação, com `SELECT … FOR UPDATE` na linha do
+  usuário (duas abas não calculam a mesma posição). `completedAt` segue a regra de sempre
+  (`Task.changeStatus`).
+- **Sem reescrever a coluna**: posições espaçadas de 1024 (`BoardPositions`, puro); mover pega o
+  meio entre as vizinhas. Sem inteiro livre (ou vizinha ainda sem posição, ou fim da coluna com
+  tarefas sem posição), `reindexColumn` renumera **só aquela coluna** numa instrução
+  (`row_number()` na mesma ordem do quadro) e tenta de novo.
+- Status trocado **fora do quadro** (lista, diálogo, criação): posição antiga não vale; vai para
+  o topo de "Feita" (se ela já tiver ordem manual) ou fica sem posição nas outras colunas.
+- Nada novo para a LGPD: a coluna está em `tasks` (exportação `SELECT *`, cascade na exclusão).
+
+Frontend: uma consulta por coluna (`useBoardColumn`; abertas de 200 em 200 com "Ver mais", Feita
+de 20 em 20, `keepPreviousData` ao trocar filtro). Mover é otimista (`useMoveTask`: tira e põe no
+cache, desfaz no erro com aviso `role="alert"`; no sucesso não recarrega o quadro, só a lista e as
+contagens). Arrastar é HTML5 nativo (sem dependência). Teclado: setas escolhem o cartão, Shift +
+seta move (trocar de coluna põe no topo), `M` abre "Mover para" (`role="menu"`), anúncio em
+`aria-live` e foco no cartão movido. Celular: colunas com `scroll-snap` na horizontal e só o menu
+(sem arrastar). "+ Tarefa" em cada coluna abre a criação rápida com o status dela. No quadro, o
+filtro de status escolhe as colunas (`stackStore.boardStatus`, padrão todas).
+
+**Filtro por matéria**: a URL é a fonte da verdade na tela (`?materia=<id>` ou `none`;
+`useSubjectFilterSync`), o store guarda a cópia da sessão (em memória). Clicar no cartão abre o
+diálogo **e** filtra pela matéria; o chip da matéria só filtra; a barra lateral e o painel também
+(`useSetSubjectFilter`, nova entrada no histórico: o "voltar" desfaz). Etiqueta "Filtrando: X ✕"
+limpa. Voltar para /stack pelo menu restaura o filtro da sessão (troca a URL sem histórico);
+recarregar a página é sessão nova (geral). Vale nas duas visões, junto com tipo, status e busca.
 
 ## Deep Work (Fase 2)
 
@@ -947,3 +989,16 @@ Passo a passo em `DEPLOY.md`. Resumo da arquitetura:
     resto (mínima, escala, exame, arredondamento, teto) e para voltar ao padrão.
 104. **Menu recolhido só no tablet** e montado só nessa faixa (media query), para a navegação não
     aparecer duas vezes na árvore de acessibilidade. No celular continua o menu completo em gaveta.
+105. **Posições espaçadas + reindexação da coluna** em vez de reescrever a coluna a cada movimento
+    ou usar texto fracionário (LexoRank): inteiro simples, 1 UPDATE por movimento; a cada ~10
+    movimentos no mesmo ponto, 1 UPDATE da coluna. Nulo = "ordena por prazo", então tarefas novas
+    não precisam de posição.
+106. **Trocar de coluna pelo teclado/menu põe no topo**: é o lugar que sempre aparece (inclusive na
+    "Feita" paginada). Arrastando, vale onde soltar.
+107. **Visão só no localStorage** (não nas preferências da conta): é uma conveniência do aparelho,
+    sem migration nem endpoint novo.
+108. **Clique no cartão filtra só no Quadro**; na Lista o clique continua só selecionando (a Lista
+    não muda de comportamento). O filtro por matéria em si (URL, etiqueta, barra lateral) vale nas
+    duas.
+109. Sem virtualização: as colunas paginam (200 abertas, 20 feitas, "Ver mais"), o que já limita o
+    DOM. Indicador de progresso no cartão ficou de fora (tarefa não tem progresso hoje).
