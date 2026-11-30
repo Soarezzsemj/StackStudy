@@ -108,6 +108,16 @@ public class DataExportService {
     QUERIES.put(
         "userBlocks", "SELECT blocked_id, created_at FROM user_blocks WHERE blocker_id = ?");
     // Fase 21: formas de entrar vinculadas (provedor, sub e e-mail do vínculo; nenhum token).
+    // Fase 22: assinatura (cópia do que o Stripe disse; nenhum dado de cartão) e eventos aplicados.
+    QUERIES.put(
+        "subscription",
+        "SELECT stripe_customer_id, stripe_subscription_id, plan, interval, status,"
+            + " current_period_end, cancel_at_period_end, grace_until, pending_plan,"
+            + " pending_interval, created_at, updated_at FROM subscriptions WHERE user_id = ?");
+    QUERIES.put(
+        "billingEvents",
+        "SELECT event_id, type, processed_at FROM billing_events WHERE user_id = ?"
+            + " ORDER BY processed_at");
     QUERIES.put(
         "authIdentities",
         "SELECT id, provider, subject, email, created_at FROM auth_identities WHERE user_id = ?"

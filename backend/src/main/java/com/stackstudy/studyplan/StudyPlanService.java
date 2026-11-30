@@ -7,6 +7,8 @@ import com.stackstudy.ai.AiService;
 import com.stackstudy.ai.AiService.Generated;
 import com.stackstudy.ai.AiService.Ready;
 import com.stackstudy.ai.dto.AiDtos.UsageAfter;
+import com.stackstudy.billing.BillingProperties.StudyPlanLevel;
+import com.stackstudy.billing.Entitlements;
 import com.stackstudy.common.error.ApiException;
 import com.stackstudy.common.error.ErrorCode;
 import com.stackstudy.material.MaterialText;
@@ -84,6 +86,7 @@ public class StudyPlanService {
   private final TaskService tasks;
   private final Clock clock;
   private final EntityManager entityManager;
+  private final Entitlements entitlements;
 
   public StudyPlanService(
       AiService ai,
@@ -95,7 +98,8 @@ public class StudyPlanService {
       QuizService quiz,
       TaskService tasks,
       Clock clock,
-      EntityManager entityManager) {
+      EntityManager entityManager,
+      Entitlements entitlements) {
     this.ai = ai;
     this.quota = quota;
     this.aiProperties = aiProperties;
@@ -106,13 +110,14 @@ public class StudyPlanService {
     this.tasks = tasks;
     this.clock = clock;
     this.entityManager = entityManager;
+    this.entitlements = entitlements;
   }
 
   public StudyPlanConfig config() {
     Ready ready = ai.currentReady();
     return new StudyPlanConfig(
-        PlanVersion.SIMPLE.allowedFor(ready.plan(), ready.invited()),
-        PlanVersion.FULL.allowedFor(ready.plan(), ready.invited()),
+        allowed(PlanVersion.SIMPLE, ready),
+        allowed(PlanVersion.FULL, ready),
         costOf(PlanVersion.SIMPLE),
         costOf(PlanVersion.FULL),
         properties.maxDays(),
@@ -141,7 +146,7 @@ public class StudyPlanService {
     Ready ready = ai.currentReady();
     UUID userId = ready.userId();
     PlanVersion version = request.version();
-    if (!version.allowedFor(ready.plan(), ready.invited())) {
+    if (!allowed(version, ready)) {
       throw new ApiException(
           ErrorCode.AI_PLAN_REQUIRED, "This plan version is not available on your plan");
     }
@@ -321,6 +326,7 @@ public class StudyPlanService {
   public PlanView updateItems(UUID id, UpdateItemsRequest request) {
     UUID userId = ai.requireVisible();
     PlanRow plan = find(id, userId);
+    requireEditable(plan);
     if (request.items().size() > properties.maxItems()) {
       throw ApiException.invalidField(
           "items", "must have at most " + properties.maxItems() + " items");
@@ -384,6 +390,7 @@ public class StudyPlanService {
   public CreateTasksResponse createTasks(UUID id, CreateTasksRequest request, String tz) {
     UUID userId = ai.requireVisible();
     PlanRow plan = find(id, userId);
+    requireEditable(plan);
     if (request.items().size() > properties.maxTasksPerRequest()) {
       throw ApiException.invalidField(
           "items", "must have at most " + properties.maxTasksPerRequest() + " items");
@@ -435,6 +442,28 @@ public class StudyPlanService {
   // ---------------------------------------------------------------------------
   // Apoio
   // ---------------------------------------------------------------------------
+
+  /**
+   * Versão liberada pelo plano (nível do catálogo, Fase 22) ou pelo convite da IA (teste antes das
+   * assinaturas).
+   */
+  private boolean allowed(PlanVersion version, Ready ready) {
+    if (ready.invited()) {
+      return true;
+    }
+    StudyPlanLevel level = entitlements.studyPlanLevel(ready.plan());
+    return version == PlanVersion.SIMPLE
+        ? level != StudyPlanLevel.NONE
+        : level == StudyPlanLevel.FULL;
+  }
+
+  /** Plano feito num plano maior: depois de cair, fica só leitura (ver, exportar, apagar). */
+  private void requireEditable(PlanRow plan) {
+    if (!allowed(plan.version(), ai.currentReady())) {
+      throw new ApiException(
+          ErrorCode.PLAN_LIMIT_READ_ONLY, "This study plan is read-only on your current plan");
+    }
+  }
 
   private PlanRow find(UUID id, UUID userId) {
     return repo.find(id, userId).orElseThrow(() -> ApiException.notFound("Study plan"));

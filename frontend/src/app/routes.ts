@@ -30,6 +30,14 @@ export const PROFILE_ITEM: NavItem = {
   icon: 'user',
 };
 
+/** Planos e assinatura (Fase 22): fora do menu principal (cartão na barra lateral). */
+export const PLAN_ITEM: NavItem = {
+  to: '/plano',
+  labelKey: 'nav.plan',
+  slug: 'plano',
+  icon: 'star',
+};
+
 /** Painel do admin: o link só aparece para quem tem papel ADMIN. */
 export const ADMIN_ITEM: NavItem = {
   to: '/admin/status',
@@ -39,7 +47,7 @@ export const ADMIN_ITEM: NavItem = {
 };
 
 export function findNavItem(pathname: string): NavItem | undefined {
-  return [...NAV_ITEMS, PROFILE_ITEM, ADMIN_ITEM].find((item) =>
+  return [...NAV_ITEMS, PROFILE_ITEM, PLAN_ITEM, ADMIN_ITEM].find((item) =>
     item.to === '/' ? pathname === '/' : pathname === item.to || pathname.startsWith(`${item.to}/`),
   );
 }

@@ -83,6 +83,15 @@ public enum ErrorCode {
   // Conta só com Google: defina uma senha antes (trocar e-mail, excluir conta).
   PASSWORD_NOT_SET(HttpStatus.CONFLICT),
   PASSWORD_ALREADY_SET(HttpStatus.CONFLICT),
+  // Cobrança (Fase 22). Desligada, sem chaves ou Stripe fora do ar: "em breve" / tente depois.
+  BILLING_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE),
+  BILLING_ALREADY_SUBSCRIBED(HttpStatus.CONFLICT),
+  BILLING_NO_SUBSCRIPTION(HttpStatus.CONFLICT),
+  BILLING_INVALID_SIGNATURE(HttpStatus.BAD_REQUEST),
+  // Cancelamento agendado: retome a assinatura antes de agendar outra troca.
+  BILLING_RESUME_FIRST(HttpStatus.CONFLICT),
+  // Dado acima do limite do plano atual: só leitura (e exportável) até voltar a um plano maior.
+  PLAN_LIMIT_READ_ONLY(HttpStatus.CONFLICT),
   INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR);
 
   private final HttpStatus status;

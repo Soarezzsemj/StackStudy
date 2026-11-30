@@ -6,6 +6,8 @@ import com.stackstudy.admin.dto.AdminResponses.Overview;
 import com.stackstudy.admin.dto.AdminResponses.Signup;
 import com.stackstudy.ai.AiAdminService;
 import com.stackstudy.ai.dto.AiDtos.AdminAiSummary;
+import com.stackstudy.billing.BillingService;
+import com.stackstudy.billing.dto.BillingDtos.AdminBilling;
 import com.stackstudy.room.RoomService;
 import com.stackstudy.room.dto.RoomResponses.ReportView;
 import io.swagger.v3.oas.annotations.Operation;
@@ -28,11 +30,20 @@ public class AdminStatusController {
   private final AdminStatusService status;
   private final RoomService rooms;
   private final AiAdminService ai;
+  private final BillingService billing;
 
-  public AdminStatusController(AdminStatusService status, RoomService rooms, AiAdminService ai) {
+  public AdminStatusController(
+      AdminStatusService status, RoomService rooms, AiAdminService ai, BillingService billing) {
     this.status = status;
     this.rooms = rooms;
     this.ai = ai;
+    this.billing = billing;
+  }
+
+  @GetMapping("/billing")
+  @Operation(summary = "Subscriptions by plan and status (counts only; no billing data)")
+  public AdminBilling billing() {
+    return billing.adminSummary();
   }
 
   @GetMapping("/overview")

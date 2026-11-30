@@ -14,7 +14,7 @@ Cockpit para estudantes de qualquer curso (posicionamento neutro, ver Decisão 2
 **Cockpit** (`/`), **The Stack** (`/stack`), **Deep Work** (`/deep-work`), **Flashcards**
 (`/flashcards`), **Grade Predictor** (`/grades`), **Roadmaps** (`/roadmaps`), **Salas de estudo** (`/rooms`),
 **Horários** (`/schedule`), **Cadernos** (`/notebooks`), **Estudo com IA** (`/flashcards/ia`) e
-**Questionários** (`/flashcards/quiz`) e **Plano de estudo** (`/flashcards/plan`), só com a IA ligada. Rota interna
+**Questionários** (`/flashcards/quiz`) e **Plano de estudo** (`/flashcards/plan`), só com a IA ligada; **Planos** (`/planos`, pública; `/plano` e `/plano/assinatura` no app). Rota interna
 `/_design` mostra o design system.
 
 | Fase | Escopo | Status |
@@ -40,6 +40,7 @@ Cockpit para estudantes de qualquer curso (posicionamento neutro, ver Decisão 2
 | 19 | IA no material: PDF/PPTX/DOCX lidos no servidor (PDFBox/POI) e descartados, tópicos + geração em duas etapas (1 unidade), revisão, banco de questões, questionário com correção por id, resultado por tópico | ✅ |
 | 20 | IA nos cadernos (resumo proposto, flashcards e questionário da nota), tópicos fracos no Cockpit, plano de estudo (simples/completo, datas no servidor, tarefas só com confirmação) | ✅ |
 | 21 | Login e cadastro com Google: OIDC + PKCE no servidor, identidade pelo `sub` (`auth_identities`), conta com senha só vincula com a senha, cadastro com 18+ e aceite, vincular/desvincular no Perfil, senha opcional | ✅ |
+| 22 | Planos (Grátis, Estudante, Pro) e assinatura com Stripe: catálogo configurável, Checkout hospedado, webhook como fonte de verdade, trocar/cancelar/retomar, carência, dados só leitura na queda, Portal do Cliente | ✅ |
 
 ## Estrutura
 
@@ -58,7 +59,7 @@ DEPLOY.md            passo a passo do deploy (Neon + Render + Vercel) e backup
 
 Pacotes por feature: `auth` (inclui `AuthSession`), `account` (perfil, preferências, conta,
 exportação), `cockpit` (home agregada), `admin` (papel, métricas e painel de status), `roadmap` (catálogo, acesso Premium, progresso), `room` (salas, presença em memória, moderação), `schedule` (horários de aula), `note` (cadernos), `ai` (camada de IA, Fase 18), `material` (envio e leitura de material, Fase 19), `quiz` (banco de questões, questionário e tópicos fracos, Fases 19–20), `noteai` (IA nos cadernos, Fase 20), `studyplan` (plano de estudo, Fase 20), `plan` (plano do
-usuário; hoje sempre FREE), `subject` (inclui semestres), `task`, `session`, `flashcard`, `grade`, `common`. Em cada feature: `*Controller` → `*Service` → `*Repository`, DTOs em `dto/` (records),
+usuário, lido da assinatura), `billing` (planos, Stripe, direitos, Fase 22), `subject` (inclui semestres), `task`, `session`, `flashcard`, `grade`, `common`. Em cada feature: `*Controller` → `*Service` → `*Repository`, DTOs em `dto/` (records),
 entidades JPA nunca saem do service.
 
 - `common.error`: `ApiException` + `ErrorCode` + `GlobalExceptionHandler`. Toda resposta de erro
@@ -123,6 +124,10 @@ features/roadmaps/ RoadmapsPage (/roadmaps → principal; /roadmaps/:slug), Road
                 roving tabindex), RoadmapList (etapas expansíveis), NodeDialog, RoadmapCards
                 (resumo, tópico atual, meta, explorar, sugerir), TopicActions (tarefa, foco,
                 flashcards), StageBadge; lógica pura e testada em roadmapLogic.ts
+features/billing/ PlansPage (/plano no app; PublicPlansPage = /planos), PlanCards (cartões, Mensal|Anual, perguntas),
+                ManageSubscriptionPage (/plano/assinatura: estados, uso, trocar, cancelar com aviso de
+                somente leitura, retomar, portal, "processando" até o webhook), SidebarPlan; lógica pura
+                e testada em billingLogic.ts
 features/admin/ AdminStatusPage (403 antes de qualquer consulta para quem não é ADMIN),
                 AdminSections, AdminCharts (Recharts, só neste chunk), ForbiddenPage, queries.ts
                 (60 s, pausa com a aba escondida); lógica pura em adminLogic.ts (variação, CSV)
@@ -805,6 +810,52 @@ e no primeiro erro; erros só depois de tocar, ligados por `aria-describedby`), 
 do perfil ao vivo; vira cabeçalho curto no celular). Links legais abrem em nova aba (sair apagaria
 o rascunho). `/register` redireciona para `/signup`; `/verify-email` confirma o link.
 
+## Planos e assinatura (Fase 22)
+
+Pacote `billing` (+ `plan`). `PlanService.planOf` lê `subscriptions` (sem `BILLING_ENABLED` = sempre
+FREE); IA (cota, provedor), material (tamanho, páginas), cadernos e plano de estudo perguntam a ele.
+O front nunca decide o plano. Stripe sem SDK (`StripeClient`: formulário por HTTPS, `Stripe-Version`
+fixa, Idempotency-Key, `StripeException` sem corpo).
+
+- **Catálogo** (`stackstudy.billing.plans.*`, PROVISÓRIO): preço mensal/anual em centavos, espaço,
+  histórico (0 = completo), nível do plano de estudo (`NONE|SIMPLE|FULL`, substitui a regra fixa da
+  Fase 20; convidados da IA continuam com as duas), rótulo do modelo e acesso antecipado. Gerações e
+  limites de arquivo vêm de `stackstudy.ai.plans.*`/`ai.material.*` (uma fonte só). `GET
+  /api/billing/plans` é público.
+- **Dados (V21)**: `subscriptions` (uma linha por usuário: cliente, assinatura, plano, periodicidade,
+  status do Stripe, fim do período, cancelamento agendado, `grace_until`, troca pendente e
+  `stripe_schedule_id` só para mostrar, `last_event_at`) e `billing_events (event_id PK, type,
+  user_id SET NULL, processed_at)`.
+- **Regras** (`BillingRules`, puro): active/trialing = plano; past_due/unpaid = plano até
+  `grace_until` (`BILLING_GRACE_PERIOD`, padrão 7 dias, fixado no primeiro aviso); resto = FREE.
+  Estados da tela: FREE, ACTIVE, CANCELING, PAST_DUE, GRACE_OVER. Upgrade imediato só para plano
+  maior na mesma periodicidade (`always_invoice`); o resto vai para a renovação (Subscription
+  Schedule). Cancelar = `cancel_at_period_end` (desfaz agendamento); retomar desfaz.
+- **Rotas** (`/api/billing`, logado): `GET /subscription` (plano efetivo, estado, preço, datas,
+  uso de IA e espaço, `readOnly` agora e `onFree` = o que ficaria só leitura), `POST /checkout
+  {plan, interval}` (cria cliente na primeira vez; já assinante = 409), `/change`, `/cancel`,
+  `/resume`, `/portal`. Público: `POST /webhook` (404 sem chaves; assinatura inválida = 400).
+- **Webhook**: verifica (`StripeSignature`, HMAC + 5 min), ignora `event.id` já visto, relê a
+  assinatura no Stripe (fora de transação; falha = 503 e o Stripe reenvia) e grava numa transação
+  com o evento. Assinatura antiga não sobrescreve outra ativa; preço desconhecido = FREE com aviso.
+  A ação do usuário só pede ao Stripe; quem muda o plano é o webhook.
+- **Somente leitura** (`Entitlements`): espaço = bytes de título + corpo das notas (anexos entram
+  quando existirem); acima do limite, criar/salvar nota = 409 `PLAN_LIMIT_READ_ONLY` (apagar e
+  exportar continuam). Plano de estudo de versão acima do nível: editar e criar tarefas = 409.
+  Só com a cobrança ligada.
+- **Exclusão de conta**: `cancelForAccountDeletion` cancela no Stripe antes do DELETE; falhou = 503 e
+  a conta fica. Exportação: `subscription`, `billingEvents`. Admin: `GET
+  /api/admin/status/billing` (contagens por plano e status).
+- Testes: `BillingIntegrationTest` (Stripe FALSO `FakeStripe`: servidor HTTP local; assina webhooks
+  como o Stripe), `BillingUnitTest`, `BillingDisabledIntegrationTest`.
+
+Frontend: `/planos` pública (cartões, Mensal|Anual, perguntas; escolher leva ao cadastro), `/plano`
+no app (seu plano e uso, cartões, resumo com aceite obrigatório e "Continuar para o pagamento" pelo
+`goTo`), `/plano/assinatura` (estados, uso, trocar com aviso "vale já/na renovação", cancelar com o
+que fica só leitura e o texto de reembolso, retomar, portal; "processando" com polling de 3 s até o
+webhook mudar a assinatura, também na volta do checkout). Cartão "Plano X" na barra lateral e
+"Assinaturas" no Admin: Status.
+
 ## Login e cadastro com Google (Fase 21)
 
 Pacotes `auth.google` (fluxo e regras) e `auth.identity` (`AuthIdentity`, formas de entrar no
@@ -1055,6 +1106,7 @@ false por padrão), `VITE_API_PROXY_TARGET`,
 IA (Fases 18–20): `AI_ENABLED`, `AI_ALLOWED_EMAILS`, `AI_OPEN_TO_ALL`, `AI_KILL_SWITCH`, `AI_COST_UNITS`,
 `AI_MATERIAL_*`, `AI_NOTES_{FREE,STUDENT,PRO}_MAX_CHARS`, `AI_WEAK_TOPICS_MIN_ANSWERS`,
 `AI_STUDY_PLAN_SIMPLE_UNITS`, `AI_STUDY_PLAN_MAX_TASKS`, `NOTES_AI_ENABLED` (padrão true).
+Cobrança (Fase 22): `BILLING_ENABLED`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_{STUDENT,PRO}_{MONTHLY,YEARLY}`, `BILLING_GRACE_PERIOD`.
 Google (Fase 21): `AUTH_GOOGLE_ENABLED`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`.
 Perfis Spring: `dev` (padrão, logs DEBUG), `prod` (ver abaixo), `test`.
 
@@ -1419,3 +1471,19 @@ Passo a passo em `DEPLOY.md`. Resumo da arquitetura:
     possível (definir a senha é imediato).
 149. **`users.google_sub` saiu (V20)** em vez de conviver com `auth_identities`: uma fonte só. Os
     vínculos existentes migraram na mesma migration.
+150. **Stripe sem SDK**: só 9 chamadas (formulário + JSON), versão da API fixa; o SDK oficial traria
+    dependência pesada para o Render Free sem ganho aqui.
+151. **Webhook relê a assinatura no Stripe** em vez de confiar no objeto do evento: com isso a ordem
+    e a repetição dos eventos deixam de importar (o estado gravado é sempre o atual). Custo: 1 GET
+    por evento novo.
+152. **Uma linha de assinatura por usuário** (cópia do Stripe) em vez de histórico: faturas e
+    recibos ficam no Stripe (Portal do Cliente); o mockup mostra um histórico de cobranças, que aqui
+    é o do portal.
+153. **Carência e queda calculadas na leitura** (sem job): `grace_until` é gravado no primeiro aviso
+    de falha e o plano efetivo compara com o relógio a cada consulta.
+154. **Gerações e limites de arquivo ficam na configuração da IA**; o catálogo da cobrança só junta
+    para mostrar (evita dois números para a mesma coisa).
+155. **"Espaço" = texto das notas** enquanto anexos não existem; o limite só vale com a cobrança
+    ligada (contas atuais não passam a ser bloqueadas por uma regra nova sem plano para subir).
+156. **Exclusão de conta não acontece se o Stripe não cancelar** a assinatura: evita cobrar uma conta
+    que deixou de existir. Retenção fiscal (faturas no Stripe, nota fiscal) a confirmar com contador.

@@ -1,5 +1,6 @@
 package com.stackstudy.note;
 
+import com.stackstudy.billing.Entitlements;
 import com.stackstudy.common.error.ApiException;
 import com.stackstudy.common.error.ErrorCode;
 import com.stackstudy.common.error.RateLimitedException;
@@ -17,6 +18,7 @@ import com.stackstudy.note.dto.NoteDtos.NoteSummary;
 import com.stackstudy.note.dto.NoteDtos.NotesConfig;
 import com.stackstudy.note.dto.NoteDtos.TagCount;
 import com.stackstudy.subject.SubjectRepository;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -42,6 +44,7 @@ public class NoteService {
   private final NoteProperties properties;
   private final RateLimiter limiter;
   private final CurrentUser currentUser;
+  private final Entitlements entitlements;
 
   public NoteService(
       NoteRepository notes,
@@ -49,13 +52,15 @@ public class NoteService {
       SubjectRepository subjects,
       NoteProperties properties,
       RateLimiter limiter,
-      CurrentUser currentUser) {
+      CurrentUser currentUser,
+      Entitlements entitlements) {
     this.notes = notes;
     this.index = index;
     this.subjects = subjects;
     this.properties = properties;
     this.limiter = limiter;
     this.currentUser = currentUser;
+    this.entitlements = entitlements;
   }
 
   public NotesConfig config() {
@@ -148,6 +153,8 @@ public class NoteService {
           ErrorCode.NOTE_LIMIT_REACHED,
           "A user can have at most " + properties.maxNotesPerUser() + " notes");
     }
+    // Fase 22: acima do espaço do plano, os cadernos ficam só leitura.
+    entitlements.requireNotesWritable(userId, bytes(request.title().strip(), request.bodyMd()));
     Note note = new Note(userId);
     Derived derived = apply(note, request);
     notes.saveAndFlush(note);
@@ -168,6 +175,10 @@ public class NoteService {
     if (request.version() != note.getVersion()) {
       throw versionConflict();
     }
+    entitlements.requireNotesWritable(
+        userId,
+        bytes(request.title().strip(), request.bodyMd())
+            - bytes(note.getTitle(), note.getBodyMd()));
     String oldKey = note.getTitleKey();
     Derived derived = apply(note, request);
     try {
@@ -198,6 +209,12 @@ public class NoteService {
   }
 
   // ---------------------------------------------------------------------------
+
+  /** Tamanho do texto (como o espaço do plano conta). */
+  private static long bytes(String title, String body) {
+    return (title == null ? 0 : title.getBytes(StandardCharsets.UTF_8).length)
+        + (body == null ? 0 : body.getBytes(StandardCharsets.UTF_8).length);
+  }
 
   private record Derived(List<String> tags, Map<String, String> links) {}
 

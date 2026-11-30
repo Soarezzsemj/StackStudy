@@ -48,7 +48,10 @@ class PublicEndpointsIntegrationTest extends IntegrationTest {
           "GET /api/auth/google/pending",
           "POST /api/auth/google/pending/confirm-link",
           "POST /api/auth/google/pending/complete-signup",
-          "POST /api/auth/google/pending/cancel");
+          "POST /api/auth/google/pending/cancel",
+          // Cobrança (Fase 22): planos públicos e webhook do Stripe (assinatura verificada).
+          "GET /api/billing/plans",
+          "POST /api/billing/webhook");
 
   @Autowired MockMvc mvc;
 

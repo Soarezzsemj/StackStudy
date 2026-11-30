@@ -66,3 +66,14 @@ export const QuizPage = lazy(() =>
 export const StudyPlanPage = lazy(() =>
   import('@/features/studyplan/StudyPlanPage').then((m) => ({ default: m.StudyPlanPage })),
 );
+export const PlansPage = lazy(() =>
+  import('@/features/billing/PlansPage').then((m) => ({ default: m.PlansPage })),
+);
+export const PublicPlansPage = lazy(() =>
+  import('@/features/billing/PlansPage').then((m) => ({ default: m.PublicPlansPage })),
+);
+export const ManageSubscriptionPage = lazy(() =>
+  import('@/features/billing/ManageSubscriptionPage').then((m) => ({
+    default: m.ManageSubscriptionPage,
+  })),
+);

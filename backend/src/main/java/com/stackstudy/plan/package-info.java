@@ -1,2 +1,2 @@
-/** Planos (FREE, STUDENT, PRO). Só a leitura do plano; assinaturas ficam para a Fase 22. */
+/** Planos (FREE, STUDENT, PRO). O plano vem da assinatura (Fase 22, pacote billing). */
 package com.stackstudy.plan;

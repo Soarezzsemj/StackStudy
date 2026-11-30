@@ -48,7 +48,9 @@ public class SecurityConfig {
     // Google (Fase 21): pedido pendente no cookie (404 com o Google desligado).
     "/api/auth/google/pending/confirm-link",
     "/api/auth/google/pending/complete-signup",
-    "/api/auth/google/pending/cancel"
+    "/api/auth/google/pending/cancel",
+    // Cobrança (Fase 22): webhook do Stripe (assinatura verificada; 404 sem as chaves).
+    "/api/billing/webhook"
   };
 
   /**
@@ -63,7 +65,9 @@ public class SecurityConfig {
     "/api/roadmaps/suggest",
     "/api/auth/google/start",
     "/api/auth/google/callback",
-    "/api/auth/google/pending"
+    "/api/auth/google/pending",
+    // Cobrança (Fase 22): página pública de planos.
+    "/api/billing/plans"
   };
 
   /** Documentação da API: pública só quando ligada (desligada em produção, SWAGGER_ENABLED). */

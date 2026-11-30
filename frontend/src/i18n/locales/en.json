@@ -29,7 +29,8 @@
     "roadmaps": "Roadmaps",
     "rooms": "Study rooms",
     "schedule": "Schedule",
-    "notebooks": "Notebooks"
+    "notebooks": "Notebooks",
+    "plan": "Plan"
   },
   "shell": {
     "root": "~/stackstudy",
@@ -169,7 +170,13 @@
     "GOOGLE_ALREADY_LINKED": "That Google account is already linked to another account (or this account already has another Google).",
     "LAST_SIGN_IN_METHOD": "Set a password before unlinking: it is the only way to sign in to this account.",
     "PASSWORD_NOT_SET": "Your account signs in only with Google. Set a password in Profile › Account to do this.",
-    "PASSWORD_ALREADY_SET": "This account already has a password. Use \"Change password\"."
+    "PASSWORD_ALREADY_SET": "This account already has a password. Use \"Change password\".",
+    "BILLING_UNAVAILABLE": "Billing is not available right now. Try again in a moment.",
+    "BILLING_ALREADY_SUBSCRIBED": "You already have a subscription. Use \"Change plan\".",
+    "BILLING_NO_SUBSCRIPTION": "There is no active subscription for that.",
+    "BILLING_INVALID_SIGNATURE": "Invalid billing request.",
+    "BILLING_RESUME_FIRST": "Resume the subscription before scheduling another change.",
+    "PLAN_LIMIT_READ_ONLY": "This is over your plan limit and is read-only. You can view, export and delete; to edit, choose a bigger plan or free up space."
   },
   "pages": {
     "cockpit": {
@@ -1410,6 +1417,17 @@
       "units": "Units",
       "tokens": "Tokens (in / out)",
       "questions": "Questions: {{saved}} saved and {{reported}} flagged as wrong in the last 30 days"
+    },
+    "billing": {
+      "title": "Subscriptions",
+      "error": "Could not load subscriptions.",
+      "on": "Billing on.",
+      "noKeys": "Billing on, but without the Stripe keys (subscribing is unavailable).",
+      "off": "Billing off (BILLING_ENABLED=false): everyone on Free.",
+      "none": "No subscriptions yet.",
+      "plan": "Plan",
+      "status": "Stripe status",
+      "users": "Accounts"
     }
   },
   "roadmaps": {
@@ -2499,5 +2517,167 @@
       "passwordSet": "Password set.",
       "passwordLength": "Use 10 to 72 characters."
     }
+  },
+  "billing": {
+    "eyebrow": "Subscription",
+    "title": "Plans",
+    "description": "Study for free as much as you want. Paid plans give more AI, bigger files and more space.",
+    "cards": "Available plans",
+    "yourPlan": "Your plan",
+    "manageLink": "Already subscribed? Manage subscription",
+    "currentPlan": "Current plan",
+    "changeHere": "Change in \"My subscription\"",
+    "selected": "Selected",
+    "choose": "Get {{plan}}",
+    "startFree": "Start for free",
+    "mostChosen": "Most chosen",
+    "forever": "forever",
+    "per": {
+      "MONTH": "/ month",
+      "YEAR": "/ year"
+    },
+    "cycle": {
+      "MONTH": "Monthly",
+      "YEAR": "Yearly"
+    },
+    "interval": {
+      "label": "Billing period",
+      "MONTH": "Monthly",
+      "YEAR": "Yearly",
+      "yearSave": "Yearly · save {{percent}}%"
+    },
+    "plan": {
+      "FREE": "Free",
+      "STUDENT": "Student",
+      "PRO": "Pro"
+    },
+    "tagline": {
+      "FREE": "To try it out and build a study habit.",
+      "STUDENT": "For students who use AI every day.",
+      "PRO": "For those who want the most: many subjects, projects and exams."
+    },
+    "feature": {
+      "allFree": "Everything in Free",
+      "allStudent": "Everything in Student",
+      "ai_one": "{{count}} AI generation per month",
+      "ai_other": "{{count}} AI generations per month",
+      "files": "Files up to {{size}} and {{pages}} pages",
+      "storage": "{{size}} of notebook space",
+      "history_one": "{{count}} day of quiz history",
+      "history_other": "{{count}} days of quiz history",
+      "historyFull": "Full quiz history",
+      "studyPlan": {
+        "NONE": "No AI study plan",
+        "SIMPLE": "Study plan (simple version)",
+        "FULL": "Complete study plan"
+      },
+      "model": {
+        "standard": "Standard AI",
+        "better": "AI with better answers",
+        "advanced": "The most advanced AI model"
+      },
+      "earlyAccess": "Early access to new features"
+    },
+    "faq": {
+      "title": "Frequently asked questions",
+      "cancel": {
+        "q": "Can I cancel anytime?",
+        "a": "Yes. The subscription lasts until the end of the paid period. Nothing is deleted: anything over the Free limits becomes read-only and stays exportable."
+      },
+      "export": {
+        "q": "Can I export my data on the Free plan?",
+        "a": "Yes. Exporting everything is always free, on any plan."
+      },
+      "limit": {
+        "q": "What happens if I hit the AI limit?",
+        "a": "You keep using the rest of the app. AI comes back on the 1st, or right away if you subscribe to a plan with more generations."
+      },
+      "payment": {
+        "q": "How do I pay?",
+        "a": "By card, on the secure Stripe page. Other payment methods may come later."
+      }
+    },
+    "provisional": "Prices and limits are provisional. Final numbers will be set at launch.",
+    "checkoutCancelled": "Payment not completed. Nothing was charged.",
+    "usage": {
+      "title": "Usage this month",
+      "ai": "AI generations this month",
+      "storage": "Notebook space",
+      "of": "{{used}} of {{limit}}",
+      "renews": "Renews on {{date}}."
+    },
+    "summary": {
+      "title": "Summary: {{plan}} plan",
+      "plan": "{{plan}} plan",
+      "renewal": "Renewal",
+      "renewsEvery": {
+        "MONTH": "every month, same day",
+        "YEAR": "every year, same day"
+      },
+      "today": "Total today",
+      "cancelAnytime": "You can cancel anytime in My subscription. Your notes, flashcards and data stay with you.",
+      "terms": "I have read and accept the <terms>Terms of Use</terms> and the <privacy>Privacy Policy</privacy>.",
+      "acceptRequired": "Accept the Terms of Use and the Privacy Policy to continue.",
+      "pay": "Continue to payment",
+      "stripeNote": "Payment happens on the secure Stripe page. StackStudy does not store your card details."
+    },
+    "redirecting": "Opening Stripe…",
+    "soonTitle": "Subscriptions coming soon",
+    "soonBody": "Paid plans are not open yet. For now, everyone is on the Free plan.",
+    "processing": "Processing… the Stripe confirmation arrives in a few seconds.",
+    "processingCheckout": "Processing your payment… the plan changes as soon as Stripe confirms.",
+    "processingSlow": "Still processing. Refresh the page in a moment; if the plan does not change, contact us.",
+    "manage": {
+      "title": "My subscription",
+      "allPlans": "See all plans",
+      "current": "Current plan",
+      "cancelingNote": "Cancellation scheduled: your plan stays active until {{date}}.",
+      "pastDueNote": "Payment pending. Your plan stays until {{date}}; update your payment method to avoid going back to Free.",
+      "graceOverNote": "The payment was not confirmed and the grace period ended: you are on Free. Update your payment method to come back.",
+      "pendingNote": "Changes to {{plan}} ({{cycle}}) at renewal, on {{date}}.",
+      "since": "Subscriber since",
+      "activeUntil": "Active until",
+      "next": "Next charge",
+      "cycle": "Billing cycle",
+      "freeNote": "You are on the Free plan. Subscribe to a paid plan for more AI and more space.",
+      "change": "Change plan",
+      "payment": "Payment method and receipts",
+      "resume": "Resume subscription",
+      "cancel": "Cancel subscription",
+      "seePlans": "See plans",
+      "stripeNote": "Payments and receipts live on the secure Stripe page. StackStudy does not store your card details."
+    },
+    "state": {
+      "FREE": "Free",
+      "ACTIVE": "Active",
+      "CANCELING": "Cancellation scheduled",
+      "PAST_DUE": "Payment pending",
+      "GRACE_OVER": "Payment not confirmed"
+    },
+    "readOnly": {
+      "nowTitle": "Read-only on your current plan",
+      "onFreeTitle": "On the Free plan, this becomes read-only:",
+      "notes": "Notebooks (space used is over the plan limit)",
+      "studyPlans_one": "{{count}} study plan",
+      "studyPlans_other": "{{count}} study plans",
+      "keep": "Nothing is deleted: you can still view and export everything, and a bigger plan brings editing back."
+    },
+    "cancelDialog": {
+      "title": "Cancel subscription?",
+      "body": "Your subscription lasts until {{date}} and does not renew. There is no automatic refund for the current period.",
+      "nothingReadOnly": "Nothing you have goes over the Free limits.",
+      "keep": "Keep subscription",
+      "confirm": "Confirm cancellation"
+    },
+    "changeDialog": {
+      "title": "Change plan",
+      "choose": "New plan",
+      "confirm": "Confirm change",
+      "now": "Takes effect now: you pay only the prorated difference for this period.",
+      "atRenewal": "Takes effect at renewal, on {{date}}. Until then, the current plan continues."
+    },
+    "sidebar": "{{plan}} plan",
+    "seePlans": "See plans",
+    "manageShort": "Manage"
   }
 }

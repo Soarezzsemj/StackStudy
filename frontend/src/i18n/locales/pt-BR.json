@@ -29,7 +29,8 @@
     "roadmaps": "Roadmaps",
     "rooms": "Salas de estudo",
     "schedule": "Horários",
-    "notebooks": "Cadernos"
+    "notebooks": "Cadernos",
+    "plan": "Plano"
   },
   "shell": {
     "root": "~/stackstudy",
@@ -169,7 +170,13 @@
     "GOOGLE_ALREADY_LINKED": "Essa conta Google já está ligada a outra conta (ou esta conta já tem outro Google).",
     "LAST_SIGN_IN_METHOD": "Defina uma senha antes de desvincular: é a única forma de entrar na conta.",
     "PASSWORD_NOT_SET": "Sua conta entra só pelo Google. Defina uma senha em Perfil › Conta para fazer isso.",
-    "PASSWORD_ALREADY_SET": "Esta conta já tem senha. Use \"Trocar senha\"."
+    "PASSWORD_ALREADY_SET": "Esta conta já tem senha. Use \"Trocar senha\".",
+    "BILLING_UNAVAILABLE": "A cobrança não está disponível agora. Tente de novo em instantes.",
+    "BILLING_ALREADY_SUBSCRIBED": "Você já tem uma assinatura. Use \"Mudar de plano\".",
+    "BILLING_NO_SUBSCRIPTION": "Não há assinatura ativa para isso.",
+    "BILLING_INVALID_SIGNATURE": "Pedido de cobrança inválido.",
+    "BILLING_RESUME_FIRST": "Retome a assinatura antes de agendar outra troca.",
+    "PLAN_LIMIT_READ_ONLY": "Isto passou do limite do seu plano e está só para leitura. Você pode ver, exportar e apagar; para editar, escolha um plano maior ou libere espaço."
   },
   "pages": {
     "cockpit": {
@@ -1410,6 +1417,17 @@
       "units": "Unidades",
       "tokens": "Tokens (entrada / saída)",
       "questions": "Questões: {{saved}} salvas e {{reported}} marcadas com erro nos últimos 30 dias"
+    },
+    "billing": {
+      "title": "Assinaturas",
+      "error": "Não foi possível carregar as assinaturas.",
+      "on": "Cobrança ligada.",
+      "noKeys": "Cobrança ligada, mas sem as chaves do Stripe (assinar fica indisponível).",
+      "off": "Cobrança desligada (BILLING_ENABLED=false): todos no Grátis.",
+      "none": "Nenhuma assinatura ainda.",
+      "plan": "Plano",
+      "status": "Status no Stripe",
+      "users": "Contas"
     }
   },
   "roadmaps": {
@@ -2499,5 +2517,167 @@
       "passwordSet": "Senha definida.",
       "passwordLength": "Use de 10 a 72 caracteres."
     }
+  },
+  "billing": {
+    "eyebrow": "Assinatura",
+    "title": "Planos",
+    "description": "Estude de graça o quanto quiser. Os planos pagos dão mais IA, arquivos maiores e mais espaço.",
+    "cards": "Planos disponíveis",
+    "yourPlan": "Seu plano",
+    "manageLink": "Já é assinante? Gerenciar assinatura",
+    "currentPlan": "Plano atual",
+    "changeHere": "Mudar em \"Minha assinatura\"",
+    "selected": "Selecionado",
+    "choose": "Assinar {{plan}}",
+    "startFree": "Começar grátis",
+    "mostChosen": "Mais escolhido",
+    "forever": "para sempre",
+    "per": {
+      "MONTH": "/ mês",
+      "YEAR": "/ ano"
+    },
+    "cycle": {
+      "MONTH": "Mensal",
+      "YEAR": "Anual"
+    },
+    "interval": {
+      "label": "Periodicidade",
+      "MONTH": "Mensal",
+      "YEAR": "Anual",
+      "yearSave": "Anual · economize {{percent}}%"
+    },
+    "plan": {
+      "FREE": "Grátis",
+      "STUDENT": "Estudante",
+      "PRO": "Pro"
+    },
+    "tagline": {
+      "FREE": "Para experimentar e criar o hábito de estudo.",
+      "STUDENT": "Para quem estuda com IA no dia a dia.",
+      "PRO": "Para quem quer o máximo: muitas matérias, projetos e provas."
+    },
+    "feature": {
+      "allFree": "Tudo do plano Grátis",
+      "allStudent": "Tudo do plano Estudante",
+      "ai_one": "{{count}} geração de IA por mês",
+      "ai_other": "{{count}} gerações de IA por mês",
+      "files": "Arquivos de até {{size}} e {{pages}} páginas",
+      "storage": "{{size}} de espaço nos cadernos",
+      "history_one": "Histórico de questionários de {{count}} dia",
+      "history_other": "Histórico de questionários de {{count}} dias",
+      "historyFull": "Histórico completo de questionários",
+      "studyPlan": {
+        "NONE": "Sem plano de estudo com IA",
+        "SIMPLE": "Plano de estudo (versão simples)",
+        "FULL": "Plano de estudo completo"
+      },
+      "model": {
+        "standard": "IA padrão",
+        "better": "IA com respostas melhores",
+        "advanced": "O modelo de IA mais avançado"
+      },
+      "earlyAccess": "Acesso antecipado a novidades"
+    },
+    "faq": {
+      "title": "Perguntas frequentes",
+      "cancel": {
+        "q": "Posso cancelar quando quiser?",
+        "a": "Sim. A assinatura continua até o fim do período pago. Nada é apagado: o que passar do limite do Grátis fica só para leitura e continua exportável."
+      },
+      "export": {
+        "q": "Posso exportar meus dados no plano Grátis?",
+        "a": "Sim. Exportar tudo é sempre grátis, em qualquer plano."
+      },
+      "limit": {
+        "q": "O que acontece se eu atingir o limite de IA?",
+        "a": "Você continua usando todo o resto do app. A IA volta no dia 1º, ou na hora, se você assinar um plano com mais gerações."
+      },
+      "payment": {
+        "q": "Como é o pagamento?",
+        "a": "Cartão, na página segura do Stripe. Outras formas de pagamento podem chegar depois."
+      }
+    },
+    "provisional": "Valores e limites provisórios. Os números finais serão definidos no lançamento.",
+    "checkoutCancelled": "Pagamento não concluído. Nada foi cobrado.",
+    "usage": {
+      "title": "Uso neste mês",
+      "ai": "Gerações de IA neste mês",
+      "storage": "Espaço dos cadernos",
+      "of": "{{used}} de {{limit}}",
+      "renews": "Renova em {{date}}."
+    },
+    "summary": {
+      "title": "Resumo: plano {{plan}}",
+      "plan": "Plano {{plan}}",
+      "renewal": "Renovação",
+      "renewsEvery": {
+        "MONTH": "todo mês, no mesmo dia",
+        "YEAR": "todo ano, no mesmo dia"
+      },
+      "today": "Total hoje",
+      "cancelAnytime": "Você cancela quando quiser, em Minha assinatura. Suas notas, flashcards e dados continuam com você.",
+      "terms": "Li e aceito os <terms>Termos de Uso</terms> e a <privacy>Política de Privacidade</privacy>.",
+      "acceptRequired": "Aceite os Termos de Uso e a Política de Privacidade para continuar.",
+      "pay": "Continuar para o pagamento",
+      "stripeNote": "O pagamento é feito na página segura do Stripe. O StackStudy não guarda os dados do seu cartão."
+    },
+    "redirecting": "Abrindo o Stripe…",
+    "soonTitle": "Assinaturas em breve",
+    "soonBody": "Os planos pagos ainda não estão abertos. Por enquanto, todo mundo usa o plano Grátis.",
+    "processing": "Processando… a confirmação do Stripe chega em alguns segundos.",
+    "processingCheckout": "Processando seu pagamento… o plano muda assim que o Stripe confirmar.",
+    "processingSlow": "Ainda processando. Atualize a página em instantes; se o plano não mudar, fale com a gente.",
+    "manage": {
+      "title": "Minha assinatura",
+      "allPlans": "Ver todos os planos",
+      "current": "Plano atual",
+      "cancelingNote": "Cancelamento agendado: seu plano continua ativo até {{date}}.",
+      "pastDueNote": "Pagamento pendente. Seu plano continua até {{date}}; atualize a forma de pagamento para não voltar ao Grátis.",
+      "graceOverNote": "O pagamento não foi confirmado e o prazo acabou: você está no Grátis. Atualize a forma de pagamento para voltar.",
+      "pendingNote": "Muda para {{plan}} ({{cycle}}) na renovação, em {{date}}.",
+      "since": "Assinante desde",
+      "activeUntil": "Ativo até",
+      "next": "Próxima cobrança",
+      "cycle": "Ciclo",
+      "freeNote": "Você está no plano Grátis. Assine um plano pago para ter mais IA e mais espaço.",
+      "change": "Mudar de plano",
+      "payment": "Forma de pagamento e recibos",
+      "resume": "Retomar assinatura",
+      "cancel": "Cancelar assinatura",
+      "seePlans": "Ver planos",
+      "stripeNote": "Pagamento e recibos ficam na página segura do Stripe. O StackStudy não guarda os dados do seu cartão."
+    },
+    "state": {
+      "FREE": "Grátis",
+      "ACTIVE": "Ativo",
+      "CANCELING": "Cancelamento agendado",
+      "PAST_DUE": "Pagamento pendente",
+      "GRACE_OVER": "Pagamento não confirmado"
+    },
+    "readOnly": {
+      "nowTitle": "Somente leitura no seu plano atual",
+      "onFreeTitle": "No plano Grátis, isto fica somente leitura:",
+      "notes": "Cadernos (o espaço usado passa do limite do plano)",
+      "studyPlans_one": "{{count}} plano de estudo",
+      "studyPlans_other": "{{count}} planos de estudo",
+      "keep": "Nada é apagado: você continua vendo e exportando tudo, e voltar a um plano maior devolve a edição."
+    },
+    "cancelDialog": {
+      "title": "Cancelar assinatura?",
+      "body": "Sua assinatura continua até {{date}} e não renova. Não há reembolso automático do período em andamento.",
+      "nothingReadOnly": "Nada do que você tem passa dos limites do Grátis.",
+      "keep": "Manter assinatura",
+      "confirm": "Confirmar cancelamento"
+    },
+    "changeDialog": {
+      "title": "Mudar de plano",
+      "choose": "Novo plano",
+      "confirm": "Confirmar troca",
+      "now": "Vale agora: você paga só a diferença proporcional deste período.",
+      "atRenewal": "Vale na renovação, em {{date}}. Até lá, o plano atual continua."
+    },
+    "sidebar": "Plano {{plan}}",
+    "seePlans": "Ver planos",
+    "manageShort": "Gerenciar"
   }
 }

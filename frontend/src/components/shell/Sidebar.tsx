@@ -10,6 +10,7 @@ import { cn } from '@/lib/cn';
 import { LegalLinks } from './LegalLinks';
 import { SidebarSubjects } from './SidebarSubjects';
 import { SidebarAiUsage } from '@/features/ai/AiUsageCard';
+import { SidebarPlan } from '@/features/billing/SidebarPlan';
 
 /**
  * Barra lateral. `compact` = menu recolhido (tablet): só ícones, matérias como pontos coloridos e o
@@ -120,6 +121,7 @@ export function Sidebar({
 
       <div className="flex flex-col gap-2 border-t border-border pt-4">
         <SidebarAiUsage onNavigate={onNavigate} />
+        <SidebarPlan onNavigate={onNavigate} />
         <div
           className="flex items-center gap-1 px-1"
           role="group"

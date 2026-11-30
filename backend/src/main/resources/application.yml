@@ -193,6 +193,57 @@ stackstudy:
       auth-url: https://accounts.google.com/o/oauth2/v2/auth
       token-url: https://oauth2.googleapis.com/token
       jwks-url: https://www.googleapis.com/oauth2/v3/certs
+  # Planos e cobrança (Fase 22). BILLING_ENABLED=false: todo mundo no Grátis e a cobrança "em breve".
+  # VALORES PROVISÓRIOS (a tela avisa). Gerações de IA e limites de arquivo por plano ficam em
+  # stackstudy.ai.plans.* e stackstudy.ai.material.* (uma fonte só).
+  billing:
+    enabled: ${BILLING_ENABLED:false}
+    provisional: true
+    currency: BRL
+    # Pagamento falho: o plano continua por este tempo antes de cair para o Grátis.
+    grace-period: ${BILLING_GRACE_PERIOD:P7D}
+    plans:
+      free:
+        monthly-cents: 0
+        yearly-cents: 0
+        storage: 50MB
+        history-days: 30
+        study-plan: NONE
+        ai-model: standard
+        early-access: false
+      student:
+        monthly-cents: ${BILLING_STUDENT_MONTHLY_CENTS:1990}
+        yearly-cents: ${BILLING_STUDENT_YEARLY_CENTS:16800}
+        storage: 500MB
+        history-days: 0
+        study-plan: SIMPLE
+        ai-model: better
+        early-access: false
+      pro:
+        monthly-cents: ${BILLING_PRO_MONTHLY_CENTS:4990}
+        yearly-cents: ${BILLING_PRO_YEARLY_CENTS:42000}
+        storage: 5GB
+        history-days: 0
+        study-plan: FULL
+        ai-model: advanced
+        early-access: true
+    stripe:
+      # Só por variável de ambiente; nunca no repositório nem no log.
+      secret-key: ${STRIPE_SECRET_KEY:}
+      webhook-secret: ${STRIPE_WEBHOOK_SECRET:}
+      api-base: https://api.stripe.com
+      # Versão fixa da API (formato dos objetos que o código lê).
+      api-version: 2024-06-20
+      webhook-tolerance: PT5M
+      prices:
+        student-monthly: ${STRIPE_PRICE_STUDENT_MONTHLY:}
+        student-yearly: ${STRIPE_PRICE_STUDENT_YEARLY:}
+        pro-monthly: ${STRIPE_PRICE_PRO_MONTHLY:}
+        pro-yearly: ${STRIPE_PRICE_PRO_YEARLY:}
+    # PLACEHOLDER: texto jurídico a definir (arrependimento de 7 dias e reembolso). Não invente.
+    legal:
+      withdrawal: "${BILLING_WITHDRAWAL_TEXT:[TEXTO JURÍDICO PENDENTE: direito de arrependimento em até 7 dias da contratação.]}"
+      refund: "${BILLING_REFUND_TEXT:[TEXTO JURÍDICO PENDENTE: política de reembolso.]}"
   # IA (Fase 18). Tudo desligado por padrão; ver DEPLOY.md ("IA"). Nenhuma chave no repositório.
   ai:
     # false = toda rota /api/ai/** responde 404.

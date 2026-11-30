@@ -9,6 +9,7 @@ import com.stackstudy.auth.PasswordPolicy;
 import com.stackstudy.auth.User;
 import com.stackstudy.auth.UserRepository;
 import com.stackstudy.auth.dto.UserResponse;
+import com.stackstudy.billing.BillingService;
 import com.stackstudy.common.error.ApiError;
 import com.stackstudy.common.error.ApiException;
 import com.stackstudy.common.error.ErrorCode;
@@ -35,6 +36,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class AccountService {
 
+  private final BillingService billing;
+
   private static final Logger log = LoggerFactory.getLogger(AccountService.class);
 
   private final UserRepository users;
@@ -58,7 +61,9 @@ public class AccountService {
       CurrentUser currentUser,
       RateLimiter limiter,
       RateLimitProperties rateLimits,
+      BillingService billing,
       Clock clock) {
+    this.billing = billing;
     this.users = users;
     this.sessions = sessions;
     this.auth = auth;
@@ -180,6 +185,8 @@ public class AccountService {
     }
     requirePassword(user, r.currentPassword());
     UUID id = user.getId();
+    // Fase 22: cancela a assinatura no Stripe ANTES de apagar (falhou = a conta continua).
+    billing.cancelForAccountDeletion(id);
     // DELETE direto: o cascade é do banco (não depende do mapeamento JPA).
     jdbc.update("DELETE FROM users WHERE id = ?", id);
     sessionCache.evictUser(id);

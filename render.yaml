@@ -98,3 +98,18 @@ services:
         sync: false
       - key: GOOGLE_REDIRECT_URI
         sync: false
+      # Cobrança (Fase 22): desligada por padrão; chaves só aqui no painel. Ver DEPLOY.md, seção 17.
+      - key: BILLING_ENABLED
+        sync: false
+      - key: STRIPE_SECRET_KEY
+        sync: false
+      - key: STRIPE_WEBHOOK_SECRET
+        sync: false
+      - key: STRIPE_PRICE_STUDENT_MONTHLY
+        sync: false
+      - key: STRIPE_PRICE_STUDENT_YEARLY
+        sync: false
+      - key: STRIPE_PRICE_PRO_MONTHLY
+        sync: false
+      - key: STRIPE_PRICE_PRO_YEARLY
+        sync: false

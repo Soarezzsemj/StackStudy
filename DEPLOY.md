@@ -37,7 +37,8 @@ GitHub Actions ── pg_dump semanal (criptografado) ──► artifact privado
 - [ ] 9. Roadmaps: `ROADMAPS_PREMIUM_ENABLED` ausente ou `false` (lançamento, tudo grátis)
 - [ ] 10. Cadernos: `NOTE_ATTACHMENTS_ENABLED` ausente ou `false`; `NOTES_AI_ENABLED` ausente (a IA da nota segue o `AI_ENABLED`)
 - [ ] 11. Google: `AUTH_GOOGLE_ENABLED` ausente ou `false` até seguir a seção 16 (cliente OAuth e Termos)
-- [ ] 12. Leu "O que fazer se…"
+- [ ] 12. Cobrança: `BILLING_ENABLED` ausente ou `false` até seguir a seção 17 (Stripe, textos legais, contador)
+- [ ] 13. Leu "O que fazer se…"
 
 ---
 
@@ -708,6 +709,84 @@ guardado). A revisão do texto e a nova versão (com novo aceite) ficam para a *
   mais de 10 min) ou `APP_URL`/domínio diferentes entre a ida e a volta. Tente de novo.
 - **Botão não aparece**: falta alguma das três variáveis (veja o aviso no log de inicialização).
 
+## 17. Planos e assinatura (Stripe, Fase 22)
+
+Desligado por padrão (`BILLING_ENABLED=false`): todo mundo no Grátis, a página `/planos` mostra os
+três planos e o pagamento diz "em breve". Ligado **sem** as chaves e os quatro preços, continua "em
+breve" (o app sobe normal). **Preços e limites são provisórios** (configuração
+`stackstudy.billing.*`; a tela avisa).
+
+### Como funciona
+
+- **Checkout hospedado pelo Stripe** (modo assinatura): o servidor cria o cliente e a sessão com o
+  preço da configuração e devolve a URL. O cartão é digitado só na página do Stripe; o app nunca vê
+  dado de cartão. Cupom e período de teste ficam fora desta fase.
+- **O webhook é a única fonte de verdade do plano.** A volta do checkout só mostra "processando".
+  Cada evento tem a assinatura verificada (`Stripe-Signature`, tolerância de 5 min), é gravado uma
+  vez (`billing_events`, por `event.id`) e relê a assinatura atual no Stripe antes de gravar, então
+  ordem e repetição não importam. Evento atrasado de uma assinatura antiga não mexe na que vale.
+- **Trocar de plano**: upgrade na mesma periodicidade vale já (cobrança proporcional, `always_invoice`);
+  downgrade e troca mensal↔anual valem na renovação (Subscription Schedule do Stripe).
+  **Cancelar** = no fim do período (sem reembolso automático); **Retomar** desfaz.
+- **Pagamento falho**: o plano continua por `BILLING_GRACE_PERIOD` (padrão `P7D`) e depois cai para o
+  Grátis (calculado na leitura, sem job). A tela avisa.
+- **Queda para o Grátis**: nada é apagado. Cadernos acima do espaço e planos de estudo acima do nível
+  do plano ficam **somente leitura** (ver, exportar e apagar continuam); assinar de novo devolve tudo.
+- **Exclusão de conta**: o app cancela a assinatura no Stripe **antes** de apagar a conta (se o Stripe
+  falhar, a conta não é apagada). A cópia local (`subscriptions`) é apagada; `billing_events` fica só
+  com o id do evento (sem usuário).
+- **Pix e boleto**: a confirmar com o Stripe (disponibilidade em assinaturas no Brasil); não
+  implementado.
+
+### Configurar no Stripe
+
+1. **Produtos e preços** (Dashboard › Product catalog): crie "StackStudy Estudante" e "StackStudy
+   Pro", cada um com dois preços **recorrentes em BRL**: mensal (R$ 19,90 / R$ 49,90) e anual
+   (R$ 168 / R$ 420), ou os valores finais. Copie os IDs `price_...` para as variáveis
+   `STRIPE_PRICE_STUDENT_MONTHLY`, `STRIPE_PRICE_STUDENT_YEARLY`, `STRIPE_PRICE_PRO_MONTHLY` e
+   `STRIPE_PRICE_PRO_YEARLY`. Se mudar o valor, crie um preço novo no Stripe, troque o ID e ajuste
+   `BILLING_*_CENTS` (o que a tela mostra).
+2. **Webhook** (Developers › Webhooks › Add endpoint): URL
+   `https://<serviço>.onrender.com/api/billing/webhook` (direto no Render, sem o rewrite da Vercel).
+   Eventos: `checkout.session.completed`, `customer.subscription.updated`,
+   `customer.subscription.deleted`, `invoice.paid`, `invoice.payment_failed`. Copie o **Signing
+   secret** (`whsec_...`) para `STRIPE_WEBHOOK_SECRET`. Com o Render dormindo, a primeira entrega pode
+   falhar por tempo; o Stripe reenvia sozinho (por até 3 dias).
+3. **Versão da API**: o código fixa `Stripe-Version: 2024-06-20` nas chamadas que faz. Ao criar o
+   webhook, escolha a mesma versão (os eventos só servem de gatilho; o estado vem da API).
+4. **Portal do Cliente** (Settings › Billing › Customer portal): ative atualizar forma de pagamento e
+   ver faturas/recibos. Deixe **desligado** trocar de plano pelo portal (a troca é pelo app, com as
+   regras acima); cancelar pelo portal pode ficar ligado (o webhook acompanha).
+5. **Cobranças falhas** (Settings › Billing › Subscriptions and emails › Manage failed payments):
+   novas tentativas dentro da carência e, se todas falharem, marcar a assinatura como **cancelada** ou
+   **não paga**. E-mails de recibo e de falha podem ser os do próprio Stripe.
+6. **Chave secreta** (Developers › API keys): use uma **restricted key** com acesso de escrita a
+   Customers, Checkout Sessions, Subscriptions, Subscription Schedules e Customer portal. Comece com
+   as chaves de **teste** (`sk_test_...`) e um webhook de teste.
+
+### Configurar no Render
+
+`BILLING_ENABLED=true`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, os quatro `STRIPE_PRICE_*` e
+`APP_URL` (para a volta do checkout e do portal). Opcionais: `BILLING_GRACE_PERIOD`,
+`BILLING_{STUDENT,PRO}_{MONTHLY,YEARLY}_CENTS`, `BILLING_WITHDRAWAL_TEXT` e `BILLING_REFUND_TEXT`.
+
+### Antes de cobrar de verdade
+
+- **Textos legais**: arrependimento (7 dias) e reembolso estão como `[TEXTO JURÍDICO PENDENTE ...]`
+  (`BILLING_WITHDRAWAL_TEXT`, `BILLING_REFUND_TEXT`). Os Termos e a Política precisam citar o Stripe
+  como processador de pagamento (Fase 23).
+- **Retenção fiscal**: faturas, recibos e registros de pagamento ficam no Stripe; o app não guarda
+  nota fiscal. O que precisa ser mantido por lei (e por quanto tempo), e a emissão de nota fiscal de
+  serviço, **a confirmar com o contador**.
+- O Admin: Status mostra assinaturas por plano e status (só contagens).
+
+### Testar localmente com o Stripe falso
+
+Sem conta no Stripe: `cd backend && ./mvnw test -Dtest='Billing*Test'`. O `FakeStripe` é um servidor
+HTTP local com clientes, Checkout, assinaturas, agendamentos e portal; os testes assinam os
+webhooks como o Stripe faz. No frontend, `npm test` cobre a página de planos, o checkout com aceite,
+os estados de "Minha assinatura", o cancelamento com o aviso e o "processando".
+
 ## O que fazer se…
 
 **O primeiro acesso demora muito (cold start).**
@@ -801,6 +880,7 @@ Quando o cold start incomodar, troque o plano do Render: serviço → **Settings
 | `TERMS_VERSION`, `PRIVACY_VERSION`, `MIN_AGE`, `APP_URL` | não | Cadastro: versões do aceite (padrão `1.0`), idade mínima (padrão 18) e endereço do frontend. Ver "Cadastro". |
 | `EMAIL_VERIFICATION_ENABLED`, `PROFILE_PHOTO_ENABLED` | não | Desligados por padrão; ligar exige provedor/armazenamento (o boot falha sem eles). Ver "Cadastro". |
 | `AUTH_GOOGLE_ENABLED`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` | não | Login com Google, desligado por padrão; sem as três credenciais o botão não aparece (o boot não falha). Ver seção 16. |
+| `BILLING_ENABLED`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_{STUDENT,PRO}_{MONTHLY,YEARLY}`, `BILLING_GRACE_PERIOD` | não | Planos e cobrança, desligados por padrão (todos no Grátis); sem chaves e preços, assinar fica "em breve". Ver seção 17. |
 | `RATE_LIMIT_ENABLED` | não | Limite de tentativas em login/cadastro/refresh (padrão `true`). Em prod, `false` **impede o boot**. |
 | `JWT_ACCESS_TTL` / `JWT_REFRESH_TTL` | não | Validade dos tokens (padrão `PT15M` / `P14D`). |
 | `PORT` | automática | Porta HTTP, definida pelo próprio Render. |

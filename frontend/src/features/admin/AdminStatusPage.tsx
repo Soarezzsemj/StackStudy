@@ -1,3 +1,4 @@
+import { AdminBillingCard } from './AdminBillingCard';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
@@ -24,6 +25,7 @@ import { ForbiddenPage } from './ForbiddenPage';
 import {
   adminKeys,
   useAdminAi,
+  useAdminBilling,
   useAdminErrors,
   useAdminHealth,
   useAdminOverview,
@@ -49,6 +51,7 @@ function AdminStatus() {
   const signups = useAdminSignups();
   const errors = useAdminErrors();
   const ai = useAdminAi();
+  const billing = useAdminBilling();
 
   // Papel revogado no servidor (o perfil local ainda dizia ADMIN): 403 vira a página de acesso negado.
   const forbidden = [overview, health, signups, errors, ai].some(
@@ -162,6 +165,7 @@ function AdminStatus() {
           <ErrorsCard query={errors} />
         </div>
         <AiUsageAdminCard query={ai} />
+        <AdminBillingCard query={billing} />
       </div>
     </>
   );

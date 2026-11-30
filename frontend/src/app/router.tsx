@@ -29,6 +29,9 @@ import {
   QuizPage,
   StudyAiPage,
   StudyPlanPage,
+  PlansPage,
+  PublicPlansPage,
+  ManageSubscriptionPage,
   SchedulePage,
   StackPage,
 } from './lazyPages';
@@ -69,6 +72,8 @@ export const routes: RouteObject[] = [
           { path: LEGAL_DOCUMENTS.privacy.path, element: <LegalPage kind="privacy" /> },
           // Rota interna para conferir o design system (sem login e sem dados).
           { path: '/_design', element: <DesignPage /> },
+          // Planos (Fase 22): pública, sem login.
+          { path: '/planos', element: <PublicPlansPage /> },
         ],
       },
       {
@@ -92,6 +97,9 @@ export const routes: RouteObject[] = [
               // Plano de estudo (Fase 20), só com a IA ligada para o usuário.
               { path: '/flashcards/plan', element: <StudyPlanPage /> },
               { path: '/flashcards/plan/:planId', element: <StudyPlanPage /> },
+              // Planos e assinatura (Fase 22).
+              { path: '/plano', element: <PlansPage /> },
+              { path: '/plano/assinatura', element: <ManageSubscriptionPage /> },
               { path: '/grades', element: <GradesPage /> },
               { path: '/profile', element: <ProfilePage /> },
               { path: '/roadmaps', element: <RoadmapsPage /> },

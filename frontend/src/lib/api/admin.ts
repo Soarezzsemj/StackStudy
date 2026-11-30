@@ -108,3 +108,14 @@ export interface AdminAiSummary {
 export const adminAiApi = {
   summary: () => api.get<AdminAiSummary>('/admin/status/ai'),
 };
+
+/** Fase 22: assinaturas por plano e status (só contagens, nenhum dado de cobrança). */
+export interface AdminBilling {
+  enabled: boolean;
+  configured: boolean;
+  counts: { plan: 'FREE' | 'STUDENT' | 'PRO'; status: string; users: number }[];
+}
+
+export const adminBillingApi = {
+  summary: () => api.get<AdminBilling>('/admin/status/billing'),
+};
