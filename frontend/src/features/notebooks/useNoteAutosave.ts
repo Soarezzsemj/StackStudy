@@ -172,5 +172,11 @@ export function useNoteAutosave(note: Note, delayMs = AUTOSAVE_MS) {
     [note.id, qc],
   );
 
-  return { draft, change, status, savedAt, error, flush: save, reload, keepMine };
+  // IA na nota (Fase 20): o servidor lê o texto salvo, então a tela salva e manda esta versão.
+  const savedVersion = useCallback(
+    () => (conflicted.current || !same(latest.current, saved.current) ? null : version.current),
+    [],
+  );
+
+  return { draft, change, status, savedAt, error, flush: save, reload, keepMine, savedVersion };
 }

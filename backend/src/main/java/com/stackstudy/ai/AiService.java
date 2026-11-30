@@ -161,8 +161,11 @@ public class AiService {
   // Geração
   // ---------------------------------------------------------------------------
 
-  /** Usuário pronto para gerar e o plano dele (limites do material dependem do plano). */
-  public record Ready(UUID userId, Plan plan) {}
+  /**
+   * Usuário pronto para gerar, o plano dele (limites do material dependem do plano) e se está na
+   * lista de convidados (que libera funções de plano pago enquanto elas não existem).
+   */
+  public record Ready(UUID userId, Plan plan, boolean invited) {}
 
   /**
    * Checagens baratas ANTES de ler um material (Fase 19): IA visível (404), pausa (AI_BUSY),
@@ -170,6 +173,11 @@ public class AiService {
    * (AI_QUOTA_EXCEEDED). Não reserva nada: a reserva continua sendo feita em {@link #generate}.
    */
   public Ready precheck(AiKind kind, String tz) {
+    return precheck(kind, properties.costOf(kind), tz);
+  }
+
+  /** Como {@link #precheck(AiKind, String)}, com o custo já decidido ({@code units}). */
+  public Ready precheck(AiKind kind, int units, String tz) {
     User user = visibleUser();
     UUID userId = user.getId();
     if (access.paused()) {
@@ -185,15 +193,26 @@ public class AiService {
     }
     ZoneId zone = zoneOf(user, tz);
     int used = quota.used(userId, AiPeriod.of(zone, clock.instant()).start());
-    if (used + properties.costOf(kind) > route.units()) {
+    if (used + units > route.units()) {
       throw new ApiException(ErrorCode.AI_QUOTA_EXCEEDED, "Monthly AI limit reached");
     }
-    return new Ready(userId, plan);
+    return new Ready(userId, plan, access.invited(user.getEmail()));
   }
 
   /** Usuário logado com a IA visível (senão 404), para as rotas de IA que não geram nada. */
   public UUID requireVisible() {
     return visibleUser().getId();
+  }
+
+  /** Plano e convite do usuário logado, sem outras checagens (a IA precisa estar visível). */
+  public Ready currentReady() {
+    User user = visibleUser();
+    return new Ready(user.getId(), plans.planOf(user.getId()), access.invited(user.getEmail()));
+  }
+
+  /** Fuso do usuário logado (perfil; sem ele, {@code tz}; sem nenhum, UTC). */
+  public ZoneId currentZone(String tz) {
+    return zoneOf(visibleUser(), tz);
   }
 
   /** Plano do usuário logado (a IA precisa estar visível para ele). */
@@ -209,7 +228,9 @@ public class AiService {
   public <T> Generated<T> generate(AiTask<T> task, String material, int maxChars, String tz) {
     Start start = start(task, material, maxChars, tz);
     UUID userId = start.user().getId();
-    Reservation reservation = quota.reserve(userId, start.zone(), task.kind(), start.route());
+    int units = task.units() == null ? properties.costOf(task.kind()) : task.units();
+    Reservation reservation =
+        quota.reserve(userId, start.zone(), task.kind(), units, start.route());
     Outcome<T> outcome = call(start, task);
     if (outcome.ok()) {
       quota.confirm(reservation, outcome.tokensIn(), outcome.tokensOut(), outcome.ms());

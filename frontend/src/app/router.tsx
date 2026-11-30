@@ -27,6 +27,7 @@ import {
   NotebooksPage,
   QuizPage,
   StudyAiPage,
+  StudyPlanPage,
   SchedulePage,
   StackPage,
 } from './lazyPages';
@@ -85,6 +86,9 @@ export const routes: RouteObject[] = [
               { path: '/flashcards/ia', element: <StudyAiPage /> },
               { path: '/flashcards/quiz', element: <QuizPage /> },
               { path: '/flashcards/quiz/:attemptId', element: <QuizPage /> },
+              // Plano de estudo (Fase 20), só com a IA ligada para o usuário.
+              { path: '/flashcards/plan', element: <StudyPlanPage /> },
+              { path: '/flashcards/plan/:planId', element: <StudyPlanPage /> },
               { path: '/grades', element: <GradesPage /> },
               { path: '/profile', element: <ProfilePage /> },
               { path: '/roadmaps', element: <RoadmapsPage /> },

@@ -37,6 +37,16 @@ public class AiAccess {
     return email != null && properties.allowedEmails().contains(email.toLowerCase(Locale.ROOT));
   }
 
+  /**
+   * Está na lista de convidados ({@code AI_ALLOWED_EMAILS})? Enquanto os planos pagos não existem,
+   * o convite libera para teste as funções de plano pago (Fase 20: plano de estudo).
+   */
+  public boolean invited(String email) {
+    return properties.enabled()
+        && email != null
+        && properties.allowedEmails().contains(email.toLowerCase(Locale.ROOT));
+  }
+
   /** Pausada agora? A variável vale desde o boot; a tabela, a cada chamada (1 consulta). */
   public boolean paused() {
     if (properties.killSwitch()) {

@@ -145,6 +145,20 @@ public class DataExportService {
         "quizAnswers",
         "SELECT i.* FROM quiz_attempt_items i JOIN quiz_attempts a ON a.id = i.attempt_id"
             + " WHERE a.user_id = ? ORDER BY i.attempt_id, i.position");
+    // Fase 20: desempenho por tópico (calculado das respostas, como no Cockpit) e planos de estudo.
+    QUERIES.put(
+        "quizTopicPerformance",
+        "SELECT q.subject_id, min(i.topic) AS topic, count(*) AS answers,"
+            + " count(*) FILTER (WHERE i.correct) AS correct"
+            + " FROM quiz_attempt_items i JOIN quiz_attempts a ON a.id = i.attempt_id"
+            + " JOIN quiz_questions q ON q.id = i.question_id"
+            + " WHERE a.user_id = ? AND i.chosen_option_id IS NOT NULL"
+            + " GROUP BY q.subject_id, lower(i.topic) ORDER BY min(i.topic)");
+    QUERIES.put("studyPlans", "SELECT * FROM study_plans WHERE user_id = ? ORDER BY created_at");
+    QUERIES.put(
+        "studyPlanItems",
+        "SELECT i.* FROM study_plan_items i JOIN study_plans p ON p.id = i.plan_id"
+            + " WHERE p.user_id = ? ORDER BY i.plan_id, i.day, i.position");
     // Métricas de operação (Fase 8): dias com atividade e, para admins, acessos ao painel.
     QUERIES.put(
         "activityDays", "SELECT day FROM user_activity_daily WHERE user_id = ? ORDER BY day");

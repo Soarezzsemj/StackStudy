@@ -101,4 +101,32 @@ export const quizApi = {
       deckId,
     }),
   topics: () => api.get<TopicStat[]>('/ai/quiz/topics'),
+  /** Tópicos fracos (Fase 20): menor acerto, com amostra mínima. */
+  weakTopics: () => api.get<WeakTopicsResult>('/ai/quiz/weak-topics'),
+  /** Refazer as questões de um tópico (sem IA e sem cota). */
+  retryTopic: (topic: string, subjectId?: string) =>
+    api.post<QuizAttempt>('/ai/quiz/topics/retry', { topic, subjectId }),
 };
+
+export interface WeakTopic {
+  subjectId?: string;
+  subjectName?: string;
+  subjectColor?: string;
+  topic: string;
+  answers: number;
+  correct: number;
+  accuracyPercent: number;
+  /** Questões salvas do tópico (para refazer). */
+  questionCount: number;
+  /** Tag das cartas do tópico e quantas existem; `deckId` = o deck com mais delas. */
+  tag: string;
+  cardCount: number;
+  deckId?: string;
+}
+
+export interface WeakTopicsResult {
+  minAnswers: number;
+  /** Já respondeu alguma questão (muda a mensagem do estado vazio). */
+  hasAnswers: boolean;
+  items: WeakTopic[];
+}

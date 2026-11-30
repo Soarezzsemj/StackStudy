@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import {
   Button,
   buttonClass,
@@ -26,7 +26,9 @@ export function DeckPage() {
   const { deckId = '' } = useParams();
   const decks = useDecks();
   const openDialog = useFlashcardStore((s) => s.openDialog);
-  const [search, setSearch] = useState('');
+  // "Estudar este tópico" (Cockpit, Fase 20) abre o deck já buscando a tag do tópico.
+  const [params] = useSearchParams();
+  const [search, setSearch] = useState(() => params.get('q') ?? '');
   const q = useDebouncedValue(search.trim(), 250);
   const [exportError, setExportError] = useState<unknown>(null);
   const [exporting, setExporting] = useState(false);

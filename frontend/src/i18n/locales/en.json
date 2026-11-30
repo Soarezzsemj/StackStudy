@@ -162,7 +162,11 @@
     "MATERIAL_TICKET_INVALID": "The material reading expired or was already used. Read the material again to generate.",
     "QUIZ_ALREADY_ANSWERED": "This question was already answered.",
     "QUIZ_NOTHING_TO_RETRY": "There are no wrong answers in this quiz.",
-    "QUIZ_LIMIT_REACHED": "Your question bank is full."
+    "QUIZ_LIMIT_REACHED": "Your question bank is full.",
+    "AI_NOTE_TOO_LONG": "The note (or selection) is over your plan limit. Select a shorter part in the editor.",
+    "AI_PLAN_REQUIRED": "This study plan version is not available on your plan.",
+    "STUDY_PLAN_NO_TIME": "There are not enough days or time before the exam for these topics. Choose more days, more hours or fewer topics.",
+    "STUDY_PLAN_LIMIT_REACHED": "You reached the limit of saved study plans. Delete an old one."
   },
   "pages": {
     "cockpit": {
@@ -1213,6 +1217,21 @@
       "progress": "{{percent}}% ({{done}} of {{total}} topics)",
       "next": "Next: {{title}} (stage {{stage}})",
       "none": "No open topic ahead."
+    },
+    "weak": {
+      "title": "Weak topics",
+      "empty_one": "Shows up after a few quizzes: each topic needs at least {{count}} answer.",
+      "empty_other": "Shows up after a few quizzes: each topic needs at least {{count}} answers.",
+      "emptyWithAnswers_one": "No weak topics for now. Topics show up with at least {{count}} answer and some mistakes.",
+      "emptyWithAnswers_other": "No weak topics for now. Topics show up with at least {{count}} answers and some mistakes.",
+      "hint_one": "Lowest accuracy in your quizzes (topics with {{count}}+ answer).",
+      "hint_other": "Lowest accuracy in your quizzes (topics with {{count}}+ answers).",
+      "noSubject": "No subject",
+      "stats_one": "{{percent}}% correct · {{count}} answer",
+      "stats_other": "{{percent}}% correct · {{count}} answers",
+      "progress": "Accuracy in {{topic}}: {{percent}}%",
+      "study": "Study this topic",
+      "retry": "Retry questions on this topic"
     }
   },
   "errorPage": {
@@ -2078,7 +2097,7 @@
     },
     "ai": {
       "title": "AI on this note",
-      "soon": "AI in notebooks coming soon: summaries, key points and flashcards from the note."
+      "soon": "AI in notebooks is not available for your account."
     },
     "backlinks": {
       "title": "Links to this note",
@@ -2208,7 +2227,8 @@
     },
     "unit": {
       "PAGE": "p.",
-      "SLIDE": "slide"
+      "SLIDE": "slide",
+      "SECTION": "section"
     },
     "step3": {
       "title": "3. Review and save",
@@ -2246,6 +2266,12 @@
       "saved": "Questions saved to your question bank.",
       "startQuiz": "Take quiz",
       "warning": "AI can make mistakes. Review before studying: each item shows where it came from."
+    },
+    "fromNote": {
+      "title": "From your note",
+      "body": "Items generated from the note “{{title}}”. Review, choose the deck and save.",
+      "topics": "Topics: {{topics}}",
+      "back": "Back to the note"
     }
   },
   "quiz": {
@@ -2293,6 +2319,132 @@
       "createCards": "Create cards",
       "created_one": "{{count}} card created in the deck.",
       "created_other": "{{count}} cards created in the deck."
+    }
+  },
+  "noteAi": {
+    "pickNote": "Open a note to summarize it or generate flashcards and questions.",
+    "consentIntro": "To use AI on this note, read and accept the third-party AI terms.",
+    "scope": {
+      "whole_one": "Using the whole note ({{count}} character).",
+      "whole_other": "Using the whole note ({{count}} characters).",
+      "selection_one": "Using the selected text ({{count}} character).",
+      "selection_other": "Using the selected text ({{count}} characters)."
+    },
+    "tooLong": "The text has {{count}} characters and your plan sends up to {{max}}. Select a part in the editor.",
+    "blank": "Write or select some text in the note to use AI.",
+    "actions": {
+      "summary": "Summarize into key points",
+      "flashcards": "Generate flashcards from this note",
+      "quiz": "Generate a quiz from this note"
+    },
+    "cost_one": "uses {{count}}",
+    "cost_other": "uses {{count}}",
+    "working": "AI is reading the note…",
+    "unsaved": "The note could not be saved (empty title or conflict). Fix it in the editor and try again.",
+    "mayBeWrong": "AI can make mistakes. Check before using it.",
+    "summary": {
+      "heading": "Summary",
+      "title": "Proposed summary",
+      "source": "Source: {{sections}}",
+      "sections_one": "See the section used ({{count}})",
+      "sections_other": "See the sections used ({{count}})",
+      "insert": "Insert into the note",
+      "replaceSelection": "Replace the selection",
+      "replaceNote": "Replace the note",
+      "confirmReplace": "Confirm replacement",
+      "discard": "Discard",
+      "changedSince": "The note changed after the request: you can only insert.",
+      "inserted": "Summary inserted into the note.",
+      "replaced": "Selection replaced by the summary.",
+      "discarded": "Summary discarded. The note did not change."
+    }
+  },
+  "studyPlan": {
+    "open": "Study plan",
+    "eyebrow": "Flashcards · Study plan",
+    "title": "Plan until the exam",
+    "description": "Choose the subject, the exam date and the topics. AI suggests the order; the app builds the days.",
+    "saved": "Saved plans",
+    "emptyTitle": "No plan yet",
+    "emptyBody": "Fill in the form to see the day-by-day preview.",
+    "cost_one": "uses {{count}}",
+    "cost_other": "uses {{count}}",
+    "version": {
+      "SIMPLE": "Simple",
+      "FULL": "Complete"
+    },
+    "versionHint": {
+      "SIMPLE": "Topics spread over the days until the exam, with a final review.",
+      "FULL": "Also spaced reviews, priority for weak topics and time blocks in the day."
+    },
+    "locked": {
+      "SIMPLE": "Available on the Student plan.",
+      "FULL": "Available on the Pro plan."
+    },
+    "kind": {
+      "STUDY": "Study",
+      "REVIEW": "Review",
+      "FINAL_REVIEW": "Final review"
+    },
+    "form": {
+      "title": "Build the plan",
+      "subject": "Subject",
+      "chooseSubject": "Choose the subject",
+      "examDate": "Exam date",
+      "hours": "Hours per day",
+      "topics": "Topics",
+      "topicsHint": "Pick topics from your questions or type them (up to {{max}}).",
+      "suggested": "Topics from your questions",
+      "weak": "weak",
+      "newTopic": "New topic",
+      "addTopic": "Add",
+      "chosen": "Chosen topics",
+      "removeTopic": "Remove {{topic}}",
+      "version": "Version",
+      "extras": "Also use",
+      "useSemester": "Other exams this semester (skips their days)",
+      "useSchedule": "My class schedule (blocks after the last class)",
+      "dayStart": "Start blocks at",
+      "extrasHint": "This data is only used if you check it. None of it is sent to the AI.",
+      "generate_one": "Generate plan (uses {{count}})",
+      "generate_other": "Generate plan (uses {{count}})",
+      "generating": "Generating the plan…",
+      "datesNote": "AI only orders and weighs the topics; the app computes the dates."
+    },
+    "errors": {
+      "subject": "Choose the subject.",
+      "examDate": "Enter the exam date.",
+      "examPast": "The exam must be after today.",
+      "examFar": "The exam is too far away for a plan.",
+      "hours": "Use 0.25 to 12 hours per day.",
+      "weekdays": "Choose at least one day.",
+      "topics": "Choose or type at least one topic.",
+      "tooManyTopics": "Choose at most {{max}} topics.",
+      "version": "This version is not available on your plan."
+    },
+    "preview": {
+      "title": "Plan · {{title}}",
+      "summary": "{{days}} study days · {{total}} in total · exam on {{exam}}",
+      "mayBeWrong": "AI can get the order and weight of topics wrong. Adjust anything you like.",
+      "days": "Plan days",
+      "hasTask": "Task created",
+      "select": "Choose {{topic}} to create a task",
+      "weak": "Weak",
+      "topic": "Topic",
+      "minutes": "Minutes for {{topic}}",
+      "remove": "Remove the {{topic}} block",
+      "tasksCreated_one": "{{count}} task created in The Stack.",
+      "tasksCreated_other": "{{count}} tasks created in The Stack.",
+      "save": "Save changes",
+      "saved": "Plan saved.",
+      "createTasks_one": "Create task ({{count}})",
+      "createTasks_other": "Create tasks ({{count}})",
+      "confirmTasks_one": "Confirm: create {{count}} task",
+      "confirmTasks_other": "Confirm: create {{count}} tasks",
+      "delete": "Delete plan",
+      "overLimit": "Choose at most {{count}} blocks at a time.",
+      "saveFirst": "Save your changes before creating tasks.",
+      "tasksHint": "Check the blocks you want in The Stack (up to {{count}} at a time)."
     }
   }
 }

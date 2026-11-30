@@ -9,7 +9,9 @@ import com.stackstudy.quiz.dto.QuizDtos.FlashcardsFromErrorsRequest;
 import com.stackstudy.quiz.dto.QuizDtos.FlashcardsFromErrorsResponse;
 import com.stackstudy.quiz.dto.QuizDtos.QuestionView;
 import com.stackstudy.quiz.dto.QuizDtos.SaveQuestionsRequest;
+import com.stackstudy.quiz.dto.QuizDtos.TopicRetryRequest;
 import com.stackstudy.quiz.dto.QuizDtos.TopicStat;
+import com.stackstudy.quiz.dto.QuizDtos.WeakTopicsResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -103,5 +105,18 @@ public class QuizController {
   @Operation(summary = "Accuracy per topic across all answers")
   public List<TopicStat> topics() {
     return quiz.topicStats();
+  }
+
+  @GetMapping("/weak-topics")
+  @Operation(summary = "Topics with the lowest accuracy (minimum sample; for the Cockpit card)")
+  public WeakTopicsResponse weakTopics() {
+    return quiz.weakTopics();
+  }
+
+  @PostMapping("/topics/retry")
+  @ResponseStatus(HttpStatus.CREATED)
+  @Operation(summary = "Start a quiz with saved questions of one topic (no AI, no quota)")
+  public AttemptView retryTopic(@Valid @RequestBody TopicRetryRequest request) {
+    return quiz.retryTopic(request);
   }
 }

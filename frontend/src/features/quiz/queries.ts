@@ -7,6 +7,7 @@ export const quizKeys = {
   all: ['ai', 'quiz'] as const,
   attempts: ['ai', 'quiz', 'attempts'] as const,
   attempt: (id: string) => ['ai', 'quiz', 'attempt', id] as const,
+  weakTopics: ['ai', 'quiz', 'weak-topics'] as const,
 };
 
 export function useQuizAttempts() {
@@ -84,5 +85,27 @@ export function useReportQuestion(attemptId: string) {
             }
           : old,
       ),
+  });
+}
+
+/** Tópicos fracos (Fase 20): só com a IA ligada; 5 min de cache, sem refazer ao focar a aba. */
+export function useWeakTopics() {
+  const enabled = useAiEnabled();
+  return useQuery({
+    queryKey: quizKeys.weakTopics,
+    queryFn: quizApi.weakTopics,
+    enabled,
+    staleTime: 5 * 60_000,
+    refetchOnWindowFocus: false,
+  });
+}
+
+/** "Refazer questões deste tópico": nova tentativa com questões salvas (sem IA e sem cota). */
+export function useRetryTopic() {
+  const store = useStoreAttempt();
+  return useMutation({
+    mutationFn: ({ topic, subjectId }: { topic: string; subjectId?: string }) =>
+      quizApi.retryTopic(topic, subjectId),
+    onSuccess: store,
   });
 }

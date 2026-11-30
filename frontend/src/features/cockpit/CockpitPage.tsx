@@ -20,6 +20,7 @@ import {
 import { NextStepCard, type NextStepHandlers } from './NextStepCard';
 import { firstName, greetingKey, isBrandNew, nextStep, type OnboardingStepKey } from './nextStep';
 import { useCockpit } from './queries';
+import { WeakTopicsCard } from './WeakTopicsCard';
 
 /**
  * Tela inicial: saudação, próximo passo sugerido, resumo do dia, prazos, radar de risco, próxima
@@ -103,6 +104,7 @@ export function CockpitPage() {
                     cockpit.data.onboarding.hasTask && cockpit.data.onboarding.hasFocusSession
                   ) && <OnboardingCard data={cockpit.data} onStep={setup} />}
                   <RiskCard data={cockpit.data} />
+                  <WeakTopicsCard />
                   <NextExamCard data={cockpit.data} now={now} />
                   <RoadmapCard data={cockpit.data} />
                 </aside>

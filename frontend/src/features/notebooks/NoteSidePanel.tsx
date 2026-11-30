@@ -4,16 +4,22 @@ import { ErrorState, LoadingState } from '@/components/ui';
 import type { NoteRef } from '@/lib/api/notes';
 
 /**
- * Coluna da direita: painel de IA (desligado até existir a IA: só "em breve") e as notas que
- * apontam para esta.
+ * Coluna da direita: painel de IA e as notas que apontam para esta. O painel de IA em si
+ * ({@link NoteAiPanel}) é desenhado pelo editor dentro de `aiSlot` (precisa do texto e da seleção);
+ * aqui fica o estado de fora: IA desligada ("em breve") ou nenhuma nota aberta.
  */
 export function NoteSidePanel({
   aiEnabled,
+  hasNote,
+  aiSlotRef,
   backlinks,
   loading,
   error,
 }: {
+  /** IA ligada nos cadernos E para o usuário (AI_ENABLED + convite). */
   aiEnabled: boolean;
+  hasNote: boolean;
+  aiSlotRef: (el: HTMLDivElement | null) => void;
   backlinks: NoteRef[] | undefined;
   loading: boolean;
   error: boolean;
@@ -25,14 +31,16 @@ export function NoteSidePanel({
         <h2 id="note-ai-title" className="card-title mb-2">
           {t('notebooks.ai.title')}
         </h2>
-        {/* A IA ainda não existe: com ou sem a flag, só o aviso (nada é enviado a provedor). */}
-        <p
-          className="text-sm text-text-secondary"
-          data-testid="ai-disabled"
-          data-ai-flag={aiEnabled}
-        >
-          {t('notebooks.ai.soon')}
-        </p>
+        {!aiEnabled ? (
+          // IA desligada (ou fora do convite): nada é enviado a provedor.
+          <p className="text-sm text-text-secondary" data-testid="ai-disabled">
+            {t('notebooks.ai.soon')}
+          </p>
+        ) : !hasNote ? (
+          <p className="text-sm text-text-secondary">{t('noteAi.pickNote')}</p>
+        ) : (
+          <div ref={aiSlotRef} data-testid="note-ai-slot" />
+        )}
       </section>
 
       <section aria-labelledby="note-backlinks-title">

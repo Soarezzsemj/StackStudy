@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Card, EmptyState, ErrorState, LoadingState, PageTitle } from '@/components/ui';
 import { AiConsentPanel } from '@/features/ai/AiConsent';
 import { useAiConsent, useAiEnabled, useAiUsage } from '@/features/ai/queries';
@@ -18,6 +18,8 @@ import {
   useMaterialConfig,
   useSaveQuestions,
 } from './queries';
+import type { FromNoteState } from '@/features/notebooks/NoteAiPanel';
+import { NoteOriginCard } from './StudyAiNoteOrigin';
 import { ReviewStep } from './StudyAiReview';
 import { OptionsStep, UploadStep, UsageMeter } from './StudyAiSteps';
 import {
@@ -120,15 +122,22 @@ function StudyAiFlow({
   const addCards = useAddCardsToDeck();
   const saveQuestions = useSaveQuestions();
   const startQuiz = useStartQuiz();
+  // Fase 20: flashcards ou questões gerados de uma nota chegam prontos para revisar.
+  const location = useLocation();
+  const fromNote = (location.state as Partial<FromNoteState> | null)?.fromNote;
 
   const [file, setFile] = useState<File | null>(null);
   const [analysis, setAnalysis] = useState<AnalyzeResult | null>(null);
   const [topics, setTopics] = useState<string[]>([]);
   const [choice, setChoice] = useState<GenerateChoice>(DEFAULT_CHOICE);
   const [deckId, setDeckId] = useState('');
-  const [result, setResult] = useState<GenerateResult | null>(null);
-  const [cards, setCards] = useState<Selectable<CardDraft>[]>([]);
-  const [questions, setQuestions] = useState<Selectable<QuestionDraft>[]>([]);
+  const [result, setResult] = useState<GenerateResult | null>(fromNote ?? null);
+  const [cards, setCards] = useState<Selectable<CardDraft>[]>(() =>
+    fromNote ? selectAll(fromNote.flashcards) : [],
+  );
+  const [questions, setQuestions] = useState<Selectable<QuestionDraft>[]>(() =>
+    fromNote ? selectAll(fromNote.questions) : [],
+  );
   const [savedIds, setSavedIds] = useState<string[] | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -216,7 +225,7 @@ function StudyAiFlow({
     const saved = await saveQuestions.mutateAsync({
       questions: questionsToSave(chosen, result?.sourceKind ?? 'PAGE'),
       materialName: result?.fileName || undefined,
-      subjectId: deck?.subjectId,
+      subjectId: fromNote?.subjectId ?? deck?.subjectId,
     });
     const ids = saved.map((q) => q.id);
     setSavedIds(ids);
@@ -249,37 +258,48 @@ function StudyAiFlow({
       <Header usage={usage} />
       <div className="grid gap-6 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         <div className="flex min-w-0 flex-col gap-6">
-          <UploadStep
-            config={config}
-            usage={usage}
-            file={file}
-            analysis={analysis}
-            reading={analyze.isPending}
-            error={analyze.error}
-            onFile={reset}
-            onRead={read}
-          />
-          <OptionsStep
-            config={config}
-            cost={config.cost}
-            usage={usage}
-            analysis={analysis}
-            decks={decks.data ?? []}
-            deckId={deckId}
-            onDeck={setDeckId}
-            choice={choice}
-            onChoice={setChoice}
-            topics={topics}
-            onTopics={setTopics}
-            generating={generate.isPending}
-            error={generate.error}
-            ticketExpired={ticketExpired}
-            onGenerate={runGenerate}
-            onReadAgain={() => {
-              generate.reset();
-              read();
-            }}
-          />
+          {fromNote ? (
+            <NoteOriginCard
+              note={fromNote}
+              decks={decks.data ?? []}
+              deckId={deckId}
+              onDeck={setDeckId}
+            />
+          ) : (
+            <>
+              <UploadStep
+                config={config}
+                usage={usage}
+                file={file}
+                analysis={analysis}
+                reading={analyze.isPending}
+                error={analyze.error}
+                onFile={reset}
+                onRead={read}
+              />
+              <OptionsStep
+                config={config}
+                cost={config.cost}
+                usage={usage}
+                analysis={analysis}
+                decks={decks.data ?? []}
+                deckId={deckId}
+                onDeck={setDeckId}
+                choice={choice}
+                onChoice={setChoice}
+                topics={topics}
+                onTopics={setTopics}
+                generating={generate.isPending}
+                error={generate.error}
+                ticketExpired={ticketExpired}
+                onGenerate={runGenerate}
+                onReadAgain={() => {
+                  generate.reset();
+                  read();
+                }}
+              />
+            </>
+          )}
         </div>
         <ReviewStep
           result={result}

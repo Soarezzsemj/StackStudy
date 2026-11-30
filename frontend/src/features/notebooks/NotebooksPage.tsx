@@ -6,6 +6,7 @@ import { errorMessage } from '@/features/auth/errorMessage';
 import { useCurrentSubjects } from '@/features/stack/queries';
 import { cn } from '@/lib/cn';
 import { useDebouncedValue } from '@/lib/useDebouncedValue';
+import { useAiEnabled } from '@/features/ai/queries';
 import { foldersOf } from './folders';
 import { NoteEditor } from './NoteEditor';
 import { NoteSidePanel } from './NoteSidePanel';
@@ -32,6 +33,10 @@ export function NotebooksPage() {
   const config = useNotesConfig();
   const create = useCreateNote();
   const { subjects, list: current } = useCurrentSubjects();
+  const userAi = useAiEnabled();
+  // Coluna da direita onde o editor desenha o painel de IA (Fase 20).
+  const [aiSlot, setAiSlot] = useState<HTMLDivElement | null>(null);
+  const aiOn = userAi && (config.data?.aiEnabled ?? false);
 
   const notes = useMemo(() => list.data?.pages.flatMap((p) => p.items) ?? [], [list.data]);
   const allSubjects = useMemo(() => subjects.data ?? [], [subjects.data]);
@@ -133,6 +138,7 @@ export function NotebooksPage() {
               subjects={folderOptions}
               resolve={(key) => titleIndex.get(key)}
               onWikiLink={(title, id, subjectId) => (id ? open(id) : newNote(title, subjectId))}
+              aiSlot={aiOn ? aiSlot : null}
               onDeleted={() => {
                 navigate('/notebooks');
                 setTab('notes');
@@ -147,7 +153,9 @@ export function NotebooksPage() {
           className={cn('min-w-0 print:hidden', tab === 'links' ? 'block' : 'hidden', 'xl:block')}
         >
           <NoteSidePanel
-            aiEnabled={config.data?.aiEnabled ?? false}
+            aiEnabled={aiOn}
+            hasNote={!!noteId && note.isSuccess}
+            aiSlotRef={setAiSlot}
             backlinks={noteId ? backlinks.data : []}
             loading={!!noteId && backlinks.isPending}
             error={backlinks.isError}

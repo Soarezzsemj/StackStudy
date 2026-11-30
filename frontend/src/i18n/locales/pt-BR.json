@@ -162,7 +162,11 @@
     "MATERIAL_TICKET_INVALID": "A leitura do material venceu ou já foi usada. Leia o material de novo para gerar.",
     "QUIZ_ALREADY_ANSWERED": "Esta questão já foi respondida.",
     "QUIZ_NOTHING_TO_RETRY": "Não há questões erradas neste questionário.",
-    "QUIZ_LIMIT_REACHED": "Seu banco de questões chegou ao limite."
+    "QUIZ_LIMIT_REACHED": "Seu banco de questões chegou ao limite.",
+    "AI_NOTE_TOO_LONG": "A nota (ou o trecho) passa do limite do seu plano. Selecione um trecho menor no editor.",
+    "AI_PLAN_REQUIRED": "Esta versão do plano de estudo não está disponível no seu plano.",
+    "STUDY_PLAN_NO_TIME": "Não há dias ou tempo suficientes até a prova para esses tópicos. Escolha mais dias, mais horas ou menos tópicos.",
+    "STUDY_PLAN_LIMIT_REACHED": "Você chegou ao limite de planos de estudo guardados. Apague um antigo."
   },
   "pages": {
     "cockpit": {
@@ -1213,6 +1217,21 @@
       "progress": "{{percent}}% ({{done}} de {{total}} tópicos)",
       "next": "Próximo: {{title}} (etapa {{stage}})",
       "none": "Nenhum tópico aberto pela frente."
+    },
+    "weak": {
+      "title": "Tópicos fracos",
+      "empty_one": "Aparece depois de alguns questionários: cada tópico precisa de pelo menos {{count}} resposta.",
+      "empty_other": "Aparece depois de alguns questionários: cada tópico precisa de pelo menos {{count}} respostas.",
+      "emptyWithAnswers_one": "Nenhum tópico fraco por enquanto. Os tópicos aparecem com pelo menos {{count}} resposta e algum erro.",
+      "emptyWithAnswers_other": "Nenhum tópico fraco por enquanto. Os tópicos aparecem com pelo menos {{count}} respostas e algum erro.",
+      "hint_one": "Menor acerto nos questionários (tópicos com {{count}}+ resposta).",
+      "hint_other": "Menor acerto nos questionários (tópicos com {{count}}+ respostas).",
+      "noSubject": "Sem matéria",
+      "stats_one": "{{percent}}% de acerto · {{count}} resposta",
+      "stats_other": "{{percent}}% de acerto · {{count}} respostas",
+      "progress": "Acerto em {{topic}}: {{percent}}%",
+      "study": "Estudar este tópico",
+      "retry": "Refazer questões deste tópico"
     }
   },
   "errorPage": {
@@ -2078,7 +2097,7 @@
     },
     "ai": {
       "title": "IA nesta nota",
-      "soon": "IA nos cadernos em breve: resumos, pontos-chave e flashcards a partir da nota."
+      "soon": "A IA nos cadernos não está disponível para a sua conta."
     },
     "backlinks": {
       "title": "Ligações para esta nota",
@@ -2208,7 +2227,8 @@
     },
     "unit": {
       "PAGE": "pág.",
-      "SLIDE": "slide"
+      "SLIDE": "slide",
+      "SECTION": "seção"
     },
     "step3": {
       "title": "3. Revisar e salvar",
@@ -2246,6 +2266,12 @@
       "saved": "Questões salvas no seu banco de questões.",
       "startQuiz": "Fazer questionário",
       "warning": "A IA pode errar. Revise antes de estudar: cada item mostra de onde veio no seu material."
+    },
+    "fromNote": {
+      "title": "Da sua nota",
+      "body": "Itens gerados da nota “{{title}}”. Revise, escolha o deck e salve.",
+      "topics": "Tópicos: {{topics}}",
+      "back": "Voltar para a nota"
     }
   },
   "quiz": {
@@ -2293,6 +2319,132 @@
       "createCards": "Criar cartas",
       "created_one": "{{count}} carta criada no deck.",
       "created_other": "{{count}} cartas criadas no deck."
+    }
+  },
+  "noteAi": {
+    "pickNote": "Abra uma nota para resumir ou gerar flashcards e questões.",
+    "consentIntro": "Para usar a IA nesta nota, leia e aceite o uso de IA de terceiros.",
+    "scope": {
+      "whole_one": "Usando a nota inteira ({{count}} caractere).",
+      "whole_other": "Usando a nota inteira ({{count}} caracteres).",
+      "selection_one": "Usando o trecho selecionado ({{count}} caractere).",
+      "selection_other": "Usando o trecho selecionado ({{count}} caracteres)."
+    },
+    "tooLong": "O texto tem {{count}} caracteres e o seu plano envia até {{max}}. Selecione um trecho no editor.",
+    "blank": "Escreva ou selecione algum texto na nota para usar a IA.",
+    "actions": {
+      "summary": "Resumir em tópicos",
+      "flashcards": "Gerar flashcards desta nota",
+      "quiz": "Gerar questionário desta nota"
+    },
+    "cost_one": "usa {{count}}",
+    "cost_other": "usa {{count}}",
+    "working": "A IA está lendo a nota…",
+    "unsaved": "Não deu para salvar a nota (título vazio ou conflito). Resolva no editor e tente de novo.",
+    "mayBeWrong": "A IA pode errar. Confira antes de usar.",
+    "summary": {
+      "heading": "Resumo",
+      "title": "Resumo proposto",
+      "source": "Fonte: {{sections}}",
+      "sections_one": "Ver a seção usada ({{count}})",
+      "sections_other": "Ver as seções usadas ({{count}})",
+      "insert": "Inserir na nota",
+      "replaceSelection": "Substituir o trecho",
+      "replaceNote": "Substituir a nota",
+      "confirmReplace": "Confirmar substituição",
+      "discard": "Descartar",
+      "changedSince": "A nota mudou depois do pedido: só dá para inserir.",
+      "inserted": "Resumo inserido na nota.",
+      "replaced": "Trecho substituído pelo resumo.",
+      "discarded": "Resumo descartado. A nota não mudou."
+    }
+  },
+  "studyPlan": {
+    "open": "Plano de estudo",
+    "eyebrow": "Flashcards · Plano de estudo",
+    "title": "Plano até a prova",
+    "description": "Escolha a matéria, a data da prova e os tópicos. A IA sugere a ordem; o app monta os dias.",
+    "saved": "Planos guardados",
+    "emptyTitle": "Nenhum plano ainda",
+    "emptyBody": "Preencha o formulário para ver a prévia por dia.",
+    "cost_one": "usa {{count}}",
+    "cost_other": "usa {{count}}",
+    "version": {
+      "SIMPLE": "Simples",
+      "FULL": "Completo"
+    },
+    "versionHint": {
+      "SIMPLE": "Tópicos distribuídos por dia até a prova, com revisão final.",
+      "FULL": "Também revisões espaçadas, prioridade dos tópicos fracos e blocos de tempo no dia."
+    },
+    "locked": {
+      "SIMPLE": "Disponível no plano Estudante.",
+      "FULL": "Disponível no plano Pro."
+    },
+    "kind": {
+      "STUDY": "Estudar",
+      "REVIEW": "Revisar",
+      "FINAL_REVIEW": "Revisão final"
+    },
+    "form": {
+      "title": "Montar o plano",
+      "subject": "Matéria",
+      "chooseSubject": "Escolha a matéria",
+      "examDate": "Data da prova",
+      "hours": "Horas por dia",
+      "topics": "Tópicos",
+      "topicsHint": "Escolha dos tópicos das suas questões ou digite (até {{max}}).",
+      "suggested": "Tópicos das suas questões",
+      "weak": "fraco",
+      "newTopic": "Novo tópico",
+      "addTopic": "Adicionar",
+      "chosen": "Tópicos escolhidos",
+      "removeTopic": "Tirar {{topic}}",
+      "version": "Versão",
+      "extras": "Usar também",
+      "useSemester": "Outras provas do semestre (pula os dias delas)",
+      "useSchedule": "Meus horários de aula (blocos depois da última aula)",
+      "dayStart": "Começar os blocos às",
+      "extrasHint": "Esses dados só entram se você marcar. Nada disso é enviado à IA.",
+      "generate_one": "Gerar plano (usa {{count}})",
+      "generate_other": "Gerar plano (usa {{count}})",
+      "generating": "Gerando o plano…",
+      "datesNote": "A IA só ordena e pesa os tópicos; as datas são calculadas pelo app."
+    },
+    "errors": {
+      "subject": "Escolha a matéria.",
+      "examDate": "Informe a data da prova.",
+      "examPast": "A prova precisa ser depois de hoje.",
+      "examFar": "A prova está longe demais para um plano.",
+      "hours": "Use de 0,25 a 12 horas por dia.",
+      "weekdays": "Escolha pelo menos um dia.",
+      "topics": "Escolha ou digite pelo menos um tópico.",
+      "tooManyTopics": "Escolha no máximo {{max}} tópicos.",
+      "version": "Esta versão não está disponível no seu plano."
+    },
+    "preview": {
+      "title": "Plano · {{title}}",
+      "summary": "{{days}} dias de estudo · {{total}} no total · prova em {{exam}}",
+      "mayBeWrong": "A IA pode errar na ordem e no peso dos tópicos. Ajuste o que quiser.",
+      "days": "Dias do plano",
+      "hasTask": "Tarefa criada",
+      "select": "Escolher {{topic}} para criar tarefa",
+      "weak": "Fraco",
+      "topic": "Tópico",
+      "minutes": "Minutos de {{topic}}",
+      "remove": "Tirar o bloco {{topic}}",
+      "tasksCreated_one": "{{count}} tarefa criada na The Stack.",
+      "tasksCreated_other": "{{count}} tarefas criadas na The Stack.",
+      "save": "Salvar alterações",
+      "saved": "Plano salvo.",
+      "createTasks_one": "Criar tarefa ({{count}})",
+      "createTasks_other": "Criar tarefas ({{count}})",
+      "confirmTasks_one": "Confirmar: criar {{count}} tarefa",
+      "confirmTasks_other": "Confirmar: criar {{count}} tarefas",
+      "delete": "Excluir plano",
+      "overLimit": "Escolha no máximo {{count}} blocos por vez.",
+      "saveFirst": "Salve as alterações antes de criar tarefas.",
+      "tasksHint": "Marque os blocos que quer na The Stack (até {{count}} por vez)."
     }
   }
 }

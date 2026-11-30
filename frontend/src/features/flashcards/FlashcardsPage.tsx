@@ -47,6 +47,10 @@ export function FlashcardsPage() {
                 <Link to="/flashcards/quiz" className={buttonClass('secondary')}>
                   {t('studyAi.quizzes')}
                 </Link>
+                <Link to="/flashcards/plan" className={buttonClass('secondary')}>
+                  <Icon name="calendar" size={18} />
+                  {t('studyPlan.open')}
+                </Link>
                 <Link to="/flashcards/ia" className={buttonClass('secondary')}>
                   <Icon name="sparkle" size={18} />
                   {t('studyAi.open')}

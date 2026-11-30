@@ -67,6 +67,13 @@ public enum ErrorCode {
   QUIZ_ALREADY_ANSWERED(HttpStatus.CONFLICT),
   QUIZ_NOTHING_TO_RETRY(HttpStatus.CONFLICT),
   QUIZ_LIMIT_REACHED(HttpStatus.CONFLICT),
+  // Fase 20. Nota (ou trecho) maior que o limite do plano: selecione um trecho menor.
+  AI_NOTE_TOO_LONG(HttpStatus.PAYLOAD_TOO_LARGE),
+  // Função de um plano acima do atual (e fora da lista de convidados).
+  AI_PLAN_REQUIRED(HttpStatus.FORBIDDEN),
+  // Plano de estudo sem dia disponível ou sem tempo para todos os tópicos.
+  STUDY_PLAN_NO_TIME(HttpStatus.UNPROCESSABLE_ENTITY),
+  STUDY_PLAN_LIMIT_REACHED(HttpStatus.CONFLICT),
   INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR);
 
   private final HttpStatus status;

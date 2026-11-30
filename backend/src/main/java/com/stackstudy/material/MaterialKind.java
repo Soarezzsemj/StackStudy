@@ -8,10 +8,11 @@ public enum MaterialKind {
   PPTX("pptx", SourceKind.SLIDE),
   DOCX("docx", SourceKind.PAGE);
 
-  /** Página (PDF, DOCX) ou slide (PPTX). */
+  /** Página (PDF, DOCX), slide (PPTX) ou seção de uma nota do caderno (Fase 20). */
   public enum SourceKind {
     PAGE,
-    SLIDE
+    SLIDE,
+    SECTION
   }
 
   private final String extension;

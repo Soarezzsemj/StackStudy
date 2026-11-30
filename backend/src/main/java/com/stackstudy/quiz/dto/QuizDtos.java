@@ -116,4 +116,35 @@ public final class QuizDtos {
 
   /** Desempenho por tópico (todas as respostas do usuário). */
   public record TopicStat(String topic, int answers, int correct, int accuracyPercent) {}
+
+  // ---------------------------------------------------------------------------
+  // Tópicos fracos (Fase 20)
+  // ---------------------------------------------------------------------------
+
+  /**
+   * Um tópico fraco: matéria (pode faltar), acerto, respostas, quantas questões existem para
+   * refazer e as cartas com a tag do tópico ({@code deckId} = o deck com mais delas; null =
+   * nenhuma).
+   */
+  public record WeakTopic(
+      UUID subjectId,
+      String subjectName,
+      String subjectColor,
+      String topic,
+      int answers,
+      int correct,
+      int accuracyPercent,
+      int questionCount,
+      String tag,
+      int cardCount,
+      UUID deckId) {}
+
+  /** {@code hasAnswers}: já respondeu alguma questão (decide a mensagem do estado vazio). */
+  public record WeakTopicsResponse(int minAnswers, boolean hasAnswers, List<WeakTopic> items) {}
+
+  /** "Refazer questões deste tópico": mesmas questões do banco, sem IA e sem cota. */
+  public record TopicRetryRequest(@NotBlank @Size(max = 80) String topic, UUID subjectId) {}
+
+  /** Tópico das questões de uma matéria (sugestão para o plano de estudo). */
+  public record SubjectTopic(String topic, int answers, Integer accuracyPercent, boolean weak) {}
 }

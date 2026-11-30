@@ -18,8 +18,8 @@ import org.springframework.validation.annotation.Validated;
  * @param writes escritas (criar, salvar, apagar) por usuário: o autosave cabe com folga
  * @param attachmentsEnabled {@code NOTE_ATTACHMENTS_ENABLED}: anexos e imagens (não implementado;
  *     ver {@link NoteAttachmentStorage})
- * @param aiEnabled {@code NOTES_AI_ENABLED}: painel de IA na nota (não implementado; a tela mostra
- *     "em breve")
+ * @param aiEnabled {@code NOTES_AI_ENABLED}: IA na nota (Fase 20; padrão true, segue o {@code
+ *     AI_ENABLED}); false desliga só a IA dos cadernos e a tela mostra "em breve"
  */
 @Validated
 @ConfigurationProperties(prefix = "stackstudy.notes")

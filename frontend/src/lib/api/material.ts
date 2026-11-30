@@ -5,7 +5,8 @@ import { api, apiUpload } from './client';
 // ticket, sem cobrar de novo; se falhar, a unidade volta).
 
 export type MaterialKind = 'PDF' | 'PPTX' | 'DOCX';
-export type SourceKind = 'PAGE' | 'SLIDE';
+// SECTION = seção de uma nota do caderno (Fase 20).
+export type SourceKind = 'PAGE' | 'SLIDE' | 'SECTION';
 export type Difficulty = 'BASIC' | 'MEDIUM' | 'HARD';
 export const DIFFICULTIES: Difficulty[] = ['BASIC', 'MEDIUM', 'HARD'];
 
@@ -61,7 +62,8 @@ export interface QuestionDraft {
 }
 
 export interface GenerateResult {
-  kind: MaterialKind;
+  /** Ausente quando os itens vêm de uma nota (Fase 20). */
+  kind?: MaterialKind;
   sourceKind: SourceKind;
   fileName: string;
   flashcards: CardDraft[];

@@ -15,6 +15,8 @@ import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Function;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Provedor de mentira, para testes e desenvolvimento ({@code AI_FREE_PROVIDER=fake}): responde
@@ -32,7 +34,10 @@ public class FakeProvider implements AiProvider {
           "{\"cards\":[{\"front\":\"O que é revisão espaçada?\","
               + "\"back\":\"Revisar o conteúdo em intervalos que crescem com o tempo.\"},"
               + "{\"front\":\"Por que se testar ajuda a lembrar?\","
-              + "\"back\":\"Buscar a resposta na memória fortalece a lembrança.\"}]}");
+              + "\"back\":\"Buscar a resposta na memória fortalece a lembrança.\"}]}",
+          AiKind.NOTE_SUMMARY,
+          "{\"points\":[{\"text\":\"Ideia principal da nota.\",\"sources\":[1]},"
+              + "{\"text\":\"Um detalhe importante do texto.\",\"sources\":[1]}]}");
 
   private final ConcurrentLinkedQueue<Function<AiRequest, AiResponse>> script =
       new ConcurrentLinkedQueue<>();
@@ -63,6 +68,9 @@ public class FakeProvider implements AiProvider {
       return next.apply(request);
     }
     String content = materialReply(request);
+    if (content == null) {
+      content = planReply(request);
+    }
     if (content == null) {
       content = FIXED.get(request.kind());
     }
@@ -141,6 +149,34 @@ public class FakeProvider implements AiProvider {
       out.put("questions", questions);
       return JSON.writeValueAsString(out);
     } catch (JsonProcessingException | RuntimeException ex) {
+      return null;
+    }
+  }
+
+  private static final Pattern PLAN_LINE = Pattern.compile("^\\d+\\. (.+?)( \\[weak\\])?$");
+
+  /**
+   * Plano de estudo (Fase 20), reconhecido pelo esquema ({@code order}): os tópicos da lista
+   * numerada do material, na mesma ordem, peso 5 (fraco = 8). Outro pedido = null.
+   */
+  static String planReply(AiRequest request) {
+    if (!(request.schema() instanceof AiSchema.ObjectSchema schema)
+        || !schema.properties().containsKey("order")) {
+      return null;
+    }
+    List<Map<String, Object>> order = new ArrayList<>();
+    for (String line : request.input().split("\n")) {
+      Matcher m = PLAN_LINE.matcher(line.strip());
+      if (m.matches()) {
+        Map<String, Object> item = new LinkedHashMap<>();
+        item.put("topic", m.group(1));
+        item.put("weight", m.group(2) == null ? 5 : 8);
+        order.add(item);
+      }
+    }
+    try {
+      return JSON.writeValueAsString(Map.of("order", order));
+    } catch (JsonProcessingException ex) {
       return null;
     }
   }

@@ -4,7 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 
 /**
  * Uma geração: tipo (custo), instruções da tarefa, esquema da saída e leitura do JSON já validado.
- * A Fase 19 acrescenta questionário, resumo de nota e plano de estudo como novas tarefas.
+ * Fase 19: material e questionário; Fase 20: resumo e itens de nota e plano de estudo.
  *
  * @param <T> resultado entregue à feature
  */
@@ -26,5 +26,13 @@ public interface AiTask<T> {
    */
   default boolean acceptable(T value) {
     return true;
+  }
+
+  /**
+   * Custo desta geração em unidades; null = o custo do tipo ({@code AI_COST_UNITS}). Serve quando o
+   * mesmo tipo tem versões com preços diferentes (plano de estudo simples x completo, Fase 20).
+   */
+  default Integer units() {
+    return null;
   }
 }

@@ -46,7 +46,29 @@ class AiDisabledIntegrationTest extends IntegrationTest {
           api.get("/api/ai/quiz/attempts/" + java.util.UUID.randomUUID()),
           api.post(
               "/api/ai/quiz/attempts",
-              Map.of("questionIds", java.util.List.of(java.util.UUID.randomUUID())))
+              Map.of("questionIds", java.util.List.of(java.util.UUID.randomUUID()))),
+          // Fase 20: cadernos, tópicos fracos e plano de estudo.
+          api.get("/api/ai/notes/config"),
+          api.post(
+              "/api/ai/notes/" + java.util.UUID.randomUUID() + "/summary", Map.of("version", 0)),
+          api.post(
+              "/api/ai/notes/" + java.util.UUID.randomUUID() + "/flashcards", Map.of("version", 0)),
+          api.post("/api/ai/notes/" + java.util.UUID.randomUUID() + "/quiz", Map.of("version", 0)),
+          api.get("/api/ai/quiz/weak-topics"),
+          api.post("/api/ai/quiz/topics/retry", Map.of("topic", "Genética")),
+          api.get("/api/ai/study-plans/config"),
+          api.get("/api/ai/study-plans"),
+          api.get("/api/ai/study-plans/" + java.util.UUID.randomUUID()),
+          api.get("/api/ai/study-plans/topics?subjectId=" + java.util.UUID.randomUUID()),
+          api.post(
+              "/api/ai/study-plans",
+              Map.of(
+                  "subjectId", java.util.UUID.randomUUID(),
+                  "examDate", java.time.LocalDate.now().plusDays(10).toString(),
+                  "hoursPerDay", 1,
+                  "weekdays", java.util.List.of(1, 2, 3),
+                  "topics", java.util.List.of("Genética"),
+                  "version", "SIMPLE"))
         }) {
       r.andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("NOT_FOUND"));
     }

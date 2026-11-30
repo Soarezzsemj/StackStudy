@@ -63,3 +63,6 @@ export const StudyAiPage = lazy(() =>
 export const QuizPage = lazy(() =>
   import('@/features/quiz/QuizPage').then((m) => ({ default: m.QuizPage })),
 );
+export const StudyPlanPage = lazy(() =>
+  import('@/features/studyplan/StudyPlanPage').then((m) => ({ default: m.StudyPlanPage })),
+);

@@ -27,9 +27,9 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 /**
- * Base dos testes da Fase 19 (material e questionário): mesmas propriedades = um contexto Spring
- * só. IA ligada para todos, todos os planos no {@link FakeProvider} (nenhuma chamada real) e
- * limites pequenos para os testes de plano.
+ * Base dos testes das Fases 19 e 20 (material, questionário, cadernos e plano de estudo): mesmas
+ * propriedades = um contexto Spring só. IA ligada para todos, todos os planos no {@link
+ * FakeProvider} (nenhuma chamada real) e limites pequenos para os testes de plano.
  */
 @TestPropertySource(
     properties = {
@@ -52,6 +52,8 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
       "stackstudy.ai.material.student.max-pages=50",
       "stackstudy.ai.material.analyses-per-hour=1000",
       "stackstudy.ai.material.max-uncompressed=10MB",
+      "stackstudy.ai.notes.free-max-chars=2000",
+      "stackstudy.ai.study-plan.max-tasks-per-request=3",
       "stackstudy.security.jwt.access-token-ttl=P30D",
       "spring.test.mockmvc.print=none",
     })

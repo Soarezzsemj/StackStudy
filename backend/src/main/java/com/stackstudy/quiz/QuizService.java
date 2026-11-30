@@ -10,11 +10,13 @@ import com.stackstudy.material.MaterialService;
 import com.stackstudy.material.MaterialText;
 import com.stackstudy.quiz.QuizRepository.AttemptCounts;
 import com.stackstudy.quiz.QuizRepository.AttemptRow;
+import com.stackstudy.quiz.QuizRepository.CardsOfTag;
 import com.stackstudy.quiz.QuizRepository.ItemRow;
 import com.stackstudy.quiz.QuizRepository.NewItem;
 import com.stackstudy.quiz.QuizRepository.NewOption;
 import com.stackstudy.quiz.QuizRepository.OptionRow;
 import com.stackstudy.quiz.QuizRepository.QuestionRow;
+import com.stackstudy.quiz.QuizRepository.WeakRow;
 import com.stackstudy.quiz.dto.QuizDtos.AnswerRequest;
 import com.stackstudy.quiz.dto.QuizDtos.AttemptSummary;
 import com.stackstudy.quiz.dto.QuizDtos.AttemptView;
@@ -25,8 +27,12 @@ import com.stackstudy.quiz.dto.QuizDtos.QuestionInput;
 import com.stackstudy.quiz.dto.QuizDtos.QuestionView;
 import com.stackstudy.quiz.dto.QuizDtos.SaveQuestionsRequest;
 import com.stackstudy.quiz.dto.QuizDtos.SourceView;
+import com.stackstudy.quiz.dto.QuizDtos.SubjectTopic;
+import com.stackstudy.quiz.dto.QuizDtos.TopicRetryRequest;
 import com.stackstudy.quiz.dto.QuizDtos.TopicScore;
 import com.stackstudy.quiz.dto.QuizDtos.TopicStat;
+import com.stackstudy.quiz.dto.QuizDtos.WeakTopic;
+import com.stackstudy.quiz.dto.QuizDtos.WeakTopicsResponse;
 import com.stackstudy.subject.SubjectRepository;
 import java.security.SecureRandom;
 import java.time.Clock;
@@ -41,6 +47,7 @@ import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -69,6 +76,7 @@ public class QuizService {
   private final AiService ai;
   private final SubjectRepository subjects;
   private final FlashcardService flashcards;
+  private final QuizProperties properties;
   private final Clock clock;
   // Ordem das alternativas: sorteio imprevisível (quem responde não adivinha a posição).
   private final Random random = new SecureRandom();
@@ -78,11 +86,13 @@ public class QuizService {
       AiService ai,
       SubjectRepository subjects,
       FlashcardService flashcards,
+      QuizProperties properties,
       Clock clock) {
     this.repo = repo;
     this.ai = ai;
     this.subjects = subjects;
     this.flashcards = flashcards;
+    this.properties = properties;
     this.clock = clock;
   }
 
@@ -295,6 +305,89 @@ public class QuizService {
             t ->
                 new TopicStat(
                     t.topic(), t.answers(), t.correct(), percent(t.correct(), t.answers())))
+        .toList();
+  }
+
+  // ---------------------------------------------------------------------------
+  // Tópicos fracos (Fase 20)
+  // ---------------------------------------------------------------------------
+
+  /**
+   * Cartão "Tópicos fracos" do Cockpit: até {@code weakLimit} tópicos com menor acerto, só com
+   * amostra mínima ({@code weakMinAnswers}) e algum erro. 3 consultas, qualquer volume.
+   */
+  @Transactional(readOnly = true)
+  public WeakTopicsResponse weakTopics() {
+    UUID userId = ai.requireVisible();
+    List<WeakRow> rows =
+        repo.weakTopics(userId, properties.weakMinAnswers(), properties.weakLimit());
+    Map<String, String> tagOf = new LinkedHashMap<>();
+    rows.forEach(r -> tagOf.put(r.topic(), MaterialText.tagOf(r.topic())));
+    Map<String, CardsOfTag> cards = new LinkedHashMap<>();
+    repo.cardsOfTags(
+            userId, tagOf.values().stream().filter(t -> !t.isEmpty()).collect(Collectors.toSet()))
+        .forEach(c -> cards.put(c.tag(), c));
+    List<WeakTopic> items =
+        rows.stream()
+            .map(
+                r -> {
+                  String tag = tagOf.get(r.topic());
+                  CardsOfTag c = tag.isEmpty() ? null : cards.get(tag);
+                  return new WeakTopic(
+                      r.subjectId(),
+                      r.subjectName(),
+                      r.subjectColor(),
+                      r.topic(),
+                      r.answers(),
+                      r.correct(),
+                      percent(r.correct(), r.answers()),
+                      r.questionCount(),
+                      tag,
+                      c == null ? 0 : c.total(),
+                      c == null ? null : c.deckId());
+                })
+            .toList();
+    boolean hasAnswers = !items.isEmpty() || repo.hasAnswers(userId);
+    return new WeakTopicsResponse(properties.weakMinAnswers(), hasAnswers, items);
+  }
+
+  /**
+   * "Refazer questões deste tópico": nova tentativa com questões do banco desse tópico e matéria
+   * (as erradas primeiro), sem IA e sem cota. Sem nenhuma questão = 404 (como tópico inexistente).
+   */
+  @Transactional
+  public AttemptView retryTopic(TopicRetryRequest request) {
+    UUID userId = ai.requireVisible();
+    String topic = MaterialText.normalizeTopic(request.topic());
+    List<QuestionRow> questions =
+        topic.isEmpty()
+            ? List.of()
+            : repo.questionsOfTopic(userId, request.subjectId(), topic, properties.topicRetryMax());
+    if (questions.isEmpty()) {
+      throw ApiException.notFound("Topic");
+    }
+    return startAttempt(userId, null, questions);
+  }
+
+  /**
+   * Tópicos das questões de uma matéria do usuário, com acerto e se é fraco (abaixo de {@code
+   * weakBelowPercent} com amostra mínima). Matéria de outro usuário = 404.
+   */
+  @Transactional(readOnly = true)
+  public List<SubjectTopic> topicsOfSubject(UUID userId, UUID subjectId, int limit) {
+    if (!subjects.existsOwned(subjectId, userId)) {
+      throw ApiException.notFound("Subject");
+    }
+    return repo.topicsOfSubject(userId, subjectId, limit).stream()
+        .map(
+            r -> {
+              Integer accuracy = r.answers() == 0 ? null : percent(r.correct(), r.answers());
+              boolean weak =
+                  accuracy != null
+                      && r.answers() >= properties.weakMinAnswers()
+                      && accuracy < properties.weakBelowPercent();
+              return new SubjectTopic(r.topic(), r.answers(), accuracy, weak);
+            })
         .toList();
   }
 

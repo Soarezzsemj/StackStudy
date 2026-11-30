@@ -302,6 +302,138 @@ class QuizRepository {
   }
 
   // ---------------------------------------------------------------------------
+  // Tópicos fracos e tópicos por matéria (Fase 20)
+  // ---------------------------------------------------------------------------
+
+  record WeakRow(
+      UUID subjectId,
+      String subjectName,
+      String subjectColor,
+      String topic,
+      int answers,
+      int correct,
+      int questionCount) {}
+
+  record CardsOfTag(String tag, UUID deckId, int total) {}
+
+  record SubjectTopicRow(String topic, int answers, int correct) {}
+
+  /**
+   * Os {@code limit} tópicos (por matéria) com menor acerto, só com pelo menos {@code minAnswers}
+   * respostas e algum erro. Empate: mais respostas primeiro, depois o nome.
+   */
+  List<WeakRow> weakTopics(UUID userId, int minAnswers, int limit) {
+    return jdbc.query(
+        "WITH t AS ("
+            + " SELECT q.subject_id, lower(i.topic) AS k, min(i.topic) AS topic,"
+            + " count(*) AS answers, count(*) FILTER (WHERE i.correct) AS correct_count"
+            + " FROM quiz_attempt_items i"
+            + " JOIN quiz_attempts a ON a.id = i.attempt_id"
+            + " JOIN quiz_questions q ON q.id = i.question_id AND q.user_id = a.user_id"
+            + " WHERE a.user_id = ? AND i.chosen_option_id IS NOT NULL"
+            + " GROUP BY q.subject_id, lower(i.topic)"
+            + " HAVING count(*) >= ? AND count(*) FILTER (WHERE i.correct) < count(*))"
+            + " SELECT t.*, s.name AS subject_name, s.color AS subject_color,"
+            + " (SELECT count(*) FROM quiz_questions q2 WHERE q2.user_id = ?"
+            + " AND lower(q2.topic) = t.k AND q2.subject_id IS NOT DISTINCT FROM t.subject_id)"
+            + " AS question_count"
+            + " FROM t LEFT JOIN subjects s ON s.id = t.subject_id"
+            + " ORDER BY t.correct_count::numeric / t.answers, t.answers DESC, t.topic"
+            + " LIMIT ?",
+        (rs, i) ->
+            new WeakRow(
+                rs.getObject("subject_id", UUID.class),
+                rs.getString("subject_name"),
+                rs.getString("subject_color"),
+                rs.getString("topic"),
+                rs.getInt("answers"),
+                rs.getInt("correct_count"),
+                rs.getInt("question_count")),
+        userId,
+        minAnswers,
+        userId,
+        limit);
+  }
+
+  /** Já respondeu alguma questão? (estado vazio do cartão). */
+  boolean hasAnswers(UUID userId) {
+    Boolean any =
+        jdbc.queryForObject(
+            "SELECT EXISTS (SELECT 1 FROM quiz_attempt_items i"
+                + " JOIN quiz_attempts a ON a.id = i.attempt_id"
+                + " WHERE a.user_id = ? AND i.chosen_option_id IS NOT NULL)",
+            Boolean.class,
+            userId);
+    return Boolean.TRUE.equals(any);
+  }
+
+  /** Cartas do usuário com cada tag e o deck com mais delas (para "Estudar este tópico"). */
+  List<CardsOfTag> cardsOfTags(UUID userId, Collection<String> tags) {
+    if (tags.isEmpty()) {
+      return List.of();
+    }
+    Map<String, CardsOfTag> best = new LinkedHashMap<>();
+    jdbc.query(
+        con -> {
+          PreparedStatement ps =
+              con.prepareStatement(
+                  "SELECT tag, deck_id, n, sum(n) OVER (PARTITION BY tag) AS total FROM ("
+                      + " SELECT lower(t) AS tag, c.deck_id, count(*) AS n"
+                      + " FROM cards c CROSS JOIN LATERAL unnest(c.tags) AS t"
+                      + " WHERE c.user_id = ? AND lower(t) = ANY(?)"
+                      + " GROUP BY lower(t), c.deck_id) x"
+                      + " ORDER BY tag, n DESC, deck_id");
+          ps.setObject(1, userId);
+          ps.setArray(2, con.createArrayOf("text", tags.toArray()));
+          return ps;
+        },
+        rs -> {
+          String tag = rs.getString("tag");
+          best.putIfAbsent(
+              tag, new CardsOfTag(tag, rs.getObject("deck_id", UUID.class), rs.getInt("total")));
+        });
+    return List.copyOf(best.values());
+  }
+
+  /**
+   * Questões do usuário de um tópico (sem diferenciar maiúsculas) e da matéria ({@code null} = sem
+   * matéria): primeiro as que já errou, depois as nunca respondidas, depois as outras.
+   */
+  List<QuestionRow> questionsOfTopic(UUID userId, UUID subjectId, String topic, int limit) {
+    return jdbc.query(
+        "SELECT q.* FROM quiz_questions q"
+            + " LEFT JOIN LATERAL (SELECT bool_or(NOT i.correct) AS wrong, count(i.id) AS answered"
+            + " FROM quiz_attempt_items i WHERE i.question_id = q.id"
+            + " AND i.chosen_option_id IS NOT NULL) h ON true"
+            + " WHERE q.user_id = ? AND lower(q.topic) = lower(?)"
+            + " AND q.subject_id IS NOT DISTINCT FROM ?"
+            + " ORDER BY coalesce(h.wrong, false) DESC, h.answered, q.created_at DESC, q.id"
+            + " LIMIT ?",
+        (rs, i) -> question(rs, ""),
+        userId,
+        topic,
+        subjectId,
+        limit);
+  }
+
+  /** Tópicos das questões de uma matéria com o acerto (sugestões do plano de estudo). */
+  List<SubjectTopicRow> topicsOfSubject(UUID userId, UUID subjectId, int limit) {
+    return jdbc.query(
+        "SELECT min(q.topic) AS topic,"
+            + " count(i.id) FILTER (WHERE i.chosen_option_id IS NOT NULL) AS answers,"
+            + " count(i.id) FILTER (WHERE i.correct) AS correct_count"
+            + " FROM quiz_questions q LEFT JOIN quiz_attempt_items i ON i.question_id = q.id"
+            + " WHERE q.user_id = ? AND q.subject_id = ?"
+            + " GROUP BY lower(q.topic) ORDER BY min(q.created_at), min(q.topic) LIMIT ?",
+        (rs, i) ->
+            new SubjectTopicRow(
+                rs.getString("topic"), rs.getInt("answers"), rs.getInt("correct_count")),
+        userId,
+        subjectId,
+        limit);
+  }
+
+  // ---------------------------------------------------------------------------
   // Apoio
   // ---------------------------------------------------------------------------
 

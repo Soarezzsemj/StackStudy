@@ -273,12 +273,13 @@ class NoteIntegrationTest extends IntegrationTest {
   }
 
   @Test
-  void configShowsLimitsAndFlagsOff() throws Exception {
+  void configShowsLimitsAndFlags() throws Exception {
     JsonNode config = alice.fetch("/api/notes/config");
     assertThat(config.path("maxBody").asInt()).isEqualTo(200_000);
     assertThat(config.path("maxNotesPerUser").asInt()).isEqualTo(2000);
     assertThat(config.path("attachmentsEnabled").asBoolean()).isFalse();
-    assertThat(config.path("aiEnabled").asBoolean()).isFalse();
+    // IA na nota (Fase 20) segue o AI_ENABLED: o flag dos cadernos vem ligado por padrão.
+    assertThat(config.path("aiEnabled").asBoolean()).isTrue();
   }
 
   @Test

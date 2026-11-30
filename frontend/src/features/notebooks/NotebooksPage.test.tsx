@@ -273,12 +273,14 @@ describe('Cadernos', () => {
     expect(print).toHaveBeenCalled();
   });
 
-  it('painel de IA desligado mostra "em breve"; ligações vêm do servidor', async () => {
+  it('painel de IA desligado mostra o aviso; ligações vêm do servidor', async () => {
     setup({
       'GET /api/notes/n1/backlinks': () =>
         jsonResponse(200, [{ id: 'n9', title: 'Revisão da P2', subjectId: 'sub1' }]),
     });
-    expect(await screen.findByTestId('ai-disabled')).toHaveTextContent('IA nos cadernos em breve');
+    expect(await screen.findByTestId('ai-disabled')).toHaveTextContent(
+      'A IA nos cadernos não está disponível',
+    );
     const links = screen.getByRole('region', { name: 'Ligações para esta nota' });
     expect(await within(links).findByRole('link', { name: 'Revisão da P2' })).toHaveAttribute(
       'href',

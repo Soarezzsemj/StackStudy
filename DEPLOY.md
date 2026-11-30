@@ -35,7 +35,7 @@ GitHub Actions ── pg_dump semanal (criptografado) ──► artifact privado
 - [ ] 7. Monitor gratuito chamando `/actuator/health/liveness` a cada 5–10 min (opcional, recomendado)
 - [ ] 8. Painel do admin: conta criada **antes**, depois `ADMIN_EMAILS` no Render (opcional)
 - [ ] 9. Roadmaps: `ROADMAPS_PREMIUM_ENABLED` ausente ou `false` (lançamento, tudo grátis)
-- [ ] 10. Cadernos: `NOTE_ATTACHMENTS_ENABLED` e `NOTES_AI_ENABLED` ausentes ou `false`
+- [ ] 10. Cadernos: `NOTE_ATTACHMENTS_ENABLED` ausente ou `false`; `NOTES_AI_ENABLED` ausente (a IA da nota segue o `AI_ENABLED`)
 - [ ] 11. Leu "O que fazer se…"
 
 ---
@@ -378,10 +378,11 @@ se a flag for ligada sem um bean que implemente a interface. Para ligar no futur
 Hoje, imagem por endereço externo no Markdown **não é carregada** na tela (mostra o texto
 alternativo), para não revelar o endereço de quem lê.
 
-### IA nos cadernos (`NOTES_AI_ENABLED`, padrão `false`)
+### IA nos cadernos (`NOTES_AI_ENABLED`, padrão `true`)
 
-A tela mostra "IA nos cadernos em breve". A camada de IA existe desde a Fase 18 (seção 13); o
-painel da nota passa a usá-la na Fase 19.
+Desde a Fase 20 a IA da nota segue a chave geral da IA (`AI_ENABLED` + convidados + pausa +
+consentimento + cota; seção 15). `NOTES_AI_ENABLED=false` desliga só a IA dos cadernos: as rotas
+`/api/ai/notes/**` respondem 404 e o painel diz que a IA não está disponível.
 
 ## 13. IA (provedor trocável, cota e consentimento)
 
@@ -564,6 +565,64 @@ O cartão "Uso de IA" do Admin: Status mostra quantas questões foram salvas e q
 "com erro" nos últimos 30 dias, **só a contagem** (nunca o enunciado). Para ver uma questão marcada
 específica, só pelo banco (`quiz_questions.reported_at`).
 
+## 15. IA nos cadernos, tópicos fracos e plano de estudo (Fase 20)
+
+Tudo atrás da mesma chave da IA (`AI_ENABLED` + convidados + kill switch + consentimento + cota).
+Desligada, `/api/ai/notes/**`, `/api/ai/quiz/weak-topics` e `/api/ai/study-plans/**` respondem 404,
+o painel da nota mostra o aviso, o cartão "Tópicos fracos" não aparece e o botão "Plano de estudo"
+some da tela de Flashcards. A migration `V19` cria `study_plans` e `study_plan_items` e aceita a
+fonte `SECTION` nas questões; nada para configurar no banco.
+
+### IA na nota (cada ação = 1 unidade do seu tipo)
+
+| Ação | Tipo cobrado | O que acontece |
+| --- | --- | --- |
+| Resumir em tópicos | `NOTE_SUMMARY` | Proposta na tela (pontos + seções de origem). **A nota só muda se a pessoa clicar em "Inserir" ou "Substituir"**. |
+| Gerar flashcards desta nota | `FLASHCARDS` | Abre a revisão da Fase 19 (Flashcards › Criar com IA), com a seção como fonte. |
+| Gerar questionário desta nota | `QUIZ` | Idem; "Salvar questões" e "Fazer questionário" são os da Fase 19. |
+
+O servidor lê a nota salva do banco (o pedido leva só a versão e, se houver, as posições do trecho
+selecionado); nada do texto vai para log nem fica guardado além da própria nota. Limite de texto
+por plano: `AI_NOTES_FREE_MAX_CHARS` (12 000), `AI_NOTES_STUDENT_MAX_CHARS` (40 000),
+`AI_NOTES_PRO_MAX_CHARS` (100 000). Passou: `AI_NOTE_TOO_LONG` (413) sem cobrar, e a tela pede um
+trecho.
+
+### Tópicos fracos (Cockpit)
+
+Vem das respostas dos questionários (sem IA, sem cota, 3 consultas). Só tópicos com pelo menos
+`AI_WEAK_TOPICS_MIN_ANSWERS` (8) respostas e algum erro; os 5 de menor acerto. "Refazer questões
+deste tópico" reaproveita as questões já salvas (até 20, as erradas primeiro) sem cota.
+
+### Plano de estudo
+
+- **Custo**: simples = `AI_STUDY_PLAN_SIMPLE_UNITS` (2); completo = `STUDY_PLAN` de `AI_COST_UNITS`
+  (3). O `AI_COST_UNITS` já configurado não precisa mudar.
+- **Quem usa**: simples no plano Estudante, completa no Pro. Enquanto os planos pagos não existem,
+  **os e-mails de `AI_ALLOWED_EMAILS` usam as duas** (o FREE sem convite recebe
+  `AI_PLAN_REQUIRED`). Com `AI_OPEN_TO_ALL=true`, quem não está na lista continua sem o plano.
+- **Datas**: a IA devolve só ordem e peso dos tópicos; os dias, minutos e horários são calculados
+  pelo servidor (`StudyPlanScheduler`). Sem dia ou tempo suficiente = `STUDY_PLAN_NO_TIME` (422),
+  conferido **antes** de cobrar.
+- **Tarefas**: só com "Criar tarefas" e confirmação, até `AI_STUDY_PLAN_MAX_TASKS` (30) por vez;
+  bloco que já virou tarefa não duplica.
+- Horários de aula e outras provas do semestre só entram se a pessoa marcar, e nunca vão para a IA.
+
+### Testar localmente com o Fake
+
+`.env`: `AI_ENABLED=true`, `AI_ALLOWED_EMAILS=<seu e-mail de teste>`, `AI_FREE_PROVIDER=fake`;
+`docker compose up`. (Use a lista de convidados, não o `AI_OPEN_TO_ALL`, para o plano de estudo
+liberar as duas versões.)
+
+1. **Cadernos**: abra uma nota com títulos `##`. No painel "IA nesta nota", aceite o consentimento
+   e clique em "Resumir em tópicos" (o Fake devolve 2 pontos; o medidor sobe 1). Confira que a nota
+   não mudou; teste "Inserir na nota", "Substituir" (pede confirmação) e "Descartar". Selecione um
+   trecho no editor e repita. "Gerar flashcards/questionário desta nota" abre a revisão.
+2. **Tópicos fracos**: faça questionários até um tópico ter 8 respostas com erros; o cartão aparece
+   no Cockpit. "Refazer questões deste tópico" não mexe no medidor.
+3. **Plano de estudo**: Flashcards › Plano de estudo; escolha matéria, data, horas, dias e tópicos;
+   gere a versão simples (medidor +2) e a completa (+3). Edite um bloco, salve, marque alguns e
+   "Criar tarefas" (confirmação). As tarefas aparecem na The Stack.
+
 ## O que fazer se…
 
 **O primeiro acesso demora muito (cold start).**
@@ -647,7 +706,8 @@ Quando o cold start incomodar, troque o plano do Render: serviço → **Settings
 | `ADMIN_EMAILS` | não | E-mails (vírgula) de contas **já criadas** que viram ADMIN ao iniciar. Ver "Painel do admin". |
 | `ADMIN_LINK_RENDER` / `_NEON` / `_VERCEL` / `_BACKUP` | não | Links `https://` para os painéis dos provedores no Admin: Status. |
 | `NOTE_ATTACHMENTS_ENABLED` | não | `false` (padrão). `true` exige um `NoteAttachmentStorage` (o boot falha sem ele). Ver "Cadernos". |
-| `NOTES_AI_ENABLED` | não | `false` (padrão): o painel de IA da nota mostra "em breve". |
+| `NOTES_AI_ENABLED` | não | `true` (padrão): a IA da nota segue o `AI_ENABLED`. `false` desliga só a IA dos cadernos. **Se estiver `false` no Render, apague a variável** para a Fase 20 aparecer. |
+| `AI_NOTES_{FREE,STUDENT,PRO}_MAX_CHARS`, `AI_WEAK_TOPICS_MIN_ANSWERS`, `AI_STUDY_PLAN_SIMPLE_UNITS`, `AI_STUDY_PLAN_MAX_TASKS` | não | Fase 20: texto da nota por plano (12 mil / 40 mil / 100 mil), amostra mínima dos tópicos fracos (8), custo do plano simples (2; o completo é `STUDY_PLAN` de `AI_COST_UNITS`) e tarefas por confirmação (30). Ver "IA nos cadernos, tópicos fracos e plano de estudo". |
 | `AI_ENABLED`, `AI_KILL_SWITCH`, `AI_ALLOWED_EMAILS`, `AI_OPEN_TO_ALL` | não | IA desligada por padrão; convidados e pausa. Ver "IA". |
 | `GEMINI_API_KEY`, `GEMINI_PAID_API_KEY` | não | Chaves do Gemini (nível gratuito e pago). Sem chave = provedor indisponível. Ver "IA". |
 | `AI_*_PROVIDER`, `AI_*_MODEL`, `AI_*_PAID_TIER`, `AI_*_MONTHLY_UNITS`, `AI_COST_UNITS`, `AI_GLOBAL_MONTHLY_UNITS`, `AI_CONSENT_VERSION` | não | Modelos, limites e custos por plano, teto global e versão do consentimento. STUDENT/PRO fora do nível pago **impede o boot**. Ver "IA". |

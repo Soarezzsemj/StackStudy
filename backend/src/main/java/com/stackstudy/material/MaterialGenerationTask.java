@@ -8,6 +8,7 @@ import com.stackstudy.ai.AiPrompts;
 import com.stackstudy.ai.AiSchema;
 import com.stackstudy.ai.AiSchema.ItemsSchema;
 import com.stackstudy.ai.AiTask;
+import com.stackstudy.material.MaterialKind.SourceKind;
 import com.stackstudy.material.dto.MaterialDtos.CardDraft;
 import com.stackstudy.material.dto.MaterialDtos.QuestionDraft;
 import java.util.ArrayList;
@@ -32,12 +33,13 @@ import java.util.Set;
  * persistir, erro sem cobrar.
  */
 public record MaterialGenerationTask(
-    MaterialKind material,
+    SourceKind sourceKind,
     int pageCount,
     List<String> topics,
     int flashcards,
     int questions,
-    Difficulty difficulty)
+    Difficulty difficulty,
+    AiKind kind)
     implements AiTask<MaterialGenerationTask.Generation> {
 
   public static final int MAX_FLASHCARDS = 30;
@@ -75,11 +77,20 @@ public record MaterialGenerationTask(
     if (pageCount < 1) {
       throw new IllegalArgumentException("pageCount must be positive");
     }
+    if (sourceKind == null || kind == null) {
+      throw new IllegalArgumentException("sourceKind and kind are required");
+    }
   }
 
-  @Override
-  public AiKind kind() {
-    return AiKind.QUIZ;
+  /** Material enviado (Fase 19): cobrado como QUIZ, fonte = página ou slide. */
+  public MaterialGenerationTask(
+      MaterialKind material,
+      int pageCount,
+      List<String> topics,
+      int flashcards,
+      int questions,
+      Difficulty difficulty) {
+    this(material.sourceKind(), pageCount, topics, flashcards, questions, difficulty, AiKind.QUIZ);
   }
 
   @Override
@@ -89,7 +100,7 @@ public record MaterialGenerationTask(
     params.put("flashcards", flashcards);
     params.put("questions", questions);
     params.put("difficulty", difficulty.name());
-    params.put("sourceKind", material.sourceKind().name());
+    params.put("sourceKind", sourceKind.name());
     params.put("pageCount", pageCount);
     String json;
     try {
@@ -97,7 +108,7 @@ public record MaterialGenerationTask(
     } catch (JsonProcessingException ex) {
       throw new IllegalStateException(ex);
     }
-    String unit = material.sourceKind().name();
+    String unit = sourceKind.name();
     return "Create study items from the material, only about the chosen topics (listed in the"
         + " parameters below; use the topic name exactly as written there).\n"
         + "- \"flashcards\": exactly the requested number (or fewer if the material does not"

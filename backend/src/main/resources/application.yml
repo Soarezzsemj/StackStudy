@@ -131,8 +131,9 @@ stackstudy:
       window: PT1M
     # Anexos e imagens: só o ponto de extensão (NoteAttachmentStorage); ver DEPLOY.md.
     attachments-enabled: ${NOTE_ATTACHMENTS_ENABLED:false}
-    # Painel de IA na nota: a tela mostra "em breve" enquanto estiver desligado.
-    ai-enabled: ${NOTES_AI_ENABLED:false}
+    # IA na nota (Fase 20): segue o AI_ENABLED (e o convite). false desliga só a IA dos cadernos
+    # (rotas /api/ai/notes = 404 e a tela mostra "em breve").
+    ai-enabled: ${NOTES_AI_ENABLED:true}
   # Salas de estudo (Fase 10). Presença em memória; heartbeats não tocam no banco.
   rooms:
     max-owned-rooms: 5
@@ -253,6 +254,29 @@ stackstudy:
       analyses-per-hour: 20
       # Prazo para gerar depois de ler os tópicos (o ticket vale uma vez).
       ticket-ttl: PT30M
+    # IA nos cadernos (Fase 20): texto da nota (ou do trecho selecionado) enviado por plano.
+    # Passou: a tela pede para selecionar um trecho.
+    notes:
+      free-max-chars: ${AI_NOTES_FREE_MAX_CHARS:12000}
+      student-max-chars: ${AI_NOTES_STUDENT_MAX_CHARS:40000}
+      pro-max-chars: ${AI_NOTES_PRO_MAX_CHARS:100000}
+    # Desempenho por tópico (Fase 20): "Tópicos fracos" no Cockpit e prioridade no plano.
+    quiz:
+      # Respostas mínimas para um tópico aparecer (amostra pequena engana).
+      weak-min-answers: ${AI_WEAK_TOPICS_MIN_ANSWERS:8}
+      weak-limit: 5
+      # Abaixo deste acerto (%) o tópico conta como fraco no plano de estudo completo.
+      weak-below-percent: 70
+      # Questões por "Refazer questões deste tópico" (sem IA, sem cota).
+      topic-retry-max: 20
+    # Plano de estudo (Fase 20). Completo custa STUDY_PLAN de AI_COST_UNITS (padrão 3).
+    study-plan:
+      simple-units: ${AI_STUDY_PLAN_SIMPLE_UNITS:2}
+      max-days: 120
+      # Tarefas criadas na The Stack por confirmação.
+      max-tasks-per-request: ${AI_STUDY_PLAN_MAX_TASKS:30}
+      max-plans-per-user: 50
+      max-items: 400
     gemini:
       api-key: ${GEMINI_API_KEY:}
       paid-api-key: ${GEMINI_PAID_API_KEY:}

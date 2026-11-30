@@ -14,7 +14,7 @@ Cockpit para estudantes de qualquer curso (posicionamento neutro, ver Decisão 2
 **Cockpit** (`/`), **The Stack** (`/stack`), **Deep Work** (`/deep-work`), **Flashcards**
 (`/flashcards`), **Grade Predictor** (`/grades`), **Roadmaps** (`/roadmaps`), **Salas de estudo** (`/rooms`),
 **Horários** (`/schedule`), **Cadernos** (`/notebooks`), **Estudo com IA** (`/flashcards/ia`) e
-**Questionários** (`/flashcards/quiz`), só com a IA ligada. Rota interna
+**Questionários** (`/flashcards/quiz`) e **Plano de estudo** (`/flashcards/plan`), só com a IA ligada. Rota interna
 `/_design` mostra o design system.
 
 | Fase | Escopo | Status |
@@ -38,6 +38,7 @@ Cockpit para estudantes de qualquer curso (posicionamento neutro, ver Decisão 2
 | 16 | Horários: grade semanal de aulas, "hoje" no fuso do usuário, conflitos sem bloquear, dias e horários no cadastro da matéria, Cockpit e Deep Work | ✅ |
 | 18 | Camada de IA: provedor trocável por plano (Gemini, Fake, Claude esqueleto), cota mensal com reserva atômica, teto global, kill switch, convite, consentimento; cartão de uso e admin | ✅ |
 | 19 | IA no material: PDF/PPTX/DOCX lidos no servidor (PDFBox/POI) e descartados, tópicos + geração em duas etapas (1 unidade), revisão, banco de questões, questionário com correção por id, resultado por tópico | ✅ |
+| 20 | IA nos cadernos (resumo proposto, flashcards e questionário da nota), tópicos fracos no Cockpit, plano de estudo (simples/completo, datas no servidor, tarefas só com confirmação) | ✅ |
 
 ## Estrutura
 
@@ -55,7 +56,7 @@ DEPLOY.md            passo a passo do deploy (Neon + Render + Vercel) e backup
 ### Backend (`com.stackstudy`)
 
 Pacotes por feature: `auth` (inclui `AuthSession`), `account` (perfil, preferências, conta,
-exportação), `cockpit` (home agregada), `admin` (papel, métricas e painel de status), `roadmap` (catálogo, acesso Premium, progresso), `room` (salas, presença em memória, moderação), `schedule` (horários de aula), `note` (cadernos), `ai` (camada de IA, Fase 18), `material` (envio e leitura de material, Fase 19), `quiz` (banco de questões e questionário, Fase 19), `plan` (plano do
+exportação), `cockpit` (home agregada), `admin` (papel, métricas e painel de status), `roadmap` (catálogo, acesso Premium, progresso), `room` (salas, presença em memória, moderação), `schedule` (horários de aula), `note` (cadernos), `ai` (camada de IA, Fase 18), `material` (envio e leitura de material, Fase 19), `quiz` (banco de questões, questionário e tópicos fracos, Fases 19–20), `noteai` (IA nos cadernos, Fase 20), `studyplan` (plano de estudo, Fase 20), `plan` (plano do
 usuário; hoje sempre FREE), `subject` (inclui semestres), `task`, `session`, `flashcard`, `grade`, `common`. Em cada feature: `*Controller` → `*Service` → `*Repository`, DTOs em `dto/` (records),
 entidades JPA nunca saem do service.
 
@@ -104,9 +105,11 @@ features/stack/ StackPage (Quadro | Lista), TaskBoard (colunas, cartões, menu "
                 Query, inclusive `useBoardColumn` e `useMoveTask` otimista)
 features/notebooks/ NotebooksPage (/notebooks, /notebooks/:noteId; três colunas ou abas),
                 NotesSidebar, NoteEditor (Editar/Visualizar, [[ autocompletar, impressão),
-                NoteSidePanel (IA "em breve" e ligações), NoteMarkdown (renderizador seguro),
+                NoteSidePanel (aviso de IA desligada e ligações), NoteAiPanel (Fase 20: resumo proposto,
+                flashcards/questionário da nota; desenhado pelo editor num portal na coluna da direita),
+                noteAiQueries.ts, NoteMarkdown (renderizador seguro),
                 NotebooksExport (.zip no Perfil), useNoteAutosave (debounce + versão + conflito);
-                lógica pura e testada em noteMarkdownParse.ts, noteText.ts, folders.ts
+                lógica pura e testada em noteMarkdownParse.ts, noteText.ts, folders.ts, noteAiLogic.ts
 features/schedule/ SchedulePage (/schedule: grade, Hoje, adicionar/editar aula, sem horário,
                 imprimir), WeekGrid (grade + alternativa em lista), SchedulePanels, WeekdayToggles,
                 SubjectSlotsFields (seção do diálogo de matéria), TodayClassesCard (Cockpit);
@@ -123,7 +126,8 @@ features/admin/ AdminStatusPage (403 antes de qualquer consulta para quem não �
                 AdminSections, AdminCharts (Recharts, só neste chunk), ForbiddenPage, queries.ts
                 (60 s, pausa com a aba escondida); lógica pura em adminLogic.ts (variação, CSV)
 features/cockpit/ CockpitPage, NextStepCard (hero), CockpitSections (resumo, prazos, radar,
-                prova, mini heatmap, primeiros passos, ações rápidas), CockpitSkeleton; lógica
+                prova, mini heatmap, primeiros passos, ações rápidas), CockpitSkeleton, WeakTopicsCard
+                (Fase 20, só com `aiEnabled`); lógica
                 pura e testada em nextStep.ts (próximo passo, saudação, checklist)
 features/profile/ ProfilePage (Perfil, Preferências, Conta, Privacidade), *Section, queries.ts;
                 lógica pura e testada em helpers.ts (formulário ↔ PATCH, User-Agent, fusos, download)
@@ -131,12 +135,17 @@ features/ai/     AiUsageCard (Perfil, `#ia`) + SidebarAiUsage, AiConsent (AiCons
                 AiThirdPartyNotice, reaproveitados pela Fase 19), queries.ts (só com `user.aiEnabled`);
                 lógica pura e testada em aiLogic.ts
 features/studyai/ StudyAiPage (/flashcards/ia: passos 1–3), StudyAiSteps (UsageMeter, UploadStep,
-                OptionsStep), StudyAiReview (abas, edição, fonte); lógica pura e testada em
+                OptionsStep), StudyAiReview (abas, edição, fonte), StudyAiNoteOrigin (itens vindos de uma
+                nota pelo `state` da navegação, Fase 20); lógica pura e testada em
                 studyAiLogic.ts (+ quizLogic no mesmo teste)
 features/quiz/  QuizPage (/flashcards/quiz histórico, /flashcards/quiz/:attemptId uma questão por vez),
-                QuizResult (nota, tópicos, erros, refazer, cartas dos erros), QuizParts; quizLogic.ts
+                QuizResult (nota, tópicos, erros, refazer, cartas dos erros), QuizParts; quizLogic.ts;
+                queries.ts também com `useWeakTopics` e `useRetryTopic` (Fase 20)
+features/studyplan/ StudyPlanPage (/flashcards/plan, /flashcards/plan/:planId), StudyPlanForm, StudyPlanPreview
+                (prévia por dia editável, "Criar tarefas" com confirmação); lógica pura e testada em
+                studyPlanLogic.ts
 lib/api/        client.ts (fetch, refresh automático, retry de GET, `apiUpload` corpo cru), ai.ts,
-                material.ts, quiz.ts, auth.ts, stack.ts, deepwork.ts,
+                material.ts, quiz.ts, noteAi.ts, studyPlan.ts, auth.ts, stack.ts, deepwork.ts,
                 grades.ts, flashcards.ts, account.ts (/api/me/...), admin.ts, roadmaps.ts, rooms.ts,
                 types.ts,
                 config.ts (VITE_API_URL, tempos), slow.ts (aviso de lentidão), wake.ts (wake-up ping)
@@ -324,7 +333,8 @@ to_note_id)`. "Pastas" = matérias + "Sem matéria", sem aninhar. Texto **no ban
   em Java (mesmo tamanho do original, sem HTML).
 - Títulos e textos nunca vão para log. Exportação LGPD: `notes`, `noteTags`, `noteLinks`.
 - `NOTE_ATTACHMENTS_ENABLED` (padrão false): só a interface `NoteAttachmentStorage`; ligar sem
-  implementação impede o boot. `NOTES_AI_ENABLED` (padrão false): a tela só diz "em breve".
+  implementação impede o boot. `NOTES_AI_ENABLED` (padrão true desde a Fase 20): a IA da nota segue o
+  `AI_ENABLED`; false desliga só ela (a tela mostra o aviso).
 
 **Renderização (segurança)**: `noteMarkdownParse.ts` → árvore → elementos React; **nunca**
 `innerHTML`. Tag HTML vira texto; link só `http(s)`/`mailto` (`safeHref` tira espaços e controles
@@ -488,6 +498,62 @@ desmarcar, fonte, "Adicionar cartas ao deck", "Salvar questões", "Fazer questio
 questão por vez (`form` + `fieldset` com rádios nativos; foco no enunciado e no retorno), barra de
 progresso, resultado com nota, tópicos do pior para o melhor, erros, refazer, cartas dos erros e
 "Novo questionário" (volta ao envio, usa 1). Textos da IA sempre como texto simples.
+
+## IA nos cadernos, tópicos fracos e plano de estudo (Fase 20)
+
+Tudo atrás da camada da Fase 18 (`AiService`: visível/404, limite por minuto, pausa, consentimento,
+cota). Rotas em `/api/ai/notes/**`, `/api/ai/quiz/{weak-topics,topics/retry}` e
+`/api/ai/study-plans/**` (todas no `AiDisabledIntegrationTest.expectAllNotFound`).
+
+- **Custo por geração** (`AiTask.units()`, null = custo do tipo): o mesmo tipo pode ter preços
+  diferentes; `AiQuotaService.reserve(..., units, route)` e `AiService.precheck(kind, units, tz)`.
+  `AiAccess.invited(email)` = está em `AI_ALLOWED_EMAILS` (libera funções pagas para teste);
+  `AiService.currentReady()` devolve usuário, plano e convite.
+- **Nota** (`noteai`): `POST /{noteId}/summary|flashcards|quiz` com `{ version, selectionStart?,
+  selectionEnd?, count?, difficulty? }`. O texto vem do banco (nota do dono = 404 para outro),
+  versão diferente = 409 `NOTE_VERSION_CONFLICT`, trecho acima do plano (`stackstudy.ai.notes.*`)
+  = 413 `AI_NOTE_TOO_LONG`, tudo antes de cobrar. `NoteSections` divide por títulos `#` (fora de
+  código; o começo leva o título da nota) e numera `[SECTION n]`. Resumo = `NoteSummaryTask`
+  (`NOTE_SUMMARY`, pontos + seções, **nunca grava na nota**). Flashcards/questões = o mesmo
+  `MaterialGenerationTask` da Fase 19 com `SourceKind.SECTION` e tipo `FLASHCARDS`/`QUIZ`; tópicos =
+  títulos das seções. `quiz_questions.source_kind` aceita `SECTION` (V19). `GET /config` dá limite e
+  custos. `NOTES_AI_ENABLED` agora é true por padrão (false = só a nota em 404).
+- **Tópicos fracos** (`QuizService.weakTopics`, 3 consultas): por (matéria, tópico), só com
+  `weak-min-answers` (8) respostas e algum erro, menor acerto primeiro (empate: mais respostas,
+  nome), até 5; cartas pela tag (`MaterialText.tagOf`) e o deck com mais delas. `topics/retry` =
+  tentativa com as questões salvas do tópico (erradas primeiro, até 20), sem IA e sem cota; sem
+  questão = 404. `hasAnswers` decide a mensagem do vazio.
+- **Plano de estudo** (`studyplan`, JDBC): `StudyPlanTask` manda só a lista numerada de tópicos
+  (`[weak]` na completa) e recebe `{ order: [{ topic, weight }] }`; tópico fora da lista sai,
+  esquecido entra no fim (peso 5), menos da metade reconhecida = inválido. Campo a mais (ex.: data)
+  invalida o item. `StudyPlanScheduler` (puro) monta tudo: dias da semana escolhidos de hoje até a
+  véspera, último dia = revisão final (com 2+ dias), estudo dividido pelo peso em passos de 5 min
+  (maior resto, 1 passo mínimo), completa com 20% do dia para revisões em +1/+3/+7 (+14 fraco, peso
+  × 1,5) e blocos de até 50 min com 10 de pausa a partir de `dayStart` (com "horários", depois da
+  última aula + 30 min). Ensaio sem IA antes de cobrar (`STUDY_PLAN_NO_TIME` 422). Versão:
+  `PlanVersion.allowedFor(plan, invited)` (SIMPLE = STUDENT/PRO, FULL = PRO, convite = as duas;
+  senão 403 `AI_PLAN_REQUIRED`). Custo: simples `AI_STUDY_PLAN_SIMPLE_UNITS` (2), completo
+  `STUDY_PLAN` do `AI_COST_UNITS` (3). Salvar falhou depois da IA = devolve a unidade.
+  `PUT /{id}/items` troca a lista (dia entre início e prova; `id` existente mantém a tarefa).
+  `POST /{id}/tasks` com `{ items: [{ itemId, title }] }` (título traduzido pela tela), até
+  `AI_STUDY_PLAN_MAX_TASKS` (30) por vez, prazo = fim do dia do bloco no fuso, dia inteiro; bloco com
+  tarefa é pulado; tarefas entram pelo `TaskService` (flush antes de ligar por SQL).
+- **LGPD**: exportação `studyPlans`, `studyPlanItems` e `quizTopicPerformance` (calculado das
+  respostas); exclusão por cascata.
+- Testes: `NoteAiIntegrationTest`, `NoteSectionsTest`, `WeakTopicsIntegrationTest`,
+  `StudyPlanIntegrationTest`, `StudyPlanSchedulerTest`, `AiInviteIntegrationTest` (convite libera as
+  duas versões no FREE).
+
+Frontend: painel "IA nesta nota" (`NoteAiPanel`, portal na coluna da direita): escopo (nota ou
+trecho selecionado, com o limite), três ações com o custo, consentimento no lugar das ações; o
+resumo é uma proposta com fonte e "A IA pode errar", e só muda a nota com "Inserir na nota" (depois
+do trecho ou no fim), "Substituir" (confirmação; desligado se a nota mudou desde o pedido) ou some
+com "Descartar". Flashcards/questões da nota abrem `/flashcards/ia` com `state.fromNote` (revisão,
+deck, salvar e questionário da Fase 19). Cockpit: `WeakTopicsCard` ao lado do Radar de risco
+("Estudar este tópico" = deck com `?q=<tag>`, "Refazer questões deste tópico"). Flashcards ›
+"Plano de estudo" (`/flashcards/plan`): formulário (matéria, prova, horas, dias, tópicos sugeridos
+com "fraco" ou digitados, versão com custo e bloqueio, extras só marcados) e prévia por dia editável
+com "Criar tarefas" em dois cliques e limite por vez.
 
 ## Deep Work (Fase 2)
 
@@ -941,6 +1007,9 @@ Ver `.env.example`. Principais: `JWT_SECRET` (obrigatório, ≥ 32 chars), `DB_U
 false por padrão), `VITE_API_PROXY_TARGET`,
 `VITE_API_URL`
 (padrão `/api`), `VITE_WAKE_URL`.
+IA (Fases 18–20): `AI_ENABLED`, `AI_ALLOWED_EMAILS`, `AI_OPEN_TO_ALL`, `AI_KILL_SWITCH`, `AI_COST_UNITS`,
+`AI_MATERIAL_*`, `AI_NOTES_{FREE,STUDENT,PRO}_MAX_CHARS`, `AI_WEAK_TOPICS_MIN_ANSWERS`,
+`AI_STUDY_PLAN_SIMPLE_UNITS`, `AI_STUDY_PLAN_MAX_TASKS`, `NOTES_AI_ENABLED` (padrão true).
 Perfis Spring: `dev` (padrão, logs DEBUG), `prod` (ver abaixo), `test`.
 
 Produção (`application-prod.yml`, lista completa com descrição em `DEPLOY.md`): `DATABASE_URL`
@@ -1272,3 +1341,20 @@ Passo a passo em `DEPLOY.md`. Resumo da arquitetura:
     "revisar respostas e gabarito"; apagar viria com a tela do banco de questões.
 135. **DOCX lido em fluxo (StAX)** em vez do XWPF: menos memória e página pelas quebras que o Word
     grava (aproximada em outros editores). PPTX usa o XSLF (slides são pequenos).
+136. **IA da nota lê a nota salva** (versão + posições do trecho) em vez de receber o texto: o dono
+    é conferido no banco e o texto nunca viaja duas vezes. A tela salva antes (autosave `flush`).
+137. **Resumo como proposta na tela**, sem tabela: inserir/substituir é uma edição normal do editor
+    (passa pelo autosave e pela versão). Nada da IA é gravado sem o clique.
+138. **Itens da nota reaproveitam o `MaterialGenerationTask`** (fonte = seção) e a tela da Fase 19
+    (navegação com `state`), em vez de uma tela nova: uma regra só de validação e salvamento.
+139. **Tópicos fracos numa rota própria** (`/api/ai/quiz/weak-topics`), não dentro do
+    `GET /api/cockpit`: a home continua com 18 consultas e o cartão só consulta com `aiEnabled`.
+140. **Custo do plano por versão sem tipo novo**: completo usa `STUDY_PLAN` do `AI_COST_UNITS`
+    (já no Render) e simples uma variável à parte; um tipo novo obrigaria mudar a variável antes do
+    deploy (como na Decisão 131).
+141. **Convite libera as funções pagas** (`AiAccess.invited`) enquanto não há assinatura;
+    `AI_OPEN_TO_ALL` não libera (senão todo FREE ganharia o Pro).
+142. **Datas só no servidor**: a IA devolve ordem e peso; o esquema recusa qualquer campo a mais
+    (data incluída). Editar o plano é livre (dentro do período) e não usa IA.
+143. **Tarefas com título vindo da tela** (já traduzido) e confirmação em dois cliques; o servidor
+    só cria para blocos do plano do dono, até o limite por vez, sem duplicar.

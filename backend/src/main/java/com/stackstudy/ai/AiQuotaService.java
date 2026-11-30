@@ -40,12 +40,20 @@ public class AiQuotaService {
    */
   @Transactional
   public Reservation reserve(UUID userId, ZoneId zone, AiKind kind, Route route) {
+    return reserve(userId, zone, kind, properties.costOf(kind), route);
+  }
+
+  /** Como {@link #reserve(UUID, ZoneId, AiKind, Route)}, com o custo da geração já decidido. */
+  @Transactional
+  public Reservation reserve(UUID userId, ZoneId zone, AiKind kind, int units, Route route) {
+    if (units < 1) {
+      throw new IllegalArgumentException("units must be positive");
+    }
     Instant now = clock.instant();
     for (Held stale :
         usage.refundStale(userId, now.minus(properties.staleReservationAfter()), now)) {
       release(userId, stale);
     }
-    int units = properties.costOf(kind);
     LocalDate period = AiPeriod.of(zone, now).start();
     LocalDate global = AiPeriod.globalStart(now);
     if (!usage.tryReserveUser(userId, period, units, route.units())) {

@@ -1,4 +1,5 @@
 import { useId, useRef, useState, type KeyboardEvent } from 'react';
+import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { Button, ErrorState, Icon, SelectField } from '@/components/ui';
 import { errorMessage } from '@/features/auth/errorMessage';
@@ -7,6 +8,8 @@ import { notesApi, type Note } from '@/lib/api/notes';
 import type { Subject } from '@/lib/api/stack';
 import { cn } from '@/lib/cn';
 import { useDebouncedValue } from '@/lib/useDebouncedValue';
+import { NoteAiPanel } from './NoteAiPanel';
+import { selectionOf, type TextRange } from './noteAiLogic';
 import { NoteMarkdown } from './NoteMarkdown';
 import { appendTag, extractTags, insertWikiLink, wikiQueryAt, wordCount } from './noteText';
 import { useDeleteNote, useTitleSuggestions } from './queries';
@@ -22,6 +25,8 @@ interface NoteEditorProps {
   resolve: (key: string) => string | undefined;
   onWikiLink: (title: string, noteId: string | undefined, subjectId: string | null) => void;
   onDeleted: () => void;
+  /** Onde o painel de IA aparece (coluna da direita); null = sem IA nos cadernos. */
+  aiSlot?: HTMLElement | null;
 }
 
 /**
@@ -29,9 +34,18 @@ interface NoteEditorProps {
  * com autocompletar de `[[`) e Visualizar (renderizado com segurança). Autosave com versão;
  * conflito entre abas aparece como aviso com "Recarregar" e "Manter minha versão".
  */
-export function NoteEditor({ note, subjects, resolve, onWikiLink, onDeleted }: NoteEditorProps) {
+export function NoteEditor({
+  note,
+  subjects,
+  resolve,
+  onWikiLink,
+  onDeleted,
+  aiSlot,
+}: NoteEditorProps) {
   const { t, i18n } = useTranslation();
-  const { draft, change, status, savedAt, error, flush, reload, keepMine } = useNoteAutosave(note);
+  const { draft, change, status, savedAt, error, flush, reload, keepMine, savedVersion } =
+    useNoteAutosave(note);
+  const [selection, setSelection] = useState<TextRange | null>(null);
   const [mode, setMode] = useState<Mode>('edit');
   const [wiki, setWiki] = useState<{ start: number; query: string } | null>(null);
   const [active, setActive] = useState(0);
@@ -254,6 +268,11 @@ export function NoteEditor({ note, subjects, resolve, onWikiLink, onDeleted }: N
               ref={textarea}
               value={draft.bodyMd}
               onChange={(e) => onBodyChange(e.target.value, e.target.selectionStart)}
+              onSelect={(e) =>
+                setSelection(
+                  selectionOf(e.currentTarget.selectionStart, e.currentTarget.selectionEnd),
+                )
+              }
               onKeyDown={onBodyKeyDown}
               onBlur={() => setWiki(null)}
               role="combobox"
@@ -312,6 +331,25 @@ export function NoteEditor({ note, subjects, resolve, onWikiLink, onDeleted }: N
           <span>{t('notebooks.editor.words', { count: wordCount(draft.bodyMd) })}</span>
         </p>
       </div>
+
+      {/* IA na nota (Fase 20): desenhada na coluna da direita, ligada ao texto deste editor. */}
+      {aiSlot &&
+        createPortal(
+          <NoteAiPanel
+            noteId={note.id}
+            body={draft.bodyMd}
+            selection={mode === 'edit' ? selection : null}
+            prepare={async () => {
+              await flush();
+              return savedVersion();
+            }}
+            onApply={(next) => {
+              change({ bodyMd: next });
+              setSelection(null);
+            }}
+          />,
+          aiSlot,
+        )}
 
       {/* Impressão ("Exportar PDF"): só o texto renderizado, com cabeçalho e rodapé. */}
       <article className="note-print hidden print:block" aria-hidden="true">
