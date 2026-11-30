@@ -11,6 +11,7 @@ import com.stackstudy.auth.google.dto.GoogleDtos.PendingView;
 import com.stackstudy.auth.identity.AuthIdentity;
 import com.stackstudy.auth.identity.AuthIdentity.Provider;
 import com.stackstudy.auth.identity.AuthIdentityRepository;
+import com.stackstudy.auth.legal.LegalAcceptanceRepository;
 import com.stackstudy.common.error.ApiException;
 import com.stackstudy.common.error.ErrorCode;
 import com.stackstudy.common.security.SecurityProperties;
@@ -113,6 +114,7 @@ public class GoogleAuthService {
   private final SignupProperties signup;
   private final UserRepository users;
   private final AuthIdentityRepository identities;
+  private final LegalAcceptanceRepository acceptances;
   private final AuthService auth;
   private final SecretKey key;
   private final Clock clock;
@@ -126,12 +128,14 @@ public class GoogleAuthService {
       SignupProperties signup,
       UserRepository users,
       AuthIdentityRepository identities,
+      LegalAcceptanceRepository acceptances,
       AuthService auth,
       SecurityProperties security,
       Clock clock) {
     this.signup = signup;
     this.users = users;
     this.identities = identities;
+    this.acceptances = acceptances;
     this.auth = auth;
     this.clock = clock;
     this.key = Keys.hmacShaKeyFor(security.jwt().secret().getBytes(StandardCharsets.UTF_8));
@@ -315,6 +319,13 @@ public class GoogleAuthService {
       throw new ApiException(ErrorCode.GOOGLE_PENDING_EXPIRED, "Sign-up request no longer valid");
     }
     link(user, p.sub(), p.email());
+    acceptances.record(
+        user.getId(),
+        signup.termsVersion(),
+        signup.privacyVersion(),
+        signup.minAge(),
+        LegalAcceptanceRepository.Source.GOOGLE_SIGNUP,
+        now);
     audit("complete_signup", user.getId(), "CREATED");
     return auth.startSession(user, userAgent);
   }

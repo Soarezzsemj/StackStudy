@@ -284,7 +284,16 @@ public class AuthService {
 
   /** Perfil para o frontend, dizendo se a IA aparece para ele (sem consultar o banco). */
   public UserResponse toResponse(User user) {
-    return UserResponse.from(user, aiAccess.visibleTo(user.getEmail()));
+    return UserResponse.from(user, aiAccess.visibleTo(user.getEmail()), legalUpdateRequired(user));
+  }
+
+  /**
+   * Fase 23: a pessoa aceitou outra versão (ou nenhuma, contas antigas) dos Termos ou da Política
+   * vigentes. A tela pede o novo aceite antes de continuar.
+   */
+  public boolean legalUpdateRequired(User user) {
+    return !signup.termsVersion().equals(user.getTermsVersion())
+        || !signup.privacyVersion().equals(user.getPrivacyVersion());
   }
 
   public static String normalizeEmail(String email) {

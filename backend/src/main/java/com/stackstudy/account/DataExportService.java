@@ -108,6 +108,11 @@ public class DataExportService {
     QUERIES.put(
         "userBlocks", "SELECT blocked_id, created_at FROM user_blocks WHERE blocker_id = ?");
     // Fase 21: formas de entrar vinculadas (provedor, sub e e-mail do vínculo; nenhum token).
+    // Fase 23: histórico dos aceites dos Termos e da Política.
+    QUERIES.put(
+        "legalAcceptances",
+        "SELECT terms_version, privacy_version, age_confirmed_min, source, accepted_at"
+            + " FROM legal_acceptances WHERE user_id = ? ORDER BY accepted_at");
     // Fase 22: assinatura (cópia do que o Stripe disse; nenhum dado de cartão) e eventos aplicados.
     QUERIES.put(
         "subscription",

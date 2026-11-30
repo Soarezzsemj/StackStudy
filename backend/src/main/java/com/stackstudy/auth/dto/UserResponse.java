@@ -31,9 +31,12 @@ public record UserResponse(
     // IA visível para este usuário (Fase 18): AI_ENABLED e lista de convidados.
     boolean aiEnabled,
     // Fase 21: conta criada pelo Google pode não ter senha (entra só pelo Google).
-    boolean hasPassword) {
+    boolean hasPassword,
+    // Fase 23: aceitou outra versão dos Termos ou da Política (ou nenhuma): precisa aceitar a
+    // atual.
+    boolean legalUpdateRequired) {
 
-  public static UserResponse from(User user, boolean aiEnabled) {
+  public static UserResponse from(User user, boolean aiEnabled, boolean legalUpdateRequired) {
     return new UserResponse(
         user.getId(),
         user.getName(),
@@ -51,6 +54,7 @@ public record UserResponse(
         user.getStudyArea(),
         user.getFocusRhythm(),
         aiEnabled,
-        user.hasPassword());
+        user.hasPassword(),
+        legalUpdateRequired);
   }
 }

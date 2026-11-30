@@ -92,6 +92,8 @@ public enum ErrorCode {
   BILLING_RESUME_FIRST(HttpStatus.CONFLICT),
   // Dado acima do limite do plano atual: só leitura (e exportável) até voltar a um plano maior.
   PLAN_LIMIT_READ_ONLY(HttpStatus.CONFLICT),
+  // Fase 23: os documentos legais mudaram enquanto a tela estava aberta (recarregar e ler).
+  LEGAL_VERSION_OUTDATED(HttpStatus.CONFLICT),
   INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR);
 
   private final HttpStatus status;

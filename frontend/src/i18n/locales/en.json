@@ -176,7 +176,8 @@
     "BILLING_NO_SUBSCRIPTION": "There is no active subscription for that.",
     "BILLING_INVALID_SIGNATURE": "Invalid billing request.",
     "BILLING_RESUME_FIRST": "Resume the subscription before scheduling another change.",
-    "PLAN_LIMIT_READ_ONLY": "This is over your plan limit and is read-only. You can view, export and delete; to edit, choose a bigger plan or free up space."
+    "PLAN_LIMIT_READ_ONLY": "This is over your plan limit and is read-only. You can view, export and delete; to edit, choose a bigger plan or free up space.",
+    "LEGAL_VERSION_OUTDATED": "The Terms or the Privacy Policy changed. Reload the page and read the new version."
   },
   "pages": {
     "cockpit": {
@@ -2679,5 +2680,26 @@
     "sidebar": "{{plan}} plan",
     "seePlans": "See plans",
     "manageShort": "Manage"
+  },
+  "legalUpdate": {
+    "title": "We updated the Terms and the Privacy Policy",
+    "eyebrow": "Terms and privacy",
+    "subtitle": "To keep using StackStudy, read what changed and accept the new version.",
+    "changesTitle": "What changed",
+    "topic": {
+      "ai": "Artificial intelligence: what is sent to the provider (today, Google Gemini), why, that nothing is kept after generation, and how to revoke.",
+      "notebooks": "Notebooks and study material: the content is yours, can be exported and is deleted with the account.",
+      "google": "Sign in with Google: which data we receive and how to unlink.",
+      "payments": "Paid plans with Stripe: renewal, plan changes, cancellation, withdrawal and refunds.",
+      "transfers": "List of processors, international transfers and the legal basis for each use."
+    },
+    "read": "Read the <terms>Terms of Use (version {{termsVersion}})</terms> and the <privacy>Privacy Policy (version {{privacyVersion}})</privacy> (Portuguese only). The change log is at the top of each.",
+    "termsRequired": "Accept the Terms of Use and the Privacy Policy to continue.",
+    "ageRequired": "Confirm you meet the minimum age to use StackStudy.",
+    "outdated": "The documents changed again while this screen was open. Reload the page and read the new version.",
+    "submit": "Accept and continue",
+    "leave": "Sign out without accepting",
+    "rights": "Before deciding, you can download all your data. To delete the account without accepting, write to {{email}}.",
+    "export": "Download my data"
   }
 }

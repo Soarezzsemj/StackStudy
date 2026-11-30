@@ -86,7 +86,7 @@ describe('Termos e Privacidade', () => {
       }),
     ).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/privacidade');
-    expect(screen.getByRole('heading', { name: '7. Seus direitos' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: '10. Seus direitos' })).toBeInTheDocument();
     const footer = screen.getByRole('navigation', { name: 'Documentos legais' });
     await userEvent.click(within(footer).getByRole('link', { name: 'Termos de Uso' }));
     expect(

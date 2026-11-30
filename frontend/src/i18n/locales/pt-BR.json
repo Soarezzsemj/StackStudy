@@ -176,7 +176,8 @@
     "BILLING_NO_SUBSCRIPTION": "Não há assinatura ativa para isso.",
     "BILLING_INVALID_SIGNATURE": "Pedido de cobrança inválido.",
     "BILLING_RESUME_FIRST": "Retome a assinatura antes de agendar outra troca.",
-    "PLAN_LIMIT_READ_ONLY": "Isto passou do limite do seu plano e está só para leitura. Você pode ver, exportar e apagar; para editar, escolha um plano maior ou libere espaço."
+    "PLAN_LIMIT_READ_ONLY": "Isto passou do limite do seu plano e está só para leitura. Você pode ver, exportar e apagar; para editar, escolha um plano maior ou libere espaço.",
+    "LEGAL_VERSION_OUTDATED": "Os Termos ou a Política mudaram. Recarregue a página e leia a versão nova."
   },
   "pages": {
     "cockpit": {
@@ -2679,5 +2680,26 @@
     "sidebar": "Plano {{plan}}",
     "seePlans": "Ver planos",
     "manageShort": "Gerenciar"
+  },
+  "legalUpdate": {
+    "title": "Atualizamos os Termos e a Política de Privacidade",
+    "eyebrow": "Termos e privacidade",
+    "subtitle": "Para continuar usando o StackStudy, leia o que mudou e aceite a nova versão.",
+    "changesTitle": "O que mudou",
+    "topic": {
+      "ai": "Inteligência artificial: o que é enviado ao provedor (hoje, Google Gemini), para quê, que nada é guardado depois da geração e como revogar.",
+      "notebooks": "Cadernos e material de estudo: o conteúdo é seu, pode ser exportado e é apagado com a conta.",
+      "google": "Login com Google: quais dados recebemos e como desvincular.",
+      "payments": "Planos pagos com o Stripe: renovação, mudança de plano, cancelamento, arrependimento e reembolso.",
+      "transfers": "Lista de operadores, transferência internacional e base legal de cada uso."
+    },
+    "read": "Leia os <terms>Termos de Uso (versão {{termsVersion}})</terms> e a <privacy>Política de Privacidade (versão {{privacyVersion}})</privacy>. O registro de mudanças fica no início de cada uma.",
+    "termsRequired": "Aceite os Termos de Uso e a Política de Privacidade para continuar.",
+    "ageRequired": "Confirme que você tem a idade mínima para usar o StackStudy.",
+    "outdated": "Os documentos mudaram de novo enquanto esta tela estava aberta. Recarregue a página e leia a versão nova.",
+    "submit": "Aceitar e continuar",
+    "leave": "Sair sem aceitar",
+    "rights": "Antes de decidir, você pode baixar todos os seus dados. Para excluir a conta sem aceitar, escreva para {{email}}.",
+    "export": "Baixar meus dados"
   }
 }

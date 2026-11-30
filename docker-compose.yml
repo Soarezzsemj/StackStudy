@@ -56,8 +56,8 @@ services:
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       GEMINI_PAID_API_KEY: ${GEMINI_PAID_API_KEY:-}
       # Cadastro (Fase 11): aceite, idade mínima e recursos desligados por padrão
-      TERMS_VERSION: ${TERMS_VERSION:-2026-11-21}
-      PRIVACY_VERSION: ${PRIVACY_VERSION:-2026-11-21}
+      TERMS_VERSION: ${TERMS_VERSION:-2026-11-30}
+      PRIVACY_VERSION: ${PRIVACY_VERSION:-2026-11-30}
       MIN_AGE: ${MIN_AGE:-}
       APP_URL: ${APP_URL:-http://localhost:5173}
       EMAIL_VERIFICATION_ENABLED: ${EMAIL_VERIFICATION_ENABLED:-false}

@@ -41,6 +41,7 @@ Cockpit para estudantes de qualquer curso (posicionamento neutro, ver Decisão 2
 | 20 | IA nos cadernos (resumo proposto, flashcards e questionário da nota), tópicos fracos no Cockpit, plano de estudo (simples/completo, datas no servidor, tarefas só com confirmação) | ✅ |
 | 21 | Login e cadastro com Google: OIDC + PKCE no servidor, identidade pelo `sub` (`auth_identities`), conta com senha só vincula com a senha, cadastro com 18+ e aceite, vincular/desvincular no Perfil, senha opcional | ✅ |
 | 22 | Planos (Grátis, Estudante, Pro) e assinatura com Stripe: catálogo configurável, Checkout hospedado, webhook como fonte de verdade, trocar/cancelar/retomar, carência, dados só leitura na queda, Portal do Cliente | ✅ |
+| 23 | Termos e Privacidade 2026-11-30 (IA, cadernos, Google, Stripe, operadores e transferência internacional; minuta com pendências marcadas), novo aceite obrigatório, histórico de aceites, trava de build e de boot | ✅ |
 
 ## Estrutura
 
@@ -913,11 +914,23 @@ bloqueado se for o único método, "Definir uma senha"); sem senha, "Alterar sen
 - Campos entre colchetes (`[NOME COMPLETO]`, `[CPF/CNPJ]`, `[CIDADE/UF]`) são do dono do projeto.
   `LegalPage.test.tsx` falha com `APP_ENV=production` enquanto houver colchetes.
 
-**Publicar uma nova versão**: (1) edite o `.md` e a linha `**Versão X · Última atualização: …**`;
-(2) troque `version` em `documents.ts`; (3) troque o padrão de `TERMS_VERSION`/`PRIVACY_VERSION`
-no `application.yml`, no `.env.example` e a variável no Render (um teste confere o yml com o
-`documents.ts`); (4) rode `APP_ENV=production npm test`. Contas novas gravam a versão nova; pedir
-novo aceite a quem aceitou a antiga ainda não existe (fase própria).
+**Publicar uma nova versão**: (1) edite o `.md`, a linha `**Versão X · Última atualização: …**` e o
+"Registro de mudanças" (primeira seção); (2) troque `version` em `documents.ts`; (3) troque o padrão
+de `TERMS_VERSION`/`PRIVACY_VERSION` no `application.yml`, no `.env.example`, no
+`docker-compose.yml` e a variável no Render (um teste confere o yml com o `documents.ts`); (4) rode
+`APP_ENV=production npm run build`. Versões são datas AAAA-MM-DD.
+
+**Novo aceite (Fase 23)**: `UserResponse.legalUpdateRequired` = a versão aceita (em `users`) difere
+da vigente (inclusive contas sem aceite). O `RequireAuth` mostra `LegalUpdatePage` no lugar do app:
+o que mudou, links para o "Registro de mudanças" (nova aba), aceite + 18+, "Baixar meus dados" e
+"Sair". `POST /api/me/legal/accept {termsVersion, privacyVersion, acceptTerms, confirmAge}` (versão
+diferente da vigente = 409 `LEGAL_VERSION_OUTDATED`); `GET /api/me/legal` (vigentes, aceitas,
+histórico). Histórico em `legal_acceptances` (V22, origem SIGNUP/GOOGLE_SIGNUP/REACCEPT; os aceites
+antigos foram copiados), na exportação como `legalAcceptances`.
+**Trava de produção**: `legalBuildGuard` (plugin do Vite) falha o build com `APP_ENV=production`
+se houver qualquer `[...]` nos dois `.md` (`[NOME COMPLETO]`, `[CPF/CNPJ]`, `[CIDADE/UF]`,
+`[PLACEHOLDER: ...]`). **Recursos novos**: `LegalVersionGuard` impede o boot com IA, cobrança ou
+Google ligados e versões anteriores a `2026-11-30`. Pontos para o advogado: `docs/revisao-juridica.md`.
 
 ## Salas de estudo (Fase 10)
 
@@ -1487,3 +1500,11 @@ Passo a passo em `DEPLOY.md`. Resumo da arquitetura:
     ligada (contas atuais não passam a ser bloqueadas por uma regra nova sem plano para subir).
 156. **Exclusão de conta não acontece se o Stripe não cancelar** a assinatura: evita cobrar uma conta
     que deixou de existir. Retenção fiscal (faturas no Stripe, nota fiscal) a confirmar com contador.
+157. **Textos legais como minuta**: o que depende de advogado ou de fato do dono fica entre
+    colchetes (`[PLACEHOLDER: ...]`), o que mantém a trava de produção ligada até a revisão.
+158. **Versões dos documentos como datas** (AAAA-MM-DD): comparáveis como texto, o que permite a
+    trava de boot ("recursos novos exigem versão ≥ 2026-11-30") sem tabela de versões.
+159. **Novo aceite só na tela** (sem bloquear a API): o `RequireAuth` não deixa usar o app sem
+    aceitar, mas a exportação continua acessível (direito do titular não depende do aceite).
+160. **Trava de build no Vite, não só no teste**: o plugin falha o `vite build` com `APP_ENV=production`
+    (a Vercel não roda os testes); o teste da Fase 13 continua como segunda linha.

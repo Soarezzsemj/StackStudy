@@ -13,5 +13,10 @@
     "strict": true,
     "types": ["node"]
   },
-  "include": ["vite.config.ts", "tailwind.config.ts"]
+  "include": [
+    "vite.config.ts",
+    "tailwind.config.ts",
+    "src/content/legal/legalBuildGuard.ts",
+    "src/content/legal/legalMarkdown.ts"
+  ]
 }

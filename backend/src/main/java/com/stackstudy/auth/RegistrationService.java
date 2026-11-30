@@ -3,6 +3,7 @@ package com.stackstudy.auth;
 import com.stackstudy.auth.SignupEnums.FocusRhythm;
 import com.stackstudy.auth.dto.RegisterRequest;
 import com.stackstudy.auth.email.EmailVerificationService;
+import com.stackstudy.auth.legal.LegalAcceptanceRepository;
 import com.stackstudy.common.error.ApiException;
 import com.stackstudy.common.error.ErrorCode;
 import com.stackstudy.common.error.RateLimitedException;
@@ -53,6 +54,7 @@ public class RegistrationService {
   private final RateLimiter limiter;
   private final RateLimitProperties rateLimits;
   private final Clock clock;
+  private final LegalAcceptanceRepository acceptances;
 
   public RegistrationService(
       UserRepository users,
@@ -64,7 +66,9 @@ public class RegistrationService {
       SignupProperties properties,
       RateLimiter limiter,
       RateLimitProperties rateLimits,
-      Clock clock) {
+      Clock clock,
+      LegalAcceptanceRepository acceptances) {
+    this.acceptances = acceptances;
     this.users = users;
     this.passwordEncoder = passwordEncoder;
     this.auth = auth;
@@ -134,6 +138,14 @@ public class RegistrationService {
       // Corrida: outro cadastro com o mesmo e-mail entrou antes.
       return alreadyRegistered(email);
     }
+    // Fase 23: histórico do aceite (a versão vigente também fica no usuário).
+    acceptances.record(
+        user.getId(),
+        properties.termsVersion(),
+        properties.privacyVersion(),
+        properties.minAge(),
+        LegalAcceptanceRepository.Source.SIGNUP,
+        user.getConsentAt());
 
     // Rotina: ritmo de foco e meta semanal viram as preferências do Deep Work.
     DeepWorkSettings settings = new DeepWorkSettings(user.getId());

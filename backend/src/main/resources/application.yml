@@ -174,8 +174,8 @@ stackstudy:
   # Cadastro em 3 passos (Fase 11). Versões aceitas ficam no usuário (novo aceite no futuro).
   signup:
     # Versões dos textos em frontend/src/content/legal (mude junto com o arquivo .md).
-    terms-version: ${TERMS_VERSION:1.0}
-    privacy-version: ${PRIVACY_VERSION:1.0}
+    terms-version: ${TERMS_VERSION:2026-11-30}
+    privacy-version: ${PRIVACY_VERSION:2026-11-30}
     # Idade mínima gravada com a confirmação (o serviço é só para maiores de 18).
     min-age: ${MIN_AGE:18}
     email-verification-enabled: ${EMAIL_VERIFICATION_ENABLED:false}

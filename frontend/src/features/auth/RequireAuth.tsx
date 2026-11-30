@@ -1,6 +1,7 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuthStore } from '@/stores/authStore';
+import { LegalUpdatePage } from './LegalUpdatePage';
 
 export function FullScreenLoader() {
   const { t } = useTranslation();
@@ -14,11 +15,14 @@ export function FullScreenLoader() {
 /** Protege as rotas privadas. Espera a sessão carregar antes de decidir. */
 export function RequireAuth() {
   const status = useAuthStore((s) => s.status);
+  const legalUpdate = useAuthStore((s) => s.user?.legalUpdateRequired === true);
   const location = useLocation();
   if (status === 'unknown') return <FullScreenLoader />;
   if (status === 'anonymous') {
     return <Navigate to="/login" replace state={{ from: location.pathname }} />;
   }
+  // Fase 23: Termos ou Política mudaram desde o último aceite: novo aceite antes de continuar.
+  if (legalUpdate) return <LegalUpdatePage />;
   return <Outlet />;
 }
 

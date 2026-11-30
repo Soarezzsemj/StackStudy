@@ -94,8 +94,8 @@ class SignupIntegrationTest extends IntegrationTest {
     assertThat(u.get("deadline_reminders")).isEqualTo(false);
     assertThat(u.get("rooms_visible")).isEqualTo(false);
     // Aceite com as versões configuradas e a confirmação de idade.
-    assertThat(u.get("terms_version")).isEqualTo("1.0");
-    assertThat(u.get("privacy_version")).isEqualTo("1.0");
+    assertThat(u.get("terms_version")).isEqualTo("2026-11-30");
+    assertThat(u.get("privacy_version")).isEqualTo("2026-11-30");
     assertThat(u.get("consent_at")).isNotNull();
     assertThat(u.get("age_confirmed")).isEqualTo(true);
     assertThat(((Number) u.get("age_confirmed_min")).intValue()).isEqualTo(18);
@@ -245,7 +245,7 @@ class SignupIntegrationTest extends IntegrationTest {
         .andExpect(jsonPath("$.googleEnabled").value(false))
         .andExpect(jsonPath("$.emailVerificationEnabled").value(false))
         .andExpect(jsonPath("$.profilePhotoEnabled").value(false))
-        .andExpect(jsonPath("$.termsVersion").value("1.0"))
+        .andExpect(jsonPath("$.termsVersion").value("2026-11-30"))
         .andExpect(jsonPath("$.minAge").value(18));
     mvc.perform(get("/api/auth/google/start")).andExpect(status().isNotFound());
     mvc.perform(get("/api/auth/google/callback").param("code", "x").param("state", "y"))

@@ -11,6 +11,7 @@ import {
   plain,
   slugify,
 } from '@/content/legal/legalMarkdown';
+import { legalBuildGuard, legalPending } from '@/content/legal/legalBuildGuard';
 import { CONTACT_EMAIL } from '@/lib/site';
 import { LegalBlocks } from '@/pages/LegalPage';
 import { useAuthStore } from '@/stores/authStore';
@@ -33,7 +34,7 @@ describe('documentos legais', () => {
     const h1 = blocks.find((b) => b.type === 'h1')!;
     await screen.findByRole('heading', { level: 1, name: plain(h1.children) });
     expect(
-      screen.getByText(`Versão ${doc.version} · Última atualização: 21 de novembro de 2026`),
+      screen.getByText(`Versão ${doc.version} · Última atualização: 30 de novembro de 2026`),
     ).toBeInTheDocument();
 
     // Todo trecho do arquivo aparece na página (nada cortado nem resumido).
@@ -68,11 +69,11 @@ describe('documentos legais', () => {
   });
 
   it('endereços antigos redirecionam, mantendo a âncora', async () => {
-    const { router } = openPublic('/terms#17-contato');
+    const { router } = openPublic('/terms#20-contato');
     await screen.findByRole('heading', { level: 1, name: 'Termos de Uso do StackStudy' });
     expect(router.state.location.pathname).toBe('/termos');
-    expect(router.state.location.hash).toBe('#17-contato');
-    expect(document.getElementById('17-contato')).toHaveFocus();
+    expect(router.state.location.hash).toBe('#20-contato');
+    expect(document.getElementById('20-contato')).toHaveFocus();
   });
 
   it('rodapé do login: Termos, Privacidade e Contato', async () => {
@@ -157,9 +158,68 @@ describe('documentos legais', () => {
     if (process.env.APP_ENV === 'production') {
       expect(pending, 'Preencha os campos pendentes dos documentos legais').toEqual([]);
     } else {
-      // Só os três campos conhecidos podem estar pendentes.
+      // Só os três campos do dono e os trechos [PLACEHOLDER: ...] da revisão jurídica.
       const known = ['[NOME COMPLETO]', '[CPF/CNPJ]', '[CIDADE/UF]'];
-      expect(pending.every((p) => known.some((k) => p.endsWith(k)))).toBe(true);
+      expect(
+        pending.every((p) => known.some((k) => p.endsWith(k)) || p.includes(': [PLACEHOLDER: ')),
+      ).toBe(true);
+    }
+  });
+});
+
+describe('trava de produção dos documentos legais (Fase 23)', () => {
+  const ctx = {
+    error(message: string): never {
+      throw new Error(message);
+    },
+  };
+  const files = (terms: string, privacy: string) => (file: string) =>
+    file.includes('termos') ? terms : privacy;
+
+  it('em produção, o build falha com campos pendentes e lista cada um', () => {
+    const plugin = legalBuildGuard(
+      { APP_ENV: 'production' },
+      files('Mantido por [NOME COMPLETO].', 'Texto [PLACEHOLDER: base legal].'),
+    );
+    expect(() => plugin.buildStart.call(ctx)).toThrow(/\[NOME COMPLETO\][\s\S]*\[PLACEHOLDER/);
+  });
+
+  it('em produção, passa sem colchetes; fora de produção, passa sempre', () => {
+    expect(() =>
+      legalBuildGuard(
+        { APP_ENV: 'production' },
+        files('Tudo preenchido.', 'Também.'),
+      ).buildStart.call(ctx),
+    ).not.toThrow();
+    expect(() =>
+      legalBuildGuard(
+        { APP_ENV: 'development' },
+        files('[CPF/CNPJ]', '[CIDADE/UF]'),
+      ).buildStart.call(ctx),
+    ).not.toThrow();
+  });
+
+  it('os arquivos publicados hoje têm só pendências conhecidas', () => {
+    const pending = legalPending({
+      termos: LEGAL_DOCUMENTS.terms.source,
+      privacidade: LEGAL_DOCUMENTS.privacy.source,
+    });
+    expect(pending.length).toBeGreaterThan(0);
+    for (const p of pending) {
+      expect(p).toMatch(/\[(NOME COMPLETO|CPF\/CNPJ|CIDADE\/UF|PLACEHOLDER: [^\]]+)\]$/);
+    }
+  });
+
+  it('os dois textos trazem o registro de mudanças e os temas novos', () => {
+    for (const kind of KINDS) {
+      const sections = parseLegalMarkdown(LEGAL_DOCUMENTS[kind].source)
+        .filter((b) => b.type === 'h2')
+        .map((b) => (b.type === 'h2' ? b.text : ''));
+      expect(sections[0]).toBe('Registro de mudanças');
+    }
+    const privacy = LEGAL_DOCUMENTS.privacy.source;
+    for (const topic of ['Gemini', 'Stripe', 'Login com Google', 'transferência internacional']) {
+      expect(privacy).toContain(topic);
     }
   });
 });

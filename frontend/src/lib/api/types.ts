@@ -23,6 +23,8 @@ export interface User {
   aiEnabled?: boolean;
   /** Fase 21: conta criada pelo Google pode não ter senha (entra só pelo Google). */
   hasPassword?: boolean;
+  /** Fase 23: precisa aceitar a versão vigente dos Termos e da Política para continuar. */
+  legalUpdateRequired?: boolean;
 }
 
 export interface AuthResponse {

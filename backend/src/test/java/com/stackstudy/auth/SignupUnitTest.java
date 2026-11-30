@@ -208,7 +208,7 @@ class SignupUnitTest {
     SecurityProperties security = mock(SecurityProperties.class, RETURNS_DEEP_STUBS);
     when(security.jwt().secret()).thenReturn("x".repeat(48));
     GoogleAuthService google =
-        new GoogleAuthService(signup, null, null, null, security, Clock.systemUTC());
+        new GoogleAuthService(signup, null, null, null, null, security, Clock.systemUTC());
     assertThat(google.enabled()).isFalse();
     assertThat(output.getAll())
         .contains("GOOGLE_CLIENT_SECRET, GOOGLE_REDIRECT_URI")

@@ -17,12 +17,18 @@ export interface LegalDocument {
 }
 
 export const LEGAL_DOCUMENTS: Record<LegalKind, LegalDocument> = {
-  terms: { kind: 'terms', path: '/termos', legacyPath: '/terms', version: '1.0', source: termos },
+  terms: {
+    kind: 'terms',
+    path: '/termos',
+    legacyPath: '/terms',
+    version: '2026-11-30',
+    source: termos,
+  },
   privacy: {
     kind: 'privacy',
     path: '/privacidade',
     legacyPath: '/privacy',
-    version: '1.0',
+    version: '2026-11-30',
     source: privacidade,
   },
 };

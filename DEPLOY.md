@@ -38,7 +38,8 @@ GitHub Actions ── pg_dump semanal (criptografado) ──► artifact privado
 - [ ] 10. Cadernos: `NOTE_ATTACHMENTS_ENABLED` ausente ou `false`; `NOTES_AI_ENABLED` ausente (a IA da nota segue o `AI_ENABLED`)
 - [ ] 11. Google: `AUTH_GOOGLE_ENABLED` ausente ou `false` até seguir a seção 16 (cliente OAuth e Termos)
 - [ ] 12. Cobrança: `BILLING_ENABLED` ausente ou `false` até seguir a seção 17 (Stripe, textos legais, contador)
-- [ ] 13. Leu "O que fazer se…"
+- [ ] 13. Documentos legais: `TERMS_VERSION`/`PRIVACY_VERSION` = `2026-11-30` no Render **antes** de ligar IA, cobrança ou Google (seção 18); `APP_ENV=production` na Vercel
+- [ ] 14. Leu "O que fazer se…"
 
 ---
 
@@ -336,7 +337,7 @@ O cadastro em 3 passos funciona sem configurar nada. As variáveis abaixo são o
 
 | Variável | Padrão | O que faz |
 | --- | --- | --- |
-| `TERMS_VERSION` / `PRIVACY_VERSION` | `1.0` | Versão gravada no aceite de cada conta. Igual à dos arquivos `frontend/src/content/legal/*.md` (páginas `/termos` e `/privacidade`); mude junto com o texto (ver CLAUDE.md, "Documentos legais"). |
+| `TERMS_VERSION` / `PRIVACY_VERSION` | `2026-11-30` | Versão (data AAAA-MM-DD) gravada no aceite de cada conta. Quem aceitou outra versão precisa aceitar a vigente para continuar (Fase 23, seção 18). Igual à dos arquivos `frontend/src/content/legal/*.md` (páginas `/termos` e `/privacidade`); mude junto com o texto (ver CLAUDE.md, "Documentos legais"). |
 | `MIN_AGE` | `18` | Idade mínima gravada com a confirmação ("Tenho 18 anos ou mais"). O serviço é só para maiores de 18. O app não pede data de nascimento. |
 | `APP_URL` | `http://localhost:5173` | Endereço do frontend (ex.: `https://<app>.vercel.app`), usado nos links do e-mail e no retorno do Google. |
 | `EMAIL_VERIFICATION_ENABLED` | `false` | Liga a confirmação de e-mail: o cadastro responde "confira seu e-mail" (igual para e-mail novo e já cadastrado, sem enumeração) e o login só entra depois do link. **Em `prod` o boot falha** se estiver ligada sem um `EmailSender` real: hoje só existe o `LogEmailSender` (escreve no log, para desenvolvimento). Escolher e configurar o provedor fica para você. |
@@ -786,6 +787,35 @@ Sem conta no Stripe: `cd backend && ./mvnw test -Dtest='Billing*Test'`. O `FakeS
 HTTP local com clientes, Checkout, assinaturas, agendamentos e portal; os testes assinam os
 webhooks como o Stripe faz. No frontend, `npm test` cobre a página de planos, o checkout com aceite,
 os estados de "Minha assinatura", o cancelamento com o aviso e o "processando".
+
+## 18. Termos de Uso e Política de Privacidade (Fase 23)
+
+A versão **2026-11-30** dos dois documentos cobre IA, cadernos e material, login com Google,
+pagamentos pelo Stripe, operadores e transferência internacional. É uma **minuta**: os pontos que
+dependem de advogado, contador ou de fatos do dono estão em `docs/revisao-juridica.md`.
+
+### Ordem de publicação (obrigatória)
+
+1. Revisar os textos com o advogado e preencher todos os campos entre colchetes
+   (`[NOME COMPLETO]`, `[CPF/CNPJ]`, `[CIDADE/UF]` e os `[PLACEHOLDER: ...]`).
+2. Publicar o frontend com os textos novos. Na Vercel, defina `APP_ENV=production` (Settings ›
+   Environment Variables, ambiente Production): com ela, **o build falha** se sobrar qualquer campo
+   entre colchetes nos dois arquivos (`legalBuildGuard` no `vite.config.ts`). Para conferir antes:
+   `cd frontend && APP_ENV=production npm run build`.
+3. No Render, `TERMS_VERSION=2026-11-30` e `PRIVACY_VERSION=2026-11-30` (iguais ao `documents.ts`).
+   Quem aceitou a versão anterior passa a ver a tela "Atualizamos os Termos e a Política de
+   Privacidade" e só volta a usar o app depois de aceitar (e confirmar 18+). Antes de aceitar, dá
+   para baixar os dados; excluir a conta sem aceitar é pelo e-mail de contato.
+4. **Só então** ligue `AI_ENABLED`, `BILLING_ENABLED` ou `AUTH_GOOGLE_ENABLED`. Com qualquer um deles
+   ligado e `TERMS_VERSION`/`PRIVACY_VERSION` anteriores a `2026-11-30`, **o backend não sobe**
+   (`LegalVersionGuard`, mensagem no log).
+
+### Próximas versões
+
+Edite os `.md` (linha de versão e uma linha nova no "Registro de mudanças"), troque `version` em
+`frontend/src/content/legal/documents.ts` e `TERMS_VERSION`/`PRIVACY_VERSION` (application.yml,
+`.env.example` e Render), sempre com a data no formato AAAA-MM-DD. Todo mundo que aceitou a anterior
+aceita de novo. O histórico de aceites (`legal_acceptances`) entra no "Exportar meus dados".
 
 ## O que fazer se…
 
