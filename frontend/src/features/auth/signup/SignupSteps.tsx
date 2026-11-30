@@ -2,9 +2,9 @@ import { useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { Icon, TextField } from '@/components/ui';
+import { GoogleButton } from '../GoogleButton';
 import type { RoadmapSuggestion, SignupConfig } from '@/lib/api/auth';
 import { LEGAL_DOCUMENTS } from '@/content/legal/documents';
-import { API_URL } from '@/lib/api/config';
 import { cn } from '@/lib/cn';
 import { ChoiceGroup, Consent, Switch } from './SignupFields';
 import {
@@ -42,14 +42,9 @@ export function AccountStep({
     <div className="flex flex-col gap-5">
       {config?.googleEnabled && (
         <>
-          {/* O fluxo do Google é todo no servidor (redireciona e volta). */}
-          <a
-            href={API_URL + '/auth/google/start'}
-            className="flex min-h-11 items-center justify-center gap-2 rounded-pill border border-border-control px-5 font-semibold hover:border-text-secondary"
-          >
-            <Icon name="globe" size={18} />
-            {t('signup.account.google')}
-          </a>
+          {/* O fluxo do Google é todo no servidor (redireciona e volta); a conta só nasce com 18+ e
+              o aceite, na tela /signup/google. */}
+          <GoogleButton />
           <p className="text-center text-xs text-text-muted">{t('signup.account.or')}</p>
         </>
       )}

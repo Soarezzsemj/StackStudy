@@ -44,7 +44,11 @@ public class SecurityConfig {
     "/api/auth/refresh",
     "/api/auth/logout",
     // Cadastro (Fase 11): confirmação de e-mail (404 com a flag desligada).
-    "/api/auth/verify-email"
+    "/api/auth/verify-email",
+    // Google (Fase 21): pedido pendente no cookie (404 com o Google desligado).
+    "/api/auth/google/pending/confirm-link",
+    "/api/auth/google/pending/complete-signup",
+    "/api/auth/google/pending/cancel"
   };
 
   /**
@@ -58,7 +62,8 @@ public class SecurityConfig {
     "/api/auth/config",
     "/api/roadmaps/suggest",
     "/api/auth/google/start",
-    "/api/auth/google/callback"
+    "/api/auth/google/callback",
+    "/api/auth/google/pending"
   };
 
   /** Documentação da API: pública só quando ligada (desligada em produção, SWAGGER_ENABLED). */

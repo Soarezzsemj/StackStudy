@@ -36,7 +36,8 @@ GitHub Actions ── pg_dump semanal (criptografado) ──► artifact privado
 - [ ] 8. Painel do admin: conta criada **antes**, depois `ADMIN_EMAILS` no Render (opcional)
 - [ ] 9. Roadmaps: `ROADMAPS_PREMIUM_ENABLED` ausente ou `false` (lançamento, tudo grátis)
 - [ ] 10. Cadernos: `NOTE_ATTACHMENTS_ENABLED` ausente ou `false`; `NOTES_AI_ENABLED` ausente (a IA da nota segue o `AI_ENABLED`)
-- [ ] 11. Leu "O que fazer se…"
+- [ ] 11. Google: `AUTH_GOOGLE_ENABLED` ausente ou `false` até seguir a seção 16 (cliente OAuth e Termos)
+- [ ] 12. Leu "O que fazer se…"
 
 ---
 
@@ -339,11 +340,10 @@ O cadastro em 3 passos funciona sem configurar nada. As variáveis abaixo são o
 | `APP_URL` | `http://localhost:5173` | Endereço do frontend (ex.: `https://<app>.vercel.app`), usado nos links do e-mail e no retorno do Google. |
 | `EMAIL_VERIFICATION_ENABLED` | `false` | Liga a confirmação de e-mail: o cadastro responde "confira seu e-mail" (igual para e-mail novo e já cadastrado, sem enumeração) e o login só entra depois do link. **Em `prod` o boot falha** se estiver ligada sem um `EmailSender` real: hoje só existe o `LogEmailSender` (escreve no log, para desenvolvimento). Escolher e configurar o provedor fica para você. |
 | `PROFILE_PHOTO_ENABLED` | `false` | Upload de foto (JPEG/PNG até 2 MB, conferida pelo conteúdo e regravada sem metadados). **O boot falha** se estiver ligada sem um `ProfilePhotoStorage`: o plano grátis não tem onde guardar arquivos (o disco do Render some a cada deploy). Avatar = iniciais. |
-| `AUTH_GOOGLE_ENABLED` | `false` | Login com Google. Ligado, exige as três abaixo (senão o boot falha). Desligado, `/api/auth/google/*` responde 404 e o botão não aparece. |
-| `AUTH_GOOGLE_CLIENT_ID` / `AUTH_GOOGLE_CLIENT_SECRET` | vazio | Credenciais OAuth (tipo "Aplicativo da Web") criadas no Google Cloud Console. **Nunca no repositório**; só como variável no Render. |
-| `AUTH_GOOGLE_REDIRECT_URI` | vazio | `https://<app>.vercel.app/api/auth/google/callback` (passa pelo rewrite da Vercel; cadastre exatamente esse endereço no console do Google). |
+| `AUTH_GOOGLE_ENABLED` | `false` | Login e cadastro com Google (Fase 21). Ligado **sem** as três variáveis abaixo, o app sobe normal, o botão não aparece e o log de inicialização diz quais nomes faltam. Desligado, `/api/auth/google/*` responde 404. |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` / `GOOGLE_REDIRECT_URI` | vazio | Cliente OAuth do Google. Passo a passo na **seção 16**. Os nomes antigos `AUTH_GOOGLE_*` continuam valendo. |
 
-**Como o Google funciona aqui**: fluxo de código com PKCE, `state` e `nonce` num cookie curto (assinado, HttpOnly, `SameSite=Lax`, 10 min); o `id_token` é validado pelo JWKS do Google (assinatura, emissor, audiência, validade, nonce). Só entra em conta **já existente**, e só vincula pelo e-mail se o Google disser que ele está **verificado**; sem conta, a pessoa vai para o cadastro. Depois do login, o app restaura a sessão pelo cookie de refresh, como sempre.
+O login com Google (regras de vínculo, cadastro com 18+ e aceite, desvincular) está na seção 16.
 
 **Enumeração de contas**: com a verificação de e-mail desligada (padrão), e-mail já cadastrado recebe 409 com mensagem neutra (não dá para esconder totalmente, porque o cadastro abre sessão na hora). Mitigação: o BCrypt roda sempre (mesmo tempo), limite por IP (5 cadastros/10 min) e por e-mail. Ligar `EMAIL_VERIFICATION_ENABLED` resolve de vez.
 
@@ -623,6 +623,91 @@ liberar as duas versões.)
    gere a versão simples (medidor +2) e a completa (+3). Edite um bloco, salve, marque alguns e
    "Criar tarefas" (confirmação). As tarefas aparecem na The Stack.
 
+## 16. Login e cadastro com Google (Fase 21)
+
+Desligado por padrão (`AUTH_GOOGLE_ENABLED=false`). Ligado **sem** `GOOGLE_CLIENT_ID`,
+`GOOGLE_CLIENT_SECRET` e `GOOGLE_REDIRECT_URI`, o app sobe normal, o botão não aparece e o log de
+inicialização avisa quais nomes faltam (nunca os valores). Os nomes antigos `AUTH_GOOGLE_CLIENT_ID`,
+`AUTH_GOOGLE_CLIENT_SECRET` e `AUTH_GOOGLE_REDIRECT_URI` continuam valendo.
+
+### Como funciona
+
+- Fluxo **Authorization Code + PKCE** no servidor, com `state` e `nonce` num cookie curto (HttpOnly,
+  `SameSite=Lax`, 10 min). O `id_token` é validado pelas chaves públicas do Google (assinatura,
+  `iss`, `aud`, `exp`, `nonce`) e só vale com `email_verified=true`.
+- A identidade é o `sub` do Google (tabela `auth_identities`, migration `V20`), nunca só o e-mail.
+  **Nenhum token do Google é guardado**: só o `sub` e o e-mail no momento do vínculo.
+- Regras: `sub` já vinculado entra; e-mail de conta **com senha** só vincula depois de confirmar a
+  senha da conta (tela no login); e-mail novo vai para `/signup/google`, que pede **18+ e aceite** de
+  Termos e Privacidade antes de criar a conta; conta só com Google pode definir uma senha depois
+  (Perfil › Conta › Formas de entrar). Desvincular só se sobrar outra forma de entrar.
+- Sessão = a de sempre (JWT + cookie de refresh). A foto do Google **não** é importada.
+- Limite por IP nas rotas `/api/auth/google/*` (20 a cada 10 min por rota); log de auditoria só com
+  ação, resultado e id do usuário (`google_auth action=... user=... result=...`).
+- "Exportar meus dados" traz `authIdentities`; a exclusão da conta apaga os vínculos. Conta só com
+  Google precisa definir uma senha antes de trocar o e-mail ou excluir a conta (a confirmação pede a
+  senha).
+
+### Criar o cliente OAuth no Google Cloud
+
+1. [console.cloud.google.com](https://console.cloud.google.com) › crie um projeto (ex.:
+   "stackstudy").
+2. **Google Auth Platform › Branding** (tela de consentimento): tipo de usuário **Externo**; nome
+   do app, e-mail de suporte, logotipo (opcional); **domínio autorizado** `vercel.app` (ou o seu
+   domínio); links da página inicial, da **Política de Privacidade**
+   (`https://<app>.vercel.app/privacidade`) e dos **Termos** (`https://<app>.vercel.app/termos`).
+3. **Data Access** (escopos): só `openid`, `.../auth/userinfo.email` e `.../auth/userinfo.profile`
+   (escopos não sensíveis: não pedem verificação do Google). O app pede exatamente
+   `openid email profile`.
+4. **Audience**: em "Testing" só os usuários de teste entram; publique (**In production**) quando
+   for abrir para todos.
+5. **Clients › Create client › Web application**. Em **Authorized redirect URIs** cadastre
+   exatamente:
+   - produção: `https://<app>.vercel.app/api/auth/google/callback` (passa pelo rewrite da Vercel,
+     mesma origem do cookie);
+   - local (opcional): `http://localhost:5173/api/auth/google/callback` (proxy do Vite).
+   "Authorized JavaScript origins" não é necessário (o fluxo é todo no servidor).
+6. Copie o **Client ID** e o **Client secret** (o segredo não volta a aparecer; guarde num
+   gerenciador de senhas).
+
+### Configurar no Render
+
+Environment do serviço:
+
+| Variável | Valor |
+| --- | --- |
+| `AUTH_GOOGLE_ENABLED` | `true` |
+| `GOOGLE_CLIENT_ID` | o Client ID |
+| `GOOGLE_CLIENT_SECRET` | o Client secret |
+| `GOOGLE_REDIRECT_URI` | `https://<app>.vercel.app/api/auth/google/callback` (igual ao cadastrado) |
+| `APP_URL` | `https://<app>.vercel.app` (para onde o callback volta) |
+
+Salve (o Render reinicia) e confira no log: `Google login: enabled`. Na Vercel não há nada a mudar
+(o rewrite `/api/(.*)` já cobre o callback). Teste: botão "Continuar com o Google" no login,
+cadastro novo, conta existente (pede a senha), vincular e desvincular no Perfil.
+
+**Termos e Privacidade**: antes de ligar em produção, o texto precisa citar o Google como provedor
+de login (dados recebidos: nome, e-mail e o identificador da conta Google; nenhuma senha nem token
+guardado). A revisão do texto e a nova versão (com novo aceite) ficam para a **Fase 23**.
+
+### Testar localmente
+
+- **Sem credencial nenhuma**: os testes automáticos usam um Google falso (`FakeGoogle`, servidor
+  HTTP local com endpoint de token, que confere o PKCE, e JWKS com chave gerada no teste):
+  `cd backend && ./mvnw test -Dtest=GoogleAuthIntegrationTest`. No frontend, `npm test` cobre o
+  botão, os avisos, a confirmação de senha, o cadastro e o Perfil.
+- **Com um cliente de teste seu** (opcional): `.env` com `AUTH_GOOGLE_ENABLED=true`,
+  `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` e
+  `GOOGLE_REDIRECT_URI=http://localhost:5173/api/auth/google/callback`; `docker compose up`.
+
+### Problemas comuns
+
+- **`redirect_uri_mismatch` no Google**: o `GOOGLE_REDIRECT_URI` precisa ser idêntico ao cadastrado
+  (protocolo, domínio, caminho, sem barra no fim).
+- **Volta com "Não foi possível entrar com o Google"**: cookie do fluxo perdido (outro navegador,
+  mais de 10 min) ou `APP_URL`/domínio diferentes entre a ida e a volta. Tente de novo.
+- **Botão não aparece**: falta alguma das três variáveis (veja o aviso no log de inicialização).
+
 ## O que fazer se…
 
 **O primeiro acesso demora muito (cold start).**
@@ -714,7 +799,8 @@ Quando o cold start incomodar, troque o plano do Render: serviço → **Settings
 | `AI_MATERIAL_{FREE,STUDENT,PRO}_MAX_SIZE` / `_MAX_PAGES` / `_MAX_CHARS`, `AI_MATERIAL_EXTRACTION_TIMEOUT` | não | Limites do envio de material por plano (padrão 5/20/50 MB, 20/100/300 páginas). O material nunca é guardado (`AI_MATERIAL_RETENTION=none`, fixo). Ver "IA no material". |
 | `ROADMAPS_PREMIUM_ENABLED` | não | `false` (padrão): roadmaps todos grátis. `true` bloqueia as etapas PREMIUM; não ligue antes de existir assinatura. Ver "Roadmaps". |
 | `TERMS_VERSION`, `PRIVACY_VERSION`, `MIN_AGE`, `APP_URL` | não | Cadastro: versões do aceite (padrão `1.0`), idade mínima (padrão 18) e endereço do frontend. Ver "Cadastro". |
-| `EMAIL_VERIFICATION_ENABLED`, `PROFILE_PHOTO_ENABLED`, `AUTH_GOOGLE_*` | não | Desligados por padrão; ligar exige provedor/armazenamento/credenciais (o boot falha sem eles). Ver "Cadastro". |
+| `EMAIL_VERIFICATION_ENABLED`, `PROFILE_PHOTO_ENABLED` | não | Desligados por padrão; ligar exige provedor/armazenamento (o boot falha sem eles). Ver "Cadastro". |
+| `AUTH_GOOGLE_ENABLED`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` | não | Login com Google, desligado por padrão; sem as três credenciais o botão não aparece (o boot não falha). Ver seção 16. |
 | `RATE_LIMIT_ENABLED` | não | Limite de tentativas em login/cadastro/refresh (padrão `true`). Em prod, `false` **impede o boot**. |
 | `JWT_ACCESS_TTL` / `JWT_REFRESH_TTL` | não | Validade dos tokens (padrão `PT15M` / `P14D`). |
 | `PORT` | automática | Porta HTTP, definida pelo próprio Render. |

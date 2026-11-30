@@ -36,7 +36,8 @@ describe('auth flow (UI)', () => {
     expect(screen.getByText('Nenhuma sessão ativa')).toBeInTheDocument();
     expect(screen.getByText(testUser.name)).toBeInTheDocument();
 
-    const [url, init] = fetchMock.mock.calls[0]!;
+    // A tela também lê as flags (/api/auth/config, Fase 21): procura a chamada do login.
+    const [url, init] = fetchMock.mock.calls.find(([u]) => String(u) === '/api/auth/login')!;
     expect(String(url)).toBe('/api/auth/login');
     expect(JSON.parse(String(init!.body))).toEqual({
       email: 'ada@example.com',

@@ -34,6 +34,16 @@
   --warning: #f2b861;
   --info: #6aa7ff;
 
+  /* Botão "Continuar com o Google" (Fase 21): tema escuro das diretrizes de marca do Google
+     (fundo, borda e texto) e as quatro cores do logotipo "G". Só para esse botão. */
+  --google-bg: #131314;
+  --google-border: #8e918f;
+  --google-text: #e3e3e3;
+  --google-blue: #4285f4;
+  --google-green: #34a853;
+  --google-yellow: #fbbc05;
+  --google-red: #ea4335;
+
   /* Cores das matérias (dadas em ordem ao criar a matéria) */
   --subject-blue: #6aa7ff;
   --subject-amber: #f2b861;

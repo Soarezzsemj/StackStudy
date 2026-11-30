@@ -101,9 +101,7 @@
       "wakeHint": "Server waking up? The first sign-in of the day can take a few seconds.",
       "noAccount": "No account yet?",
       "toRegister": "Create account",
-      "expired": "Your session expired. Sign in again to continue.",
-      "googleUnverified": "Your Google email is not verified. Sign in with email and password.",
-      "googleError": "Could not sign in with Google. Try again or use email and password."
+      "expired": "Your session expired. Sign in again to continue."
     },
     "register": {
       "title": "Create account",
@@ -166,7 +164,12 @@
     "AI_NOTE_TOO_LONG": "The note (or selection) is over your plan limit. Select a shorter part in the editor.",
     "AI_PLAN_REQUIRED": "This study plan version is not available on your plan.",
     "STUDY_PLAN_NO_TIME": "There are not enough days or time before the exam for these topics. Choose more days, more hours or fewer topics.",
-    "STUDY_PLAN_LIMIT_REACHED": "You reached the limit of saved study plans. Delete an old one."
+    "STUDY_PLAN_LIMIT_REACHED": "You reached the limit of saved study plans. Delete an old one.",
+    "GOOGLE_PENDING_EXPIRED": "The Google request expired. Start again.",
+    "GOOGLE_ALREADY_LINKED": "That Google account is already linked to another account (or this account already has another Google).",
+    "LAST_SIGN_IN_METHOD": "Set a password before unlinking: it is the only way to sign in to this account.",
+    "PASSWORD_NOT_SET": "Your account signs in only with Google. Set a password in Profile › Account to do this.",
+    "PASSWORD_ALREADY_SET": "This account already has a password. Use \"Change password\"."
   },
   "pages": {
     "cockpit": {
@@ -1784,7 +1787,6 @@
     "back": "Back",
     "create": "Create my account",
     "creating": "Creating your account…",
-    "googleNoAccount": "There is no account with this Google email yet. Create yours here; later you can sign in with Google.",
     "steps": {
       "label": "Sign-up steps",
       "number": "Step {{n}}",
@@ -1813,7 +1815,6 @@
       "visible": "In study rooms, others only see your nickname."
     },
     "account": {
-      "google": "Continue with Google",
       "or": "or with email",
       "email": "Email",
       "password": "Password",
@@ -2445,6 +2446,58 @@
       "overLimit": "Choose at most {{count}} blocks at a time.",
       "saveFirst": "Save your changes before creating tasks.",
       "tasksHint": "Check the blocks you want in The Stack (up to {{count}} at a time)."
+    }
+  },
+  "google": {
+    "continue": "Continue with Google",
+    "redirecting": "Opening Google…",
+    "expired": "The Google request expired or no longer exists. Start again.",
+    "backToLogin": "Back to sign in",
+    "backToSignup": "Back to sign up",
+    "notice": {
+      "unverified": "Google did not confirm this email. Confirm it in your Google account or sign in with email and password.",
+      "error": "Could not sign in with Google. Try again.",
+      "cancelled": "Google sign-in cancelled. Nothing changed.",
+      "exists": "An account with this email is linked to another Google account. Sign in with the Google account linked to it."
+    },
+    "confirm": {
+      "title": "Confirm the account is yours",
+      "body": "An account with {{email}} already exists. Enter its password to link Google to it. After that, you can sign in either way.",
+      "password": "Account password",
+      "submit": "Link Google and sign in",
+      "cancel": "Cancel"
+    },
+    "signup": {
+      "eyebrow": "Sign up with Google",
+      "title": "Almost there",
+      "subtitle": "Before creating the account, confirm your age and accept the terms.",
+      "email": "Email confirmed by Google: {{email}}",
+      "name": "Your name",
+      "nameRequired": "Enter your name.",
+      "termsRequired": "Accept the Terms of Use and the Privacy Policy to continue.",
+      "ageRequired": "Confirm you meet the minimum age to use StackStudy.",
+      "submit": "Create account",
+      "later": "You can add your course, school and routine later in your Profile. Your Google photo is not imported."
+    },
+    "methods": {
+      "title": "Sign-in methods",
+      "linked": "Linked",
+      "linkedAs": "{{email}} · since {{date}}",
+      "link": "Link Google account",
+      "unlink": "Unlink",
+      "confirmUnlink": "Confirm: unlink",
+      "unavailable": "Google sign-in is unavailable right now.",
+      "onlyMethod": "Google is the only way to sign in to this account. Set a password below to be able to unlink.",
+      "notice": {
+        "linked": "Google account linked.",
+        "conflict": "That Google account is already linked to another account (or this account already has another Google).",
+        "error": "Could not link Google. Try again."
+      },
+      "setPasswordTitle": "Set a password (optional)",
+      "setPasswordHint": "With a password you can also sign in with email and password.",
+      "setPassword": "Set password",
+      "passwordSet": "Password set.",
+      "passwordLength": "Use 10 to 72 characters."
     }
   }
 }

@@ -57,6 +57,10 @@ public class RateLimitFilter extends OncePerRequestFilter {
     if (uri.startsWith("/api/admin/")) {
       return props.admin();
     }
+    // Login com Google (Fase 21): ida, volta e pedido pendente, por IP e por rota.
+    if (uri.startsWith("/api/auth/google/")) {
+      return props.google();
+    }
     if (!"POST".equals(request.getMethod())) {
       return null;
     }

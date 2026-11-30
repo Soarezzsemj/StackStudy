@@ -8,6 +8,13 @@ import { safeRedirect } from '@/lib/errors';
 import { useAuthStore } from '@/stores/authStore';
 import { AuthCorner, AuthLayout } from './AuthLayout';
 import { errorMessage } from './errorMessage';
+import { GoogleButton } from './GoogleButton';
+import { GoogleConfirmLink } from './GoogleConfirmLink';
+import { useSignupConfig } from './googleQueries';
+
+/** Volta do Google com aviso (o resto da tela continua igual). */
+const GOOGLE_NOTICES = ['unverified', 'error', 'cancelled', 'exists'] as const;
+type GoogleNotice = (typeof GOOGLE_NOTICES)[number];
 
 export function LoginPage() {
   const { t } = useTranslation();
@@ -17,8 +24,10 @@ export function LoginPage() {
   const [password, setPassword] = useState('');
   const from = safeRedirect((location.state as { from?: string } | null)?.from);
   const expired = useAuthStore((s) => s.sessionExpired);
-  // Volta do login com Google (AUTH_GOOGLE_ENABLED): e-mail não verificado ou erro.
+  // Volta do login com Google (Fase 21): aviso ou confirmação da senha para vincular.
   const google = new URLSearchParams(location.search).get('google');
+  const notice = GOOGLE_NOTICES.find((n) => n === google) as GoogleNotice | undefined;
+  const config = useSignupConfig();
 
   const login = useMutation({
     mutationFn: authApi.login,
@@ -43,14 +52,12 @@ export function LoginPage() {
         />
       }
       notice={
-        google === 'unverified' || google === 'error' ? (
+        notice ? (
           <p
             role="status"
             className="mb-6 rounded-inner border border-warning/40 bg-warning/10 px-4 py-3 text-sm text-text"
           >
-            {google === 'unverified'
-              ? t('auth.login.googleUnverified')
-              : t('auth.login.googleError')}
+            {t(`google.notice.${notice}`)}
           </p>
         ) : (
           expired && (
@@ -65,36 +72,48 @@ export function LoginPage() {
       }
       footer={t('auth.login.wakeHint')}
     >
-      <form className="flex flex-col gap-5" onSubmit={onSubmit} noValidate>
-        <TextField
-          label={t('auth.email')}
-          type="email"
-          name="email"
-          className="input-lg"
-          autoComplete="email"
-          required
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-        />
-        <TextField
-          label={t('auth.password')}
-          type="password"
-          name="password"
-          className="input-lg"
-          autoComplete="current-password"
-          required
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-        />
-        {login.isError && (
-          <p role="alert" className="text-sm text-danger">
-            {errorMessage(t, login.error)}
-          </p>
-        )}
-        <Button type="submit" className="btn-lg mt-2 w-full" disabled={login.isPending}>
-          {login.isPending ? t('common.loading') : t('auth.login.submit')}
-        </Button>
-      </form>
+      {google === 'confirm' ? (
+        <GoogleConfirmLink onDone={() => navigate('/login', { replace: true })} />
+      ) : (
+        <>
+          {config.data?.googleEnabled && (
+            <div className="mb-6 flex flex-col gap-3">
+              <GoogleButton />
+              <p className="text-center text-xs text-text-muted">{t('signup.account.or')}</p>
+            </div>
+          )}
+          <form className="flex flex-col gap-5" onSubmit={onSubmit} noValidate>
+            <TextField
+              label={t('auth.email')}
+              type="email"
+              name="email"
+              className="input-lg"
+              autoComplete="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+            <TextField
+              label={t('auth.password')}
+              type="password"
+              name="password"
+              className="input-lg"
+              autoComplete="current-password"
+              required
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+            {login.isError && (
+              <p role="alert" className="text-sm text-danger">
+                {errorMessage(t, login.error)}
+              </p>
+            )}
+            <Button type="submit" className="btn-lg mt-2 w-full" disabled={login.isPending}>
+              {login.isPending ? t('common.loading') : t('auth.login.submit')}
+            </Button>
+          </form>
+        </>
+      )}
     </AuthLayout>
   );
 }

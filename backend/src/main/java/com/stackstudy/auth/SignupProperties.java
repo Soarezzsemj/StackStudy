@@ -35,9 +35,24 @@ public record SignupProperties(
 
   /**
    * Login com Google (OIDC, fluxo de código com PKCE no servidor). Desligado por padrão; sem client
-   * id/secret no repositório.
+   * id/secret no repositório. {@code authUrl}, {@code tokenUrl} e {@code jwksUrl} são os do Google
+   * (trocados só nos testes, por um servidor falso). Ligado sem as três variáveis = o app sobe
+   * normal e o botão não aparece (aviso no log de inicialização).
    */
-  public record Google(boolean enabled, String clientId, String clientSecret, String redirectUri) {
+  public record Google(
+      boolean enabled,
+      String clientId,
+      String clientSecret,
+      String redirectUri,
+      @NotBlank String authUrl,
+      @NotBlank String tokenUrl,
+      @NotBlank String jwksUrl) {
+
+    /** Nunca imprime o segredo. */
+    @Override
+    public String toString() {
+      return "Google[enabled=" + enabled + ", configured=" + configured() + "]";
+    }
 
     public boolean configured() {
       return notBlank(clientId) && notBlank(clientSecret) && notBlank(redirectUri);

@@ -98,6 +98,10 @@ stackstudy:
       admin:
         limit: 60
         window: PT1M
+      # Login com Google (Fase 21), por IP e por rota: ida, volta, pedido pendente e confirmação.
+      google:
+        limit: 20
+        window: PT10M
   # Painel de status (Fase 8). ADMIN_EMAILS: contas JÁ EXISTENTES que viram ADMIN ao iniciar.
   admin:
     emails: ${ADMIN_EMAILS:}
@@ -179,11 +183,16 @@ stackstudy:
     verification-ttl: PT24H
     # Endereço do frontend (links do e-mail e destino do login com Google).
     app-url: ${APP_URL:http://localhost:5173}
+    # Login e cadastro com Google (Fase 21). Sem as três variáveis o app sobe e o botão não aparece.
+    # Os nomes AUTH_GOOGLE_CLIENT_ID/_SECRET/_REDIRECT_URI (Fase 11) continuam valendo.
     google:
       enabled: ${AUTH_GOOGLE_ENABLED:false}
-      client-id: ${AUTH_GOOGLE_CLIENT_ID:}
-      client-secret: ${AUTH_GOOGLE_CLIENT_SECRET:}
-      redirect-uri: ${AUTH_GOOGLE_REDIRECT_URI:}
+      client-id: ${GOOGLE_CLIENT_ID:${AUTH_GOOGLE_CLIENT_ID:}}
+      client-secret: ${GOOGLE_CLIENT_SECRET:${AUTH_GOOGLE_CLIENT_SECRET:}}
+      redirect-uri: ${GOOGLE_REDIRECT_URI:${AUTH_GOOGLE_REDIRECT_URI:}}
+      auth-url: https://accounts.google.com/o/oauth2/v2/auth
+      token-url: https://oauth2.googleapis.com/token
+      jwks-url: https://www.googleapis.com/oauth2/v3/certs
   # IA (Fase 18). Tudo desligado por padrão; ver DEPLOY.md ("IA"). Nenhuma chave no repositório.
   ai:
     # false = toda rota /api/ai/** responde 404.

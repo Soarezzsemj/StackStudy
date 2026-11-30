@@ -3,11 +3,16 @@ package com.stackstudy.auth;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import com.stackstudy.account.photo.ProfilePhotoProcessor;
+import com.stackstudy.auth.google.GoogleAuthService;
 import com.stackstudy.auth.google.GoogleIdTokenVerifier;
 import com.stackstudy.auth.google.GoogleIdTokenVerifier.InvalidGoogleTokenException;
 import com.stackstudy.common.error.ApiException;
+import com.stackstudy.common.security.SecurityProperties;
 import io.jsonwebtoken.Jwts;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
@@ -21,6 +26,9 @@ import java.time.ZoneOffset;
 import java.util.Date;
 import javax.imageio.ImageIO;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 
 class SignupUnitTest {
 
@@ -182,5 +190,30 @@ class SignupUnitTest {
             .compact();
     assertThatThrownBy(() -> verifier().verify(forged, "n1"))
         .isInstanceOf(InvalidGoogleTokenException.class);
+  }
+
+  /**
+   * Fase 21: AUTH_GOOGLE_ENABLED=true sem as variáveis não derruba o boot; o login com Google fica
+   * desligado (botão escondido, rotas 404) e o log diz quais nomes faltam, nunca os valores.
+   */
+  @Test
+  @ExtendWith(OutputCaptureExtension.class)
+  void googleEnabledWithoutCredentialsStartsDisabledAndSaysWhatIsMissing(CapturedOutput output) {
+    SignupProperties.Google partial =
+        new SignupProperties.Google(
+            true, "id-que-nao-pode-aparecer", "", "", "https://a", "https://t", "https://j");
+    SignupProperties signup =
+        new SignupProperties(
+            "1.0", "1.0", 18, false, false, Duration.ofHours(24), "http://app", partial);
+    SecurityProperties security = mock(SecurityProperties.class, RETURNS_DEEP_STUBS);
+    when(security.jwt().secret()).thenReturn("x".repeat(48));
+    GoogleAuthService google =
+        new GoogleAuthService(signup, null, null, null, security, Clock.systemUTC());
+    assertThat(google.enabled()).isFalse();
+    assertThat(output.getAll())
+        .contains("GOOGLE_CLIENT_SECRET, GOOGLE_REDIRECT_URI")
+        .doesNotContain("GOOGLE_CLIENT_ID,")
+        .doesNotContain("id-que-nao-pode-aparecer");
+    assertThat(partial.toString()).doesNotContain("id-que-nao-pode-aparecer");
   }
 }

@@ -74,6 +74,15 @@ public enum ErrorCode {
   // Plano de estudo sem dia disponível ou sem tempo para todos os tópicos.
   STUDY_PLAN_NO_TIME(HttpStatus.UNPROCESSABLE_ENTITY),
   STUDY_PLAN_LIMIT_REACHED(HttpStatus.CONFLICT),
+  // Login com Google (Fase 21). Pedido pendente (vincular/criar conta) vencido ou inexistente.
+  GOOGLE_PENDING_EXPIRED(HttpStatus.GONE),
+  // A conta Google já está ligada a outra conta, ou esta conta já tem outro Google.
+  GOOGLE_ALREADY_LINKED(HttpStatus.CONFLICT),
+  // Desvincular deixaria a conta sem nenhuma forma de entrar.
+  LAST_SIGN_IN_METHOD(HttpStatus.CONFLICT),
+  // Conta só com Google: defina uma senha antes (trocar e-mail, excluir conta).
+  PASSWORD_NOT_SET(HttpStatus.CONFLICT),
+  PASSWORD_ALREADY_SET(HttpStatus.CONFLICT),
   INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR);
 
   private final HttpStatus status;

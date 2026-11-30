@@ -5,6 +5,7 @@ import { RouteFallback } from '@/components/shell/RouteFallback';
 import { RedirectIfAuthenticated, RequireAuth } from '@/features/auth/RequireAuth';
 import { LoginPage } from '@/features/auth/LoginPage';
 import { VerifyEmailPage } from '@/features/auth/VerifyEmailPage';
+import { GoogleSignupPage } from '@/features/auth/GoogleSignupPage';
 import { RouteErrorPage } from '@/pages/RouteErrorPage';
 import { PublicPage } from '@/pages/PublicPage';
 import { LEGAL_DOCUMENTS } from '@/content/legal/documents';
@@ -53,6 +54,8 @@ export const routes: RouteObject[] = [
           },
           { path: '/register', element: <Navigate to="/signup" replace /> },
           { path: '/verify-email', element: <VerifyEmailPage /> },
+          // Cadastro pelo Google (Fase 21): 18+ e aceite antes de a conta existir.
+          { path: '/signup/google', element: <GoogleSignupPage /> },
         ],
       },
       // Endereços antigos dos documentos legais (Fase 7) continuam valendo.

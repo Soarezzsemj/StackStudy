@@ -122,6 +122,9 @@ export function mockApi(handlers: Record<string, Handler> = {}) {
     if (method === 'GET' && path === '/api/schedule/today') return jsonResponse(200, emptyToday);
     if (method === 'GET' && /^\/api\/subjects\/[^/]+\/slots$/.test(path))
       return jsonResponse(200, []);
+    // Formas de entrar (Fase 21): só senha, Google desligado.
+    if (method === 'GET' && path === '/api/me/identities')
+      return jsonResponse(200, { hasPassword: true, googleAvailable: false, identities: [] });
     // Grade Predictor: sem semestre, sem matérias.
     if (method === 'GET' && path === '/api/grades/overview')
       return jsonResponse(200, emptyOverview);

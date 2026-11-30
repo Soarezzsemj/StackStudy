@@ -21,6 +21,8 @@ export interface User {
   focusRhythm?: 'POMODORO_25_5' | 'POMODORO_50_10' | 'FREE';
   /** IA visível para esta conta (Fase 18). Ausente = desligada. */
   aiEnabled?: boolean;
+  /** Fase 21: conta criada pelo Google pode não ter senha (entra só pelo Google). */
+  hasPassword?: boolean;
 }
 
 export interface AuthResponse {

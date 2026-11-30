@@ -43,7 +43,12 @@ class PublicEndpointsIntegrationTest extends IntegrationTest {
           "GET /api/auth/config",
           "GET /api/roadmaps/suggest",
           "GET /api/auth/google/start",
-          "GET /api/auth/google/callback");
+          "GET /api/auth/google/callback",
+          // Google (Fase 21): pedido pendente vem num cookie HttpOnly.
+          "GET /api/auth/google/pending",
+          "POST /api/auth/google/pending/confirm-link",
+          "POST /api/auth/google/pending/complete-signup",
+          "POST /api/auth/google/pending/cancel");
 
   @Autowired MockMvc mvc;
 

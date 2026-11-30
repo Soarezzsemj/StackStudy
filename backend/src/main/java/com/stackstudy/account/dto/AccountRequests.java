@@ -66,4 +66,14 @@ public final class AccountRequests {
 
   /** Excluir a conta: digitar o e-mail da conta e confirmar com a senha. */
   public record DeleteAccount(@NotBlank String email, @NotBlank String currentPassword) {}
+
+  /** Primeira senha de uma conta criada pelo Google (Fase 21; opcional). */
+  public record SetPassword(
+      @NotBlank @Size(min = 10, max = 72, message = "must have between 10 and 72 characters")
+          String newPassword) {
+    @Override
+    public String toString() {
+      return "SetPassword[***]";
+    }
+  }
 }

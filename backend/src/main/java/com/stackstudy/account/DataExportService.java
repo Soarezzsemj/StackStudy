@@ -38,8 +38,8 @@ public class DataExportService {
         "SELECT id, name, email, locale, time_zone, course, institution, current_period, bio,"
             + " avatar_color, role, last_seen_at, nickname, study_area, focus_rhythm,"
             + " deadline_reminders, rooms_visible, terms_version, privacy_version, consent_at,"
-            + " age_confirmed, age_confirmed_min, email_verified_at, google_sub IS NOT NULL AS"
-            + " google_linked, created_at, updated_at FROM users WHERE id = ?");
+            + " age_confirmed, age_confirmed_min, email_verified_at, password_hash IS NOT NULL AS"
+            + " has_password, created_at, updated_at FROM users WHERE id = ?");
     QUERIES.put(
         "sessions",
         "SELECT id, user_agent, created_at, last_used_at, expires_at, revoked_at"
@@ -107,6 +107,11 @@ public class DataExportService {
             + " WHERE reporter_id = ? ORDER BY created_at");
     QUERIES.put(
         "userBlocks", "SELECT blocked_id, created_at FROM user_blocks WHERE blocker_id = ?");
+    // Fase 21: formas de entrar vinculadas (provedor, sub e e-mail do vínculo; nenhum token).
+    QUERIES.put(
+        "authIdentities",
+        "SELECT id, provider, subject, email, created_at FROM auth_identities WHERE user_id = ?"
+            + " ORDER BY created_at");
     // Cadastro (Fase 11): links de verificação de e-mail (sem o hash do token).
     QUERIES.put(
         "emailVerifications",

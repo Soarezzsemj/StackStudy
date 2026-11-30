@@ -91,9 +91,10 @@ services:
         sync: false
       - key: AUTH_GOOGLE_ENABLED
         sync: false
-      - key: AUTH_GOOGLE_CLIENT_ID
+      # Fase 21: nomes novos (os AUTH_GOOGLE_* antigos continuam valendo). Ver DEPLOY.md, seção 16.
+      - key: GOOGLE_CLIENT_ID
         sync: false
-      - key: AUTH_GOOGLE_CLIENT_SECRET
+      - key: GOOGLE_CLIENT_SECRET
         sync: false
-      - key: AUTH_GOOGLE_REDIRECT_URI
+      - key: GOOGLE_REDIRECT_URI
         sync: false

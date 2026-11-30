@@ -27,7 +27,8 @@ public record RateLimitProperties(
     @Valid @NotNull Rule refresh,
     @Valid @NotNull Rule loginFailures,
     @Valid @NotNull Rule passwordFailures,
-    @Valid @NotNull Rule admin) {
+    @Valid @NotNull Rule admin,
+    @Valid @NotNull Rule google) {
 
   /** {@code limit} pedidos a cada {@code window}. */
   public record Rule(@Min(1) int limit, @NotNull Duration window) {}

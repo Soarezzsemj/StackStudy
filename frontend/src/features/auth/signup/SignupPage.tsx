@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui';
 import { AuthCorner, AuthFrame, AuthHeading } from '@/features/auth/AuthLayout';
 import { errorMessage, fieldErrors } from '@/features/auth/errorMessage';
@@ -48,7 +48,6 @@ const SERVER_FIELDS: Record<string, Field> = {
 export function SignupPage() {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
-  const [params] = useSearchParams();
   const [draft, setDraft] = useState<SignupDraft>(EMPTY_DRAFT);
   const [step, setStep] = useState<Step>('account');
   const [touched, setTouched] = useState<Set<Field>>(new Set());
@@ -217,11 +216,6 @@ export function SignupPage() {
         title={t('signup.title')}
         subtitle={t('signup.subtitle')}
       />
-      {params.get('google') === 'no-account' && (
-        <p role="status" className="rounded-inner border border-border px-4 py-3 text-sm">
-          {t('signup.googleNoAccount')}
-        </p>
-      )}
 
       {/* Prévia curta no celular (o painel lateral some). */}
       <div className="lg:hidden">

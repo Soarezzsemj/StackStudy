@@ -10,8 +10,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.stackstudy.auth.google.GoogleAuthService;
-import com.stackstudy.auth.google.GoogleIdTokenVerifier.GoogleIdentity;
 import com.stackstudy.support.Api;
 import com.stackstudy.support.AuthTestClient;
 import com.stackstudy.support.IntegrationTest;
@@ -38,7 +36,6 @@ class SignupIntegrationTest extends IntegrationTest {
   @Autowired MockMvc mvc;
   @Autowired ObjectMapper json;
   @Autowired JdbcTemplate jdbc;
-  @Autowired GoogleAuthService google;
 
   Map<String, Object> full(String email) {
     Map<String, Object> body = AuthTestClient.body("Maria Souza", email, PASSWORD);
@@ -265,33 +262,6 @@ class SignupIntegrationTest extends IntegrationTest {
                 .file(new MockMultipartFile("photo", "a.png", "image/png", new byte[] {1, 2, 3}))
                 .header(HttpHeaders.AUTHORIZATION, s.bearer()))
         .andExpect(status().isNotFound());
-  }
-
-  @Test
-  void googleLinksOnlyVerifiedEmailsOfExistingAccounts() throws Exception {
-    String email = AuthTestClient.uniqueEmail();
-    register(full(email)).andExpect(status().isCreated());
-    String sub = "google-" + UUID.randomUUID();
-
-    // E-mail não verificado pelo Google: nunca vincula.
-    assertThat(google.signIn(new GoogleIdentity(sub, email, false, "M"), "test").result())
-        .isEqualTo(GoogleAuthService.Result.UNVERIFIED_EMAIL);
-    assertThat(user(email).get("google_sub")).isNull();
-    // Sem conta com aquele e-mail: não cria conta.
-    assertThat(
-            google
-                .signIn(new GoogleIdentity("other", AuthTestClient.uniqueEmail(), true, "X"), "t")
-                .result())
-        .isEqualTo(GoogleAuthService.Result.NO_ACCOUNT);
-    // Verificado: vincula pelo e-mail e entra.
-    GoogleAuthService.Callback ok =
-        google.signIn(new GoogleIdentity(sub, email.toUpperCase(), true, "M"), "test");
-    assertThat(ok.result()).isEqualTo(GoogleAuthService.Result.SIGNED_IN);
-    assertThat(ok.session().refreshToken()).isNotBlank();
-    assertThat(user(email).get("google_sub")).isEqualTo(sub);
-    // Outra conta Google com o mesmo e-mail não troca o vínculo.
-    assertThat(google.signIn(new GoogleIdentity("intruder", email, true, "I"), "t").result())
-        .isEqualTo(GoogleAuthService.Result.ERROR);
   }
 
   @Test

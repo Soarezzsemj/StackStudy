@@ -126,6 +126,22 @@ public class AccountService {
     return auth.rotateSession(user, current);
   }
 
+  /**
+   * Primeira senha de uma conta criada pelo Google (Fase 21). Só sem senha (senão 409: use a troca,
+   * que pede a atual). As sessões continuam.
+   */
+  @Transactional
+  public UserResponse setInitialPassword(AccountRequests.SetPassword r) {
+    User user = user();
+    if (user.hasPassword()) {
+      throw new ApiException(ErrorCode.PASSWORD_ALREADY_SET, "Password already set");
+    }
+    PasswordPolicy.check("newPassword", r.newPassword(), user.getEmail());
+    user.changePasswordHash(passwordEncoder.encode(r.newPassword()));
+    log.info("Initial password set for user {}", user.getId());
+    return auth.toResponse(user);
+  }
+
   @Transactional(readOnly = true)
   public List<SessionView> sessions() {
     UUID current = currentUser.sessionId();
@@ -181,6 +197,10 @@ public class AccountService {
    * pegou um computador logado não consegue adivinhar a senha para excluir a conta.
    */
   private void requirePassword(User user, String password) {
+    if (!user.hasPassword()) {
+      // Conta só com Google (Fase 21): defina uma senha antes.
+      throw new ApiException(ErrorCode.PASSWORD_NOT_SET, "Set a password first");
+    }
     String key = "password-failures:" + user.getId();
     RateLimitProperties.Rule rule = rateLimits.passwordFailures();
     if (rateLimits.enabled()) {

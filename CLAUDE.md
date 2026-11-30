@@ -39,6 +39,7 @@ Cockpit para estudantes de qualquer curso (posicionamento neutro, ver Decisão 2
 | 18 | Camada de IA: provedor trocável por plano (Gemini, Fake, Claude esqueleto), cota mensal com reserva atômica, teto global, kill switch, convite, consentimento; cartão de uso e admin | ✅ |
 | 19 | IA no material: PDF/PPTX/DOCX lidos no servidor (PDFBox/POI) e descartados, tópicos + geração em duas etapas (1 unidade), revisão, banco de questões, questionário com correção por id, resultado por tópico | ✅ |
 | 20 | IA nos cadernos (resumo proposto, flashcards e questionário da nota), tópicos fracos no Cockpit, plano de estudo (simples/completo, datas no servidor, tarefas só com confirmação) | ✅ |
+| 21 | Login e cadastro com Google: OIDC + PKCE no servidor, identidade pelo `sub` (`auth_identities`), conta com senha só vincula com a senha, cadastro com 18+ e aceite, vincular/desvincular no Perfil, senha opcional | ✅ |
 
 ## Estrutura
 
@@ -788,8 +789,7 @@ Work (ritmo 25/5, 50/10 ou tempo corrido → foco/pausa; meta 1–60 h) e o road
 - **Flags (todas false)**: `EMAIL_VERIFICATION_ENABLED` (`email_verification_tokens`, SHA-256,
   uso único, 24 h; `EmailSender` com `LogEmailSender`; login de conta pendente = 403
   `EMAIL_NOT_VERIFIED` só depois da senha certa; prod recusa subir só com o log),
-  `AUTH_GOOGLE_ENABLED` (`google` package: OIDC + PKCE no servidor, `GoogleIdTokenVerifier`
-  testado com chaves locais; vincula só e-mail verificado de conta existente; `users.google_sub`),
+  `AUTH_GOOGLE_ENABLED` (refeito na Fase 21: ver "Login e cadastro com Google"),
   `PROFILE_PHOTO_ENABLED` (`ProfilePhotoProcessor`: tipo pelo conteúdo, regrava PNG ≤ 256 px
   sem metadados; WebP reconhecido mas recusado sem decodificador; exige `ProfilePhotoStorage`).
 - Rotas públicas novas: `POST /api/auth/verify-email`, `GET /api/auth/config`,
@@ -804,6 +804,50 @@ e no primeiro erro; erros só depois de tocar, ligados por `aria-describedby`), 
 `SignupFields` (chips como radiogroup, switches, caixas de aceite), `SignupBrand` (painel e prévia
 do perfil ao vivo; vira cabeçalho curto no celular). Links legais abrem em nova aba (sair apagaria
 o rascunho). `/register` redireciona para `/signup`; `/verify-email` confirma o link.
+
+## Login e cadastro com Google (Fase 21)
+
+Pacotes `auth.google` (fluxo e regras) e `auth.identity` (`AuthIdentity`, formas de entrar no
+Perfil). Desligado por padrão; ligado **e** com `GOOGLE_CLIENT_ID`/`_SECRET`/`_REDIRECT_URI`
+(aceita os nomes antigos `AUTH_GOOGLE_*`) = `GoogleAuthService.enabled()`. Ligado sem elas: sobe,
+`warn` no boot com os nomes que faltam, rotas 404, botão escondido. URLs do Google
+(`auth-url`, `token-url`, `jwks-url`) são propriedades só para os testes apontarem ao `FakeGoogle`.
+
+- **Dados (V20)**: `auth_identities (user_id, provider, subject, email do vínculo, created_at)`,
+  únicos `(provider, subject)` e `(user_id, provider)`; `users.google_sub` migrou para lá e saiu;
+  `users.password_hash` ficou nulo (conta só com Google; `User.hasPassword()`, `UserResponse.hasPassword`).
+- **Fluxo** (`/api/auth/google`, públicas): `GET /start[?link=]` (state, nonce, verificador PKCE num
+  JWT assinado com o `JWT_SECRET`, cookie `ss_google_flow`, Lax, 10 min) → Google → `GET /callback`
+  (state, troca do código com o verificador, `GoogleIdTokenVerifier`: assinatura pelo JWKS em cache
+  de 1 h, `iss`, `aud`, `exp`, `nonce`; `email_verified` obrigatório). Destinos: `/?login=google`,
+  `/login?google=confirm|exists|unverified|cancelled|error`, `/signup/google`,
+  `/profile?google=linked|conflict|error#conta`.
+- **Regras** (`resolve`): `sub` vinculado entra; e-mail de conta **com senha** = pedido pendente
+  `LINK` (cookie `ss_google_pending`, JWT de 10 min) e `POST /pending/confirm-link {password}` pelo
+  `AuthService.checkPassword` (mesmo bloqueio por e-mail e custo de BCrypt do login); conta **sem**
+  senha com outro `sub` = `exists`; e-mail novo = pedido `SIGNUP` e `POST /pending/complete-signup
+  {name, acceptTerms, confirmAge, locale}` (`@AssertTrue` nos dois; grava aceite e
+  `age_confirmed_min` como a Fase 11, e-mail verificado, fora do ranking das salas, sem senha).
+  `GET /pending` mostra propósito, e-mail e nome; `POST /pending/cancel`. Tipos de JWT interno
+  (`typ`) nunca se misturam.
+- **Perfil** (`/api/me/identities`): `GET` (hasPassword, googleAvailable, identidades sem o `sub`),
+  `POST /google/link` (convite de 2 min para `start?link=`; o vínculo vale para quem está logado,
+  mesmo com outro e-mail no Google; `sub` de outra conta = `conflict`), `DELETE /{id}` (de outro
+  usuário = 404; único método = 409 `LAST_SIGN_IN_METHOD`). `POST /api/me/password/initial`
+  (só sem senha; 409 `PASSWORD_ALREADY_SET`). Ações que pedem a senha atual numa conta sem senha =
+  409 `PASSWORD_NOT_SET`.
+- **Segurança**: rate limit `google` por IP e rota (20/10 min) no `RateLimitFilter`; log só
+  `google_auth action= user= result=` (nunca token, código, sub ou e-mail; teste confere). Nenhum
+  token do Google guardado. Exportação `authIdentities`; perfil exporta `has_password`.
+- Testes: `GoogleAuthIntegrationTest` (fluxo inteiro pelo `FakeGoogle`: servidor HTTP local com
+  token, que confere o PKCE, e JWKS), `SignupUnitTest` (verificador e "ligado sem credenciais").
+
+Frontend: `GoogleButton` (diretrizes de marca, tema escuro, tokens `--google-*`, "Abrindo o
+Google…" com `aria-busy`; sai pelo `lib/navigation.goTo`) no login e no passo Conta do cadastro, só
+com `googleEnabled` do `/api/auth/config`. Login: avisos pela `?google=` e `GoogleConfirmLink`
+(senha da conta) no lugar do formulário. `/signup/google` (`GoogleSignupPage`): nome, aceite e
+18+ antes de criar. Perfil › Conta: `SignInMethods` (vincular, desvincular em dois cliques,
+bloqueado se for o único método, "Definir uma senha"); sem senha, "Alterar senha" some.
 
 ## Documentos legais (Termos de Uso e Política de Privacidade)
 
@@ -970,7 +1014,8 @@ exportação LGPD (o teste de cobertura falha sem isso).
 
 ## Segurança e robustez (Fase 7)
 
-- **Rotas públicas**: só `POST /api/auth/{register,login,refresh,logout}` e
+- **Rotas públicas**: só `POST /api/auth/{register,login,refresh,logout}` (mais as do cadastro e do
+  Google, Fases 11 e 21, todas 404 com as flags desligadas) e
   `GET /actuator/health/{liveness,readiness}`. Swagger só quando ligado (dev). O agregado
   `/actuator/health` pede login. `PublicEndpointsIntegrationTest` varre **todas** as rotas do
   `RequestMappingHandlerMapping` sem token e falha se alguma não der 401: rota pública nova
@@ -1010,6 +1055,7 @@ false por padrão), `VITE_API_PROXY_TARGET`,
 IA (Fases 18–20): `AI_ENABLED`, `AI_ALLOWED_EMAILS`, `AI_OPEN_TO_ALL`, `AI_KILL_SWITCH`, `AI_COST_UNITS`,
 `AI_MATERIAL_*`, `AI_NOTES_{FREE,STUDENT,PRO}_MAX_CHARS`, `AI_WEAK_TOPICS_MIN_ANSWERS`,
 `AI_STUDY_PLAN_SIMPLE_UNITS`, `AI_STUDY_PLAN_MAX_TASKS`, `NOTES_AI_ENABLED` (padrão true).
+Google (Fase 21): `AUTH_GOOGLE_ENABLED`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`.
 Perfis Spring: `dev` (padrão, logs DEBUG), `prod` (ver abaixo), `test`.
 
 Produção (`application-prod.yml`, lista completa com descrição em `DEPLOY.md`): `DATABASE_URL`
@@ -1251,8 +1297,8 @@ Passo a passo em `DEPLOY.md`. Resumo da arquitetura:
 94. **Enumeração sem verificação de e-mail não some de todo** (Decisão 66 continua): o cadastro
     abre sessão, então o 409 é inevitável; mensagem neutra + BCrypt sempre + limite por IP e por
     e-mail. A verificação de e-mail (desligada) é o que fecha de vez (202 igual nos dois casos).
-95. **Google só entra em conta existente** e só vincula por e-mail verificado; não cria conta (o
-    cadastro precisa de aceite e perfil). Credenciais só por variável.
+95. ~~Google só entra em conta existente~~ (substituída pela Decisão 144: a Fase 21 cria conta
+    com aceite e 18+ e não vincula sozinho pelo e-mail). Credenciais só por variável.
 96. **Foto desligada** (sem armazenamento no plano grátis): processador pronto (tipo pelo conteúdo,
     regravação sem EXIF), WebP recusado até haver decodificador; avatar = iniciais.
 97. **"Aparecer nas salas" = aparecer no ranking** (a presença continua só para membros, com
@@ -1358,3 +1404,18 @@ Passo a passo em `DEPLOY.md`. Resumo da arquitetura:
     (data incluída). Editar o plano é livre (dentro do período) e não usa IA.
 143. **Tarefas com título vindo da tela** (já traduzido) e confirmação em dois cliques; o servidor
     só cria para blocos do plano do dono, até o limite por vez, sem duplicar.
+144. **Google cria conta e nunca vincula sozinho pelo e-mail**: conta com senha exige a senha
+    (quem controla um Google com o mesmo e-mail não toma a conta); a conta nova nasce só com 18+ e
+    aceite. Substitui a Decisão 95.
+145. **Confirmação por senha, não por e-mail**: o envio de e-mail não existe em produção (só o
+    `LogEmailSender`); quando houver, um link de confirmação pode entrar como segunda opção.
+146. **Pedidos pendentes e convite de vínculo em JWT assinado (cookie HttpOnly)**, sem tabela: nada
+    no banco até a conta/vínculo existir e nada para limpar (sem job). Custo: o convite de 2 min não
+    é de uso único (só serve para vincular à conta de quem o pediu).
+147. **Ligado sem credenciais não derruba o boot** (antes derrubava): o botão some e o log avisa.
+    Prefere um app no ar sem Google a um deploy quebrado por variável faltando.
+148. **Conta só com Google precisa definir senha para trocar e-mail ou excluir a conta**: essas ações
+    confirmam com a senha atual; reautenticar pelo Google fica para depois. A exclusão continua
+    possível (definir a senha é imediato).
+149. **`users.google_sub` saiu (V20)** em vez de conviver com `auth_identities`: uma fonte só. Os
+    vínculos existentes migraram na mesma migration.

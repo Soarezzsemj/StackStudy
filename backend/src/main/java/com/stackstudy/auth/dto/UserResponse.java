@@ -29,7 +29,9 @@ public record UserResponse(
     String studyArea,
     String focusRhythm,
     // IA visível para este usuário (Fase 18): AI_ENABLED e lista de convidados.
-    boolean aiEnabled) {
+    boolean aiEnabled,
+    // Fase 21: conta criada pelo Google pode não ter senha (entra só pelo Google).
+    boolean hasPassword) {
 
   public static UserResponse from(User user, boolean aiEnabled) {
     return new UserResponse(
@@ -48,6 +50,7 @@ public record UserResponse(
         user.getNickname(),
         user.getStudyArea(),
         user.getFocusRhythm(),
-        aiEnabled);
+        aiEnabled,
+        user.hasPassword());
   }
 }

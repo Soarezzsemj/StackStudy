@@ -101,9 +101,7 @@
       "wakeHint": "Servidor acordando? A primeira entrada do dia pode levar alguns segundos.",
       "noAccount": "Ainda não tem conta?",
       "toRegister": "Criar conta",
-      "expired": "Sua sessão expirou. Entre de novo para continuar.",
-      "googleUnverified": "Seu e-mail no Google não está verificado. Entre com e-mail e senha.",
-      "googleError": "Não foi possível entrar com o Google. Tente de novo ou use e-mail e senha."
+      "expired": "Sua sessão expirou. Entre de novo para continuar."
     },
     "register": {
       "title": "Criar conta",
@@ -166,7 +164,12 @@
     "AI_NOTE_TOO_LONG": "A nota (ou o trecho) passa do limite do seu plano. Selecione um trecho menor no editor.",
     "AI_PLAN_REQUIRED": "Esta versão do plano de estudo não está disponível no seu plano.",
     "STUDY_PLAN_NO_TIME": "Não há dias ou tempo suficientes até a prova para esses tópicos. Escolha mais dias, mais horas ou menos tópicos.",
-    "STUDY_PLAN_LIMIT_REACHED": "Você chegou ao limite de planos de estudo guardados. Apague um antigo."
+    "STUDY_PLAN_LIMIT_REACHED": "Você chegou ao limite de planos de estudo guardados. Apague um antigo.",
+    "GOOGLE_PENDING_EXPIRED": "O pedido com o Google venceu. Comece de novo.",
+    "GOOGLE_ALREADY_LINKED": "Essa conta Google já está ligada a outra conta (ou esta conta já tem outro Google).",
+    "LAST_SIGN_IN_METHOD": "Defina uma senha antes de desvincular: é a única forma de entrar na conta.",
+    "PASSWORD_NOT_SET": "Sua conta entra só pelo Google. Defina uma senha em Perfil › Conta para fazer isso.",
+    "PASSWORD_ALREADY_SET": "Esta conta já tem senha. Use \"Trocar senha\"."
   },
   "pages": {
     "cockpit": {
@@ -1784,7 +1787,6 @@
     "back": "Voltar",
     "create": "Criar minha conta",
     "creating": "Criando sua conta…",
-    "googleNoAccount": "Ainda não há conta com esse e-mail do Google. Crie a sua aqui; depois você poderá entrar com o Google.",
     "steps": {
       "label": "Etapas do cadastro",
       "number": "Etapa {{n}}",
@@ -1813,7 +1815,6 @@
       "visible": "Nas salas de estudo, os outros veem só o seu apelido."
     },
     "account": {
-      "google": "Continuar com Google",
       "or": "ou com e-mail",
       "email": "E-mail",
       "password": "Senha",
@@ -2445,6 +2446,58 @@
       "overLimit": "Escolha no máximo {{count}} blocos por vez.",
       "saveFirst": "Salve as alterações antes de criar tarefas.",
       "tasksHint": "Marque os blocos que quer na The Stack (até {{count}} por vez)."
+    }
+  },
+  "google": {
+    "continue": "Continuar com o Google",
+    "redirecting": "Abrindo o Google…",
+    "expired": "O pedido com o Google venceu ou não existe mais. Comece de novo.",
+    "backToLogin": "Voltar para o login",
+    "backToSignup": "Voltar para o cadastro",
+    "notice": {
+      "unverified": "O Google não confirmou esse e-mail. Confirme o e-mail na sua conta Google ou entre com e-mail e senha.",
+      "error": "Não foi possível entrar com o Google. Tente de novo.",
+      "cancelled": "Login com o Google cancelado. Nada foi alterado.",
+      "exists": "Já existe uma conta com esse e-mail ligada a outra conta Google. Entre com a conta Google ligada a ela."
+    },
+    "confirm": {
+      "title": "Confirme que a conta é sua",
+      "body": "Já existe uma conta com {{email}}. Digite a senha dessa conta para ligar o Google a ela. Depois, você poderá entrar dos dois jeitos.",
+      "password": "Senha da conta",
+      "submit": "Ligar o Google e entrar",
+      "cancel": "Cancelar"
+    },
+    "signup": {
+      "eyebrow": "Cadastro com o Google",
+      "title": "Falta pouco",
+      "subtitle": "Antes de criar a conta, confirme sua idade e aceite os termos.",
+      "email": "E-mail confirmado pelo Google: {{email}}",
+      "name": "Seu nome",
+      "nameRequired": "Informe seu nome.",
+      "termsRequired": "Aceite os Termos de Uso e a Política de Privacidade para continuar.",
+      "ageRequired": "Confirme que você tem a idade mínima para usar o StackStudy.",
+      "submit": "Criar conta",
+      "later": "Curso, instituição e rotina você completa depois, no Perfil. A foto do Google não é importada."
+    },
+    "methods": {
+      "title": "Formas de entrar",
+      "linked": "Vinculado",
+      "linkedAs": "{{email}} · desde {{date}}",
+      "link": "Vincular conta Google",
+      "unlink": "Desvincular",
+      "confirmUnlink": "Confirmar: desvincular",
+      "unavailable": "Login com Google indisponível no momento.",
+      "onlyMethod": "O Google é a única forma de entrar nesta conta. Defina uma senha abaixo para poder desvincular.",
+      "notice": {
+        "linked": "Conta Google vinculada.",
+        "conflict": "Essa conta Google já está ligada a outra conta (ou esta conta já tem outro Google).",
+        "error": "Não foi possível vincular o Google. Tente de novo."
+      },
+      "setPasswordTitle": "Definir uma senha (opcional)",
+      "setPasswordHint": "Com uma senha, você também entra com e-mail e senha.",
+      "setPassword": "Definir senha",
+      "passwordSet": "Senha definida.",
+      "passwordLength": "Use de 10 a 72 caracteres."
     }
   }
 }

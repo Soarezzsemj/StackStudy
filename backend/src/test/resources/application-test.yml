@@ -29,6 +29,8 @@ stackstudy:
         limit: 100000
       admin:
         limit: 100000
+      google:
+        limit: 100000
 
 logging:
   level:

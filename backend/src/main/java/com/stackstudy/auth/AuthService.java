@@ -105,7 +105,23 @@ public class AuthService {
    */
   @Transactional
   public AuthResult login(LoginRequest request, String userAgent) {
-    String email = normalizeEmail(request.email());
+    User user = checkPassword(request.email(), request.password());
+    // Cadastro feito com a verificação de e-mail ligada: só entra depois de confirmar. A checagem
+    // vem depois da senha, para não revelar o estado da conta a quem não sabe a senha.
+    if (signup.emailVerificationEnabled() && user.isEmailVerificationRequired()) {
+      throw new ApiException(ErrorCode.EMAIL_NOT_VERIFIED, "Email not verified yet");
+    }
+    sessions.deleteStale(user.getId(), clock.instant().minus(STALE_SESSIONS));
+    return issueTokens(user, newSession(user, userAgent));
+  }
+
+  /**
+   * Confere e-mail e senha (login e "confirmar a senha para vincular o Google", Fase 21): mesmo
+   * custo de BCrypt para e-mail inexistente, conta sem senha e senha errada; erros contam no
+   * bloqueio por e-mail. Devolve o usuário ou INVALID_CREDENTIALS.
+   */
+  public User checkPassword(String rawEmail, String password) {
+    String email = normalizeEmail(rawEmail);
     String failKey = "login-failures:" + email;
     RateLimitProperties.Rule rule = rateLimits.loginFailures();
     if (rateLimits.enabled()) {
@@ -115,24 +131,18 @@ public class AuthService {
       }
     }
     User found = users.findByEmail(email).orElse(null);
+    boolean withPassword = found != null && found.hasPassword();
     boolean ok =
         passwordEncoder.matches(
-            request.password(), found != null ? found.getPasswordHash() : dummyHash);
-    if (found == null || !ok) {
+            password == null ? "" : password, withPassword ? found.getPasswordHash() : dummyHash);
+    if (!withPassword || !ok) {
       if (rateLimits.enabled()) {
         limiter.acquire(failKey, rule.limit(), rule.window());
       }
       throw new ApiException(ErrorCode.INVALID_CREDENTIALS, "Invalid email or password");
     }
     limiter.reset(failKey);
-    User user = found;
-    // Cadastro feito com a verificação de e-mail ligada: só entra depois de confirmar. A checagem
-    // vem depois da senha, para não revelar o estado da conta a quem não sabe a senha.
-    if (signup.emailVerificationEnabled() && user.isEmailVerificationRequired()) {
-      throw new ApiException(ErrorCode.EMAIL_NOT_VERIFIED, "Email not verified yet");
-    }
-    sessions.deleteStale(user.getId(), clock.instant().minus(STALE_SESSIONS));
-    return issueTokens(user, newSession(user, userAgent));
+    return found;
   }
 
   /**

@@ -23,6 +23,7 @@ import {
   useSessions,
 } from './queries';
 import { SavedNote } from './SavedNote';
+import { SignInMethods } from './SignInMethods';
 
 /** E-mail, senha e dispositivos conectados. */
 export function AccountSection({ user }: { user: User }) {
@@ -31,7 +32,9 @@ export function AccountSection({ user }: { user: User }) {
     <Card title={t('profile.account.title')} aria-label={t('profile.account.title')} id="conta">
       <div className="flex flex-col gap-8">
         <EmailForm user={user} />
-        <PasswordForm />
+        {/* Conta só com Google (Fase 21): a primeira senha fica em "Formas de entrar". */}
+        {user.hasPassword !== false && <PasswordForm />}
+        <SignInMethods />
         <Sessions />
       </div>
     </Card>

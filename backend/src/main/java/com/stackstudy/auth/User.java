@@ -18,7 +18,7 @@ public class User extends BaseEntity {
   @Column(nullable = false, unique = true, length = 254)
   private String email;
 
-  @Column(name = "password_hash", nullable = false, length = 100)
+  @Column(name = "password_hash", length = 100)
   private String passwordHash;
 
   @Column(nullable = false, length = 10)
@@ -89,9 +89,6 @@ public class User extends BaseEntity {
   @Column(name = "email_verified_at")
   private Instant emailVerifiedAt;
 
-  @Column(name = "google_sub", length = 255)
-  private String googleSub;
-
   public static final String ROLE_USER = "USER";
   public static final String ROLE_ADMIN = "ADMIN";
 
@@ -158,10 +155,6 @@ public class User extends BaseEntity {
     this.emailVerifiedAt = at;
   }
 
-  public void linkGoogle(String sub) {
-    this.googleSub = sub;
-  }
-
   public String getNickname() {
     return nickname;
   }
@@ -206,8 +199,9 @@ public class User extends BaseEntity {
     return emailVerifiedAt;
   }
 
-  public String getGoogleSub() {
-    return googleSub;
+  /** Conta criada pelo Google ainda sem senha (Fase 21): entra só pelo Google. */
+  public boolean hasPassword() {
+    return passwordHash != null;
   }
 
   public void changeEmail(String email) {

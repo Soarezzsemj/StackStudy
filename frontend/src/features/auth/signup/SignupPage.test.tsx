@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { routes } from '@/app/router';
+import * as navigation from '@/lib/navigation';
 import { useAuthStore } from '@/stores/authStore';
 import { jsonResponse, mockApi, renderWithProviders, testUser } from '@/test/utils';
 import {
@@ -226,12 +227,20 @@ describe('Cadastro em 3 passos', () => {
     );
   });
 
-  it('com a flag do Google ligada, mostra o botão', async () => {
+  it('com a flag do Google ligada, mostra o botão (que leva ao fluxo no servidor)', async () => {
+    const go = vi.spyOn(navigation, 'goTo').mockImplementation(() => undefined);
     setup({ 'GET /api/auth/config': () => jsonResponse(200, { ...config, googleEnabled: true }) });
-    expect(await screen.findByRole('link', { name: 'Continuar com Google' })).toHaveAttribute(
-      'href',
-      '/api/auth/google/start',
-    );
+    await userEvent.click(await screen.findByRole('button', { name: 'Continuar com o Google' }));
+    expect(go).toHaveBeenCalledWith('/api/auth/google/start');
+    expect(screen.getByRole('button', { name: 'Abrindo o Google…' })).toBeDisabled();
+  });
+
+  it('sem a flag, nenhum botão do Google', async () => {
+    setup();
+    expect(await screen.findByLabelText('E-mail')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Continuar com o Google' }),
+    ).not.toBeInTheDocument();
   });
 });
 
