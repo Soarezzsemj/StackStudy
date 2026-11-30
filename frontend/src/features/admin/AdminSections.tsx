@@ -560,6 +560,12 @@ export function AiUsageAdminCard({
               <p className="text-sm text-text-secondary">
                 {t('admin.ai.activeUsers', { count: s.activeUsers30d })}
               </p>
+              <p className="text-sm text-text-secondary">
+                {t('admin.ai.questions', {
+                  saved: n(s.questionsSaved30d ?? 0),
+                  reported: n(s.questionReports30d ?? 0),
+                })}
+              </p>
             </div>
             <ul className="m-0 flex list-none flex-col gap-1 p-0 text-sm">
               {(['FREE', 'STUDENT', 'PRO'] as const).map((plan) => (

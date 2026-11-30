@@ -122,6 +122,43 @@ class AiUsageRepository {
     return rows.isEmpty() ? null : rows.get(0);
   }
 
+  /**
+   * Geração já confirmada que teve uma segunda etapa (Fase 19): soma os tokens e a duração dela.
+   */
+  void addFollowUp(UUID id, UUID userId, int tokensIn, int tokensOut, long durationMs) {
+    jdbc.update(
+        "UPDATE ai_usage SET tokens_in = tokens_in + ?, tokens_out = tokens_out + ?,"
+            + " duration_ms = coalesce(duration_ms, 0) + ? WHERE id = ? AND user_id = ?",
+        tokensIn,
+        tokensOut,
+        (int) Math.min(Integer.MAX_VALUE, durationMs),
+        id,
+        userId);
+  }
+
+  /**
+   * SUCCEEDED → REFUNDED (segunda etapa falhou, Fase 19), uma vez só; devolve o que precisa sair
+   * das contagens.
+   */
+  Held markSucceededRefunded(
+      UUID id, UUID userId, String errorCode, int tokensIn, int tokensOut, long durationMs) {
+    List<Held> rows =
+        jdbc.query(
+            "UPDATE ai_usage SET status = 'REFUNDED', error_code = ?,"
+                + " tokens_in = tokens_in + ?, tokens_out = tokens_out + ?,"
+                + " duration_ms = coalesce(duration_ms, 0) + ?"
+                + " WHERE id = ? AND user_id = ? AND status = 'SUCCEEDED'"
+                + " RETURNING id, units, period_start, global_period",
+            (rs, i) -> held(rs),
+            errorCode,
+            tokensIn,
+            tokensOut,
+            (int) Math.min(Integer.MAX_VALUE, durationMs),
+            id,
+            userId);
+    return rows.isEmpty() ? null : rows.get(0);
+  }
+
   /** Reservas do usuário presas desde antes de {@code before} (servidor caiu): viram REFUNDED. */
   List<Held> refundStale(UUID userId, Instant before, Instant now) {
     return jdbc.query(

@@ -86,6 +86,27 @@ public class AiQuotaService {
     }
   }
 
+  /** Segunda etapa de uma geração já cobrada deu certo: só acrescenta tokens e duração. */
+  @Transactional
+  public void recordFollowUp(
+      UUID usageId, UUID userId, int tokensIn, int tokensOut, long durationMs) {
+    usage.addFollowUp(usageId, userId, tokensIn, tokensOut, durationMs);
+  }
+
+  /**
+   * Segunda etapa falhou: devolve as unidades da geração já confirmada (uma vez só). Usado pela
+   * leitura de material em duas etapas (Fase 19), que cobra uma geração só.
+   */
+  @Transactional
+  public void refundConfirmed(
+      UUID usageId, UUID userId, String errorCode, int tokensIn, int tokensOut, long durationMs) {
+    Held held =
+        usage.markSucceededRefunded(usageId, userId, errorCode, tokensIn, tokensOut, durationMs);
+    if (held != null) {
+      release(userId, held);
+    }
+  }
+
   @Transactional(readOnly = true)
   public int used(UUID userId, LocalDate period) {
     return usage.usedByUser(userId, period);

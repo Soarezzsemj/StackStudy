@@ -21,7 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Uso da IA para o painel do admin: só agregados (dia, tipo, unidades, tokens). Nada de conteúdo,
- * e-mail ou id de usuário. 5 consultas fixas.
+ * e-mail ou id de usuário. 6 consultas fixas.
  */
 @Service
 public class AiAdminService {
@@ -106,6 +106,21 @@ public class AiAdminService {
             rs -> rs.next() ? rs.getInt(1) : 0,
             Date.valueOf(globalPeriod));
 
+    // Fase 19: questões salvas e marcadas "com erro" (só contagens, nunca o conteúdo).
+    int[] questions = new int[2];
+    jdbc.query(
+        "SELECT count(*) FILTER (WHERE created_at >= ?) AS saved,"
+            + " count(*) FILTER (WHERE reported_at >= ?) AS reported FROM quiz_questions"
+            + " WHERE created_at >= ? OR reported_at >= ?",
+        rs -> {
+          questions[0] = rs.getInt("saved");
+          questions[1] = rs.getInt("reported");
+        },
+        since,
+        since,
+        since,
+        since);
+
     Map<Plan, String> models = new EnumMap<>(Plan.class);
     for (Plan plan : Plan.values()) {
       AiRouter.Route route = router.route(plan);
@@ -122,6 +137,8 @@ public class AiAdminService {
         active == null ? 0 : active,
         models,
         List.copyOf(byDay.values()),
-        kinds);
+        kinds,
+        questions[0],
+        questions[1]);
   }
 }

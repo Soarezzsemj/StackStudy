@@ -150,7 +150,19 @@
     "AI_QUOTA_EXCEEDED": "You have used all AI generations for this month. The limit renews on the 1st.",
     "AI_CONSENT_REQUIRED": "Before using AI, read and accept the use of third-party AI.",
     "AI_CONSENT_OUTDATED": "The consent text has changed. Reload and read the new version.",
-    "AI_INVALID_OUTPUT": "The AI could not produce a valid answer for this material. Nothing was taken from your limit."
+    "AI_INVALID_OUTPUT": "The AI could not produce a valid answer for this material. Nothing was taken from your limit.",
+    "AI_TOO_FEW_ITEMS": "The AI returned too few valid items for this material. Nothing was charged; try again or pick other topics.",
+    "MATERIAL_TOO_LARGE": "The file is over your plan limit.",
+    "MATERIAL_TOO_MANY_PAGES": "The file has more pages or slides than your plan allows.",
+    "MATERIAL_UNSUPPORTED_TYPE": "Send a real PDF, PPTX or DOCX file (files with macros or old formats are not accepted).",
+    "MATERIAL_ENCRYPTED": "The file is password protected. Remove the password and send it again.",
+    "MATERIAL_UNREADABLE": "We could not read this file. It may be damaged.",
+    "MATERIAL_NO_TEXT": "No text was found in the file (it may be only images, like a scanned PDF).",
+    "MATERIAL_TIMEOUT": "Reading the file took too long. Try a smaller file.",
+    "MATERIAL_TICKET_INVALID": "The material reading expired or was already used. Read the material again to generate.",
+    "QUIZ_ALREADY_ANSWERED": "This question was already answered.",
+    "QUIZ_NOTHING_TO_RETRY": "There are no wrong answers in this quiz.",
+    "QUIZ_LIMIT_REACHED": "Your question bank is full."
   },
   "pages": {
     "cockpit": {
@@ -1374,7 +1386,8 @@
       "generations": "Generations",
       "refunded": "Refunded",
       "units": "Units",
-      "tokens": "Tokens (in / out)"
+      "tokens": "Tokens (in / out)",
+      "questions": "Questions: {{saved}} saved and {{reported}} flagged as wrong in the last 30 days"
     }
   },
   "roadmaps": {
@@ -2124,6 +2137,162 @@
       "revoke": "Revoke consent",
       "revokeTitle": "Revoke AI consent?",
       "revokeHint": "New generations are blocked until you accept again. Your usage history is kept and appears in \"Export my data\"."
+    }
+  },
+  "studyAi": {
+    "eyebrow": "Flashcards · Create with AI",
+    "title": "From material to study",
+    "description": "Upload your teacher's PDF, slides or document. The AI reads it and suggests flashcards and questions, each with the page it came from.",
+    "open": "Create with AI",
+    "quizzes": "Quizzes",
+    "unavailableTitle": "AI unavailable",
+    "unavailableBody": "Creating with AI is not enabled for your account yet.",
+    "consentTitle": "Before you start",
+    "copyright": "Only use material you are allowed to study with. The file and the text read are not stored and nothing is shared.",
+    "usage": {
+      "title": "This month",
+      "value": "{{used}} of {{limit}} generations",
+      "renews": "Renews on {{date}}."
+    },
+    "step1": {
+      "title": "1. Upload material",
+      "drop": "Drop a PDF, slides (PPTX) or document (DOCX)",
+      "limits": "up to {{size}} per file · up to {{pages}} pages or slides",
+      "choose": "Choose file",
+      "inputLabel": "Material file",
+      "ready": "ready to read",
+      "reading": "reading…",
+      "done": {
+        "PAGE_one": "read · {{count}} page",
+        "PAGE_other": "read · {{count}} pages",
+        "SLIDE_one": "read · {{count}} slide",
+        "SLIDE_other": "read · {{count}} slides"
+      },
+      "read": "Read material",
+      "readingButton": "Reading the material…",
+      "costHint": "Reading and generating count as one generation (uses {{cost}} of {{limit}}). It is counted when reading and returned if generation fails.",
+      "truncated": {
+        "PAGE": "The material is over your plan limit: the AI read up to page {{page}}.",
+        "SLIDE": "The material is over your plan limit: the AI read up to slide {{page}}."
+      },
+      "fileError": {
+        "type": "Send a PDF, PPTX or DOCX file.",
+        "size": "The file is over {{size}}, your plan limit.",
+        "empty": "The file is empty."
+      }
+    },
+    "step2": {
+      "title": "2. What to generate",
+      "deck": "Subject and deck",
+      "deckHint": "Cards go to this deck; questions keep its subject.",
+      "noDeck": "Choose a deck",
+      "createDeck": "New deck",
+      "generate": "Generate",
+      "flashcards": "Flashcards",
+      "questions": "Questions",
+      "count": "Number of {{what}}",
+      "difficulty": "Difficulty",
+      "topics": "Detected topics",
+      "topicsHint": "Uncheck the ones that are not on the exam.",
+      "waiting": "Read the material to see its topics.",
+      "button": "Generate with AI (uses {{cost}} of {{limit}})",
+      "generating": "Generating…",
+      "includedHint": "Already counted when reading; returned if generation fails.",
+      "needRead": "Read a material first.",
+      "readAgain": "Read the material again"
+    },
+    "difficulty": {
+      "BASIC": "Basic",
+      "MEDIUM": "Medium",
+      "HARD": "Hard"
+    },
+    "unit": {
+      "PAGE": "p.",
+      "SLIDE": "slide"
+    },
+    "step3": {
+      "title": "3. Review and save",
+      "tabs": "Item type",
+      "empty": "Generated items show up here for you to review before saving.",
+      "tabCards": "Flashcards ({{count}})",
+      "tabQuestions": "Questions ({{count}})",
+      "cardsList": "Generated flashcards",
+      "questionsList": "Generated questions",
+      "noCards": "No flashcards in this generation.",
+      "noQuestions": "No questions in this generation.",
+      "include": "Include this item",
+      "front": "Front",
+      "back": "Back",
+      "statement": "Question",
+      "options": "Options (mark the correct one)",
+      "option": "Option {{letter}}",
+      "markCorrect": "Option {{letter}} is correct",
+      "correct": "(correct)",
+      "explanation": "Explanation",
+      "edit": "Edit",
+      "done": "Done",
+      "source": "Source: {{name}} · {{unit}} {{number}}",
+      "material": "material",
+      "discarded_one": "{{count}} item was discarded for failing validation.",
+      "discarded_other": "{{count}} items were discarded for failing validation.",
+      "invalid": "Check the selected items: fill everything in and use 4 different options.",
+      "addCards_one": "Add {{count}} card to deck",
+      "addCards_other": "Add {{count}} cards to deck",
+      "cardsAdded_one": "{{count}} card added to the deck.",
+      "cardsAdded_other": "{{count}} cards added to the deck.",
+      "needDeck": "Choose a deck in step 2 to add the cards.",
+      "saveQuestions": "Save questions",
+      "savedButton": "Questions saved",
+      "saved": "Questions saved to your question bank.",
+      "startQuiz": "Take quiz",
+      "warning": "AI can make mistakes. Review before studying: each item shows where it came from."
+    }
+  },
+  "quiz": {
+    "eyebrow": "Flashcards · Quiz",
+    "title": "Quiz",
+    "historyTitle": "Quizzes",
+    "progress": "Question {{current}} of {{total}}",
+    "progressLabel": "{{answered}} of {{total}} questions answered",
+    "confirm": "Answer",
+    "next": "Next question",
+    "seeResult": "See result",
+    "right": "Correct!",
+    "wrong": "Wrong",
+    "correctAnswer": "Correct answer: {{text}}",
+    "yourAnswer": "Your answer: {{text}}",
+    "explanation": "Explanation",
+    "report": "Flag question as wrong",
+    "reported": "Question flagged. Thank you!",
+    "history": {
+      "title": "History",
+      "empty": "No quizzes yet",
+      "emptyBody": "Create questions with AI from your material and take your first quiz.",
+      "inProgress": "In progress: {{answered}} of {{total}}",
+      "retry": "Retry",
+      "review": "Review",
+      "continue": "Continue",
+      "openLabel": "Open quiz from {{date}}"
+    },
+    "result": {
+      "title": "Result",
+      "score": "{{correct}} of {{total}} correct",
+      "byTopic": "Score by topic",
+      "topicRow": "{{correct}} of {{answered}}",
+      "topicLabel": "{{topic}}: {{percent}}% correct",
+      "wrongTitle": "Questions you missed",
+      "none": "You got them all right!",
+      "all": "All answers and the answer key",
+      "retry": "Retry only the ones I missed",
+      "newQuiz": "New quiz",
+      "costHint": "\"Retry only the ones I missed\" and \"Create flashcards from my mistakes\" do not use AI. \"New quiz\" generates new questions and uses {{cost}} generation.",
+      "flashcards": "Create flashcards from my mistakes",
+      "flashcardsHint_one": "One card for the missed question, with the answer and explanation. No AI.",
+      "flashcardsHint_other": "One card for each of the {{count}} missed questions, with the answer and explanation. No AI.",
+      "deck": "Deck",
+      "createCards": "Create cards",
+      "created_one": "{{count}} card created in the deck.",
+      "created_other": "{{count}} cards created in the deck."
     }
   }
 }

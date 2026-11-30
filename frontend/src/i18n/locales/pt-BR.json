@@ -150,7 +150,19 @@
     "AI_QUOTA_EXCEEDED": "Você usou todas as gerações de IA deste mês. O limite renova no dia 1º.",
     "AI_CONSENT_REQUIRED": "Antes de usar a IA, leia e aceite o uso de IA de terceiros.",
     "AI_CONSENT_OUTDATED": "O texto do consentimento mudou. Recarregue e leia a versão nova.",
-    "AI_INVALID_OUTPUT": "A IA não conseguiu gerar uma resposta válida para este material. Nada foi descontado do seu limite."
+    "AI_INVALID_OUTPUT": "A IA não conseguiu gerar uma resposta válida para este material. Nada foi descontado do seu limite.",
+    "AI_TOO_FEW_ITEMS": "A IA devolveu poucos itens válidos para este material. Nada foi cobrado; tente de novo ou escolha outros tópicos.",
+    "MATERIAL_TOO_LARGE": "O arquivo passa do limite do seu plano.",
+    "MATERIAL_TOO_MANY_PAGES": "O arquivo tem mais páginas ou slides que o limite do seu plano.",
+    "MATERIAL_UNSUPPORTED_TYPE": "Envie um PDF, PPTX ou DOCX de verdade (arquivos com macro ou formatos antigos não são aceitos).",
+    "MATERIAL_ENCRYPTED": "O arquivo está protegido por senha. Tire a senha e envie de novo.",
+    "MATERIAL_UNREADABLE": "Não foi possível ler este arquivo. Ele pode estar corrompido.",
+    "MATERIAL_NO_TEXT": "Não encontramos texto no arquivo (talvez seja só imagem, como um PDF escaneado).",
+    "MATERIAL_TIMEOUT": "A leitura do arquivo demorou demais. Tente um arquivo menor.",
+    "MATERIAL_TICKET_INVALID": "A leitura do material venceu ou já foi usada. Leia o material de novo para gerar.",
+    "QUIZ_ALREADY_ANSWERED": "Esta questão já foi respondida.",
+    "QUIZ_NOTHING_TO_RETRY": "Não há questões erradas neste questionário.",
+    "QUIZ_LIMIT_REACHED": "Seu banco de questões chegou ao limite."
   },
   "pages": {
     "cockpit": {
@@ -1374,7 +1386,8 @@
       "generations": "Gerações",
       "refunded": "Devolvidas",
       "units": "Unidades",
-      "tokens": "Tokens (entrada / saída)"
+      "tokens": "Tokens (entrada / saída)",
+      "questions": "Questões: {{saved}} salvas e {{reported}} marcadas com erro nos últimos 30 dias"
     }
   },
   "roadmaps": {
@@ -2124,6 +2137,162 @@
       "revoke": "Revogar consentimento",
       "revokeTitle": "Revogar o consentimento de IA?",
       "revokeHint": "Novas gerações ficam bloqueadas até você aceitar de novo. O histórico de uso continua guardado e aparece em \"Exportar meus dados\"."
+    }
+  },
+  "studyAi": {
+    "eyebrow": "Flashcards · Criar com IA",
+    "title": "Do material ao estudo",
+    "description": "Envie o PDF, os slides ou o documento do professor. A IA lê o conteúdo e propõe flashcards e questões, cada um com a página de origem.",
+    "open": "Criar com IA",
+    "quizzes": "Questionários",
+    "unavailableTitle": "IA indisponível",
+    "unavailableBody": "A criação com IA ainda não está liberada para a sua conta.",
+    "consentTitle": "Antes de começar",
+    "copyright": "Use só material que você pode usar para estudar. O arquivo e o texto lido não ficam guardados e nada é compartilhado.",
+    "usage": {
+      "title": "Uso deste mês",
+      "value": "{{used}} de {{limit}} gerações",
+      "renews": "Renova em {{date}}."
+    },
+    "step1": {
+      "title": "1. Enviar material",
+      "drop": "Arraste um PDF, slides (PPTX) ou documento (DOCX)",
+      "limits": "até {{size}} por arquivo · até {{pages}} páginas ou slides",
+      "choose": "Escolher arquivo",
+      "inputLabel": "Arquivo do material",
+      "ready": "pronto para ler",
+      "reading": "lendo…",
+      "done": {
+        "PAGE_one": "lido · {{count}} página",
+        "PAGE_other": "lido · {{count}} páginas",
+        "SLIDE_one": "lido · {{count}} slide",
+        "SLIDE_other": "lido · {{count}} slides"
+      },
+      "read": "Ler material",
+      "readingButton": "Lendo o material…",
+      "costHint": "Ler e gerar contam como uma geração (usa {{cost}} de {{limit}}). Ela é contada ao ler e volta se a geração falhar.",
+      "truncated": {
+        "PAGE": "O material passa do limite do seu plano: a IA leu até a página {{page}}.",
+        "SLIDE": "O material passa do limite do seu plano: a IA leu até o slide {{page}}."
+      },
+      "fileError": {
+        "type": "Envie um arquivo PDF, PPTX ou DOCX.",
+        "size": "O arquivo passa de {{size}}, o limite do seu plano.",
+        "empty": "O arquivo está vazio."
+      }
+    },
+    "step2": {
+      "title": "2. O que gerar",
+      "deck": "Matéria e deck",
+      "deckHint": "As cartas vão para este deck; as questões ficam com a matéria dele.",
+      "noDeck": "Escolha um deck",
+      "createDeck": "Novo deck",
+      "generate": "Gerar",
+      "flashcards": "Flashcards",
+      "questions": "Questões",
+      "count": "Quantidade de {{what}}",
+      "difficulty": "Dificuldade",
+      "topics": "Tópicos detectados",
+      "topicsHint": "Desmarque os que não caem na prova.",
+      "waiting": "Leia o material para ver os tópicos.",
+      "button": "Gerar com IA (usa {{cost}} de {{limit}})",
+      "generating": "Gerando…",
+      "includedHint": "Já contado ao ler o material; volta se a geração falhar.",
+      "needRead": "Leia um material primeiro.",
+      "readAgain": "Ler o material de novo"
+    },
+    "difficulty": {
+      "BASIC": "Básico",
+      "MEDIUM": "Médio",
+      "HARD": "Difícil"
+    },
+    "unit": {
+      "PAGE": "pág.",
+      "SLIDE": "slide"
+    },
+    "step3": {
+      "title": "3. Revisar e salvar",
+      "tabs": "Tipo de item",
+      "empty": "Os itens gerados aparecem aqui para você revisar antes de salvar.",
+      "tabCards": "Flashcards ({{count}})",
+      "tabQuestions": "Questões ({{count}})",
+      "cardsList": "Flashcards gerados",
+      "questionsList": "Questões geradas",
+      "noCards": "Nenhum flashcard nesta geração.",
+      "noQuestions": "Nenhuma questão nesta geração.",
+      "include": "Incluir este item",
+      "front": "Frente",
+      "back": "Verso",
+      "statement": "Enunciado",
+      "options": "Alternativas (marque a correta)",
+      "option": "Alternativa {{letter}}",
+      "markCorrect": "Alternativa {{letter}} é a correta",
+      "correct": "(correta)",
+      "explanation": "Explicação",
+      "edit": "Editar",
+      "done": "Concluir",
+      "source": "Fonte: {{name}} · {{unit}} {{number}}",
+      "material": "material",
+      "discarded_one": "{{count}} item foi descartado por não passar na validação.",
+      "discarded_other": "{{count}} itens foram descartados por não passar na validação.",
+      "invalid": "Revise os itens marcados: preencha tudo e use 4 alternativas diferentes.",
+      "addCards_one": "Adicionar {{count}} carta ao deck",
+      "addCards_other": "Adicionar {{count}} cartas ao deck",
+      "cardsAdded_one": "{{count}} carta adicionada ao deck.",
+      "cardsAdded_other": "{{count}} cartas adicionadas ao deck.",
+      "needDeck": "Escolha um deck no passo 2 para adicionar as cartas.",
+      "saveQuestions": "Salvar questões",
+      "savedButton": "Questões salvas",
+      "saved": "Questões salvas no seu banco de questões.",
+      "startQuiz": "Fazer questionário",
+      "warning": "A IA pode errar. Revise antes de estudar: cada item mostra de onde veio no seu material."
+    }
+  },
+  "quiz": {
+    "eyebrow": "Flashcards · Questionário",
+    "title": "Questionário",
+    "historyTitle": "Questionários",
+    "progress": "Questão {{current}} de {{total}}",
+    "progressLabel": "{{answered}} de {{total}} questões respondidas",
+    "confirm": "Responder",
+    "next": "Próxima questão",
+    "seeResult": "Ver resultado",
+    "right": "Certo!",
+    "wrong": "Errado",
+    "correctAnswer": "Resposta correta: {{text}}",
+    "yourAnswer": "Sua resposta: {{text}}",
+    "explanation": "Explicação",
+    "report": "Marcar questão com erro",
+    "reported": "Questão marcada com erro. Obrigado!",
+    "history": {
+      "title": "Histórico",
+      "empty": "Nenhum questionário ainda",
+      "emptyBody": "Crie questões com IA a partir do seu material e faça o primeiro questionário.",
+      "inProgress": "Em andamento: {{answered}} de {{total}}",
+      "retry": "Refazer",
+      "review": "Revisar",
+      "continue": "Continuar",
+      "openLabel": "Abrir questionário de {{date}}"
+    },
+    "result": {
+      "title": "Resultado",
+      "score": "{{correct}} de {{total}} acertos",
+      "byTopic": "Acertos por tópico",
+      "topicRow": "{{correct}} de {{answered}}",
+      "topicLabel": "{{topic}}: {{percent}}% de acerto",
+      "wrongTitle": "Questões que você errou",
+      "none": "Você acertou todas!",
+      "all": "Todas as respostas e o gabarito",
+      "retry": "Refazer só as que errei",
+      "newQuiz": "Novo questionário",
+      "costHint": "\"Refazer só as que errei\" e \"Criar flashcards dos meus erros\" não usam IA. \"Novo questionário\" gera questões novas e usa {{cost}} geração.",
+      "flashcards": "Criar flashcards dos meus erros",
+      "flashcardsHint_one": "Uma carta para a questão errada, com a resposta e a explicação. Não usa IA.",
+      "flashcardsHint_other": "Uma carta para cada uma das {{count}} questões erradas, com a resposta e a explicação. Não usa IA.",
+      "deck": "Deck",
+      "createCards": "Criar cartas",
+      "created_one": "{{count}} carta criada no deck.",
+      "created_other": "{{count}} cartas criadas no deck."
     }
   }
 }

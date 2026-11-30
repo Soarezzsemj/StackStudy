@@ -127,6 +127,24 @@ public class DataExportService {
         "aiUsageMonthly",
         "SELECT period_start, units_used FROM ai_usage_monthly WHERE user_id = ?"
             + " ORDER BY period_start");
+    // IA no material (Fase 19): tickets da geração em duas etapas (sem conteúdo do material, que
+    // nunca é guardado), banco de questões, alternativas, tentativas e respostas.
+    QUERIES.put(
+        "aiMaterialTickets",
+        "SELECT id, page_count, created_at, expires_at, used_at FROM ai_material_tickets"
+            + " WHERE user_id = ? ORDER BY created_at");
+    QUERIES.put(
+        "quizQuestions", "SELECT * FROM quiz_questions WHERE user_id = ? ORDER BY created_at");
+    QUERIES.put(
+        "quizOptions",
+        "SELECT o.* FROM quiz_options o JOIN quiz_questions q ON q.id = o.question_id"
+            + " WHERE q.user_id = ? ORDER BY o.question_id, o.position");
+    QUERIES.put(
+        "quizAttempts", "SELECT * FROM quiz_attempts WHERE user_id = ? ORDER BY created_at");
+    QUERIES.put(
+        "quizAnswers",
+        "SELECT i.* FROM quiz_attempt_items i JOIN quiz_attempts a ON a.id = i.attempt_id"
+            + " WHERE a.user_id = ? ORDER BY i.attempt_id, i.position");
     // Métricas de operação (Fase 8): dias com atividade e, para admins, acessos ao painel.
     QUERIES.put(
         "activityDays", "SELECT day FROM user_activity_daily WHERE user_id = ? ORDER BY day");

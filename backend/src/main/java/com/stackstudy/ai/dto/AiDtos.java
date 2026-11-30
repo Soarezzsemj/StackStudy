@@ -86,5 +86,7 @@ public final class AiDtos {
       int activeUsers30d,
       Map<Plan, String> models,
       List<AdminAiDay> days,
-      List<AdminAiKind> kinds) {}
+      List<AdminAiKind> kinds,
+      int questionsSaved30d,
+      int questionReports30d) {}
 }

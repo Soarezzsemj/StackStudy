@@ -491,6 +491,79 @@ No Perfil aparece "Uso de IA"; aceite o consentimento e gere pelo Swagger
 (`POST /api/ai/flashcards` com `{ "text": "...", "count": 5 }`): volta o rascunho fixo do Fake e o
 uso sobe 1.
 
+## 14. IA no material (PDF, slides, documentos) e questionário
+
+Fica atrás da mesma chave da IA (`AI_ENABLED` + convidados + kill switch + consentimento + cota).
+Desligada, `/api/ai/material/**` e `/api/ai/quiz/**` respondem 404 e a tela não aparece.
+
+### Retenção do material: `AI_MATERIAL_RETENTION=none`
+
+**Nada do material fica guardado.** É uma regra fixa do código (constante
+`MaterialProperties.AI_MATERIAL_RETENTION = "none"`, não é variável):
+
+- O arquivo chega como corpo cru da requisição, vai para um **temporário** do contêiner e é apagado
+  no fim da mesma requisição (sucesso ou erro). Não existe tabela, coluna nem disco com o arquivo.
+- O texto extraído só existe **na memória** durante a chamada à IA. Nunca vai para log (os logs têm
+  só metadados: usuário, tipo, modelo, tokens, duração, resultado).
+- Fica salvo só o que o estudante **aprovou**: cartas no deck (tabela `cards`) e questões no banco
+  de questões (`quiz_questions`, `quiz_options`), com a fonte (página/slide e nome do arquivo).
+- O ticket entre as duas etapas (`ai_material_tickets`) guarda só o SHA-256 do arquivo, o número de
+  páginas e os horários; vence em 30 min e é apagado na próxima leitura do mesmo usuário.
+- O material tem direitos autorais: não há compartilhamento em nenhuma parte; a tela avisa.
+
+### Como uma geração é cobrada (1 unidade, tipo `QUIZ`)
+
+1. **Ler o material** (`POST /api/ai/material/analyze`): confere visibilidade, pausa,
+   consentimento e cota **antes** de receber o arquivo; recusa pelo `Content-Length` (e por contador,
+   sem ele) acima do limite do plano; tipo pelo conteúdo; páginas/slides antes de extrair; extrai;
+   pede os tópicos. **A unidade é cobrada aqui** e sai um ticket de uso único.
+2. **Gerar** (`POST /api/ai/material/generate?ticket=...`): o navegador reenvia o mesmo arquivo
+   (conferido pelo hash). **Não cobra de novo.** Se a IA falhar, vier fora do esquema ou sobrar
+   pouco item válido, a unidade da etapa 1 **volta**. Ticket vencido/usado = 409, ler de novo.
+3. Refazer os erros, criar flashcards dos erros e revisar tentativas antigas **não** usam IA.
+   "Novo questionário" = nova leitura = 1 unidade.
+
+### Proteções na leitura
+
+PDFBox (PDF) e Apache POI (PPTX/DOCX), no próprio servidor. Tipo pelo conteúdo (a extensão só
+precisa concordar); arquivo com senha recusado (PDF e OOXML criptografado); `.pptm/.docm`/macro
+recusados; entradas do zip (3000) e tamanho descompactado **real** (200 MB) limitados (anti zip
+bomb); tempo limite de 20 s; no máximo 2 leituras ao mesmo tempo por instância (memória do Render
+Free; a terceira recebe `AI_BUSY`); 20 leituras por usuário por hora. PDF escaneado (só imagem) =
+`MATERIAL_NO_TEXT` (não há OCR). Nenhum link externo é seguido.
+
+### Limites por plano
+
+| Plano | Tamanho | Páginas/slides | Texto enviado à IA |
+| --- | --- | --- | --- |
+| FREE | `AI_MATERIAL_FREE_MAX_SIZE` = `5MB` | `AI_MATERIAL_FREE_MAX_PAGES` = `20` | `AI_MATERIAL_FREE_MAX_CHARS` = `60000` |
+| STUDENT | `AI_MATERIAL_STUDENT_MAX_SIZE` = `20MB` | `AI_MATERIAL_STUDENT_MAX_PAGES` = `100` | `AI_MATERIAL_STUDENT_MAX_CHARS` = `200000` |
+| PRO | `AI_MATERIAL_PRO_MAX_SIZE` = `50MB` | `AI_MATERIAL_PRO_MAX_PAGES` = `300` | `AI_MATERIAL_PRO_MAX_CHARS` = `400000` |
+
+Texto acima do limite: a IA lê até a última página que coube e a tela avisa. `AI_MATERIAL_EXTRACTION_TIMEOUT`
+(padrão `PT20S`) muda o tempo limite. DOCX: a página vem das quebras que o Word grava, então é
+aproximada para arquivos feitos em outros editores.
+
+**Atenção ao proxy da Vercel**: o envio passa pelo rewrite `/api/(.*)` da Vercel. Confira no painel
+da Vercel o tamanho máximo de corpo aceito pelos rewrites externos antes de abrir os limites de 20 MB
+ou 50 MB (o plano grátis usa 5 MB). Se a Vercel recusar, o navegador recebe um erro da própria Vercel
+(não o JSON da API).
+
+### Testar localmente com o Fake
+
+`.env`: `AI_ENABLED=true`, `AI_OPEN_TO_ALL=true`, `AI_FREE_PROVIDER=fake`; `docker compose up`.
+Em Flashcards › **Criar com IA**: aceite o consentimento, envie um PDF/PPTX/DOCX com texto, clique
+em "Ler material" (o Fake devolve 3 tópicos fixos; o medidor sobe 1), escolha tópicos, quantidades e
+dificuldade e gere (o Fake monta itens válidos nos tópicos escolhidos, com fonte dentro das
+páginas). Revise, "Adicionar cartas ao deck", "Salvar questões" e "Fazer questionário". No fim,
+"Refazer só as que errei" e "Criar flashcards dos meus erros" não mexem no medidor.
+
+### Admin
+
+O cartão "Uso de IA" do Admin: Status mostra quantas questões foram salvas e quantas foram marcadas
+"com erro" nos últimos 30 dias, **só a contagem** (nunca o enunciado). Para ver uma questão marcada
+específica, só pelo banco (`quiz_questions.reported_at`).
+
 ## O que fazer se…
 
 **O primeiro acesso demora muito (cold start).**
@@ -578,6 +651,7 @@ Quando o cold start incomodar, troque o plano do Render: serviço → **Settings
 | `AI_ENABLED`, `AI_KILL_SWITCH`, `AI_ALLOWED_EMAILS`, `AI_OPEN_TO_ALL` | não | IA desligada por padrão; convidados e pausa. Ver "IA". |
 | `GEMINI_API_KEY`, `GEMINI_PAID_API_KEY` | não | Chaves do Gemini (nível gratuito e pago). Sem chave = provedor indisponível. Ver "IA". |
 | `AI_*_PROVIDER`, `AI_*_MODEL`, `AI_*_PAID_TIER`, `AI_*_MONTHLY_UNITS`, `AI_COST_UNITS`, `AI_GLOBAL_MONTHLY_UNITS`, `AI_CONSENT_VERSION` | não | Modelos, limites e custos por plano, teto global e versão do consentimento. STUDENT/PRO fora do nível pago **impede o boot**. Ver "IA". |
+| `AI_MATERIAL_{FREE,STUDENT,PRO}_MAX_SIZE` / `_MAX_PAGES` / `_MAX_CHARS`, `AI_MATERIAL_EXTRACTION_TIMEOUT` | não | Limites do envio de material por plano (padrão 5/20/50 MB, 20/100/300 páginas). O material nunca é guardado (`AI_MATERIAL_RETENTION=none`, fixo). Ver "IA no material". |
 | `ROADMAPS_PREMIUM_ENABLED` | não | `false` (padrão): roadmaps todos grátis. `true` bloqueia as etapas PREMIUM; não ligue antes de existir assinatura. Ver "Roadmaps". |
 | `TERMS_VERSION`, `PRIVACY_VERSION`, `MIN_AGE`, `APP_URL` | não | Cadastro: versões do aceite (padrão `1.0`), idade mínima (padrão 18) e endereço do frontend. Ver "Cadastro". |
 | `EMAIL_VERIFICATION_ENABLED`, `PROFILE_PHOTO_ENABLED`, `AUTH_GOOGLE_*` | não | Desligados por padrão; ligar exige provedor/armazenamento/credenciais (o boot falha sem eles). Ver "Cadastro". |

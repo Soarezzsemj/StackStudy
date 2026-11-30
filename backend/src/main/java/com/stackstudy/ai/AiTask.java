@@ -19,4 +19,12 @@ public interface AiTask<T> {
 
   /** Converte a resposta que já passou pelo esquema. Só texto puro: nada é executado. */
   T read(JsonNode valid);
+
+  /**
+   * O resultado lido serve? Falso (ex.: quase todos os itens descartados na validação) conta como
+   * resposta inválida: uma nova tentativa e, persistindo, AI_TOO_FEW_ITEMS sem cobrar.
+   */
+  default boolean acceptable(T value) {
+    return true;
+  }
 }

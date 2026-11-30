@@ -31,7 +31,22 @@ class AiDisabledIntegrationTest extends IntegrationTest {
           api.get("/api/ai/consent"),
           api.post("/api/ai/consent", Map.of("version", "0.1")),
           api.delete("/api/ai/consent"),
-          api.post("/api/ai/flashcards", Map.of("text", "Revolução Francesa"))
+          api.post("/api/ai/flashcards", Map.of("text", "Revolução Francesa")),
+          // Fase 19: material e questionário.
+          api.get("/api/ai/material/config"),
+          api.post(
+              "/api/ai/material/cards",
+              Map.of(
+                  "deckId",
+                  java.util.UUID.randomUUID(),
+                  "cards",
+                  java.util.List.of(Map.of("front", "a", "back", "b")))),
+          api.get("/api/ai/quiz/attempts"),
+          api.get("/api/ai/quiz/topics"),
+          api.get("/api/ai/quiz/attempts/" + java.util.UUID.randomUUID()),
+          api.post(
+              "/api/ai/quiz/attempts",
+              Map.of("questionIds", java.util.List.of(java.util.UUID.randomUUID())))
         }) {
       r.andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("NOT_FOUND"));
     }

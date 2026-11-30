@@ -43,6 +43,43 @@ public sealed interface AiSchema {
     return new IntegerSchema(min, max);
   }
 
+  /**
+   * Lista tolerante: pede ao provedor itens no formato {@code items} (até {@code maxItems}), mas só
+   * confere que veio uma lista. Cada item é conferido depois, um a um ({@link #validItem}), e o
+   * inválido é descartado em vez de derrubar a resposta inteira (Fase 19).
+   */
+  static ItemsSchema items(AiSchema items, int maxItems) {
+    return new ItemsSchema(items, maxItems);
+  }
+
+  record ItemsSchema(AiSchema items, int maxItems) implements AiSchema {
+
+    /** Limite do que se lê de uma lista (o modelo às vezes manda mais do que o pedido). */
+    public int readLimit() {
+      return maxItems * 2;
+    }
+
+    public boolean validItem(JsonNode item) {
+      return items.validate(item).isEmpty();
+    }
+
+    @Override
+    public void check(JsonNode node, String path, List<String> errors) {
+      if (node == null || !node.isArray()) {
+        errors.add(path + ": expected array");
+      }
+    }
+
+    @Override
+    public Map<String, Object> toJsonSchema() {
+      Map<String, Object> out = new LinkedHashMap<>();
+      out.put("type", "ARRAY");
+      out.put("items", items.toJsonSchema());
+      out.put("maxItems", maxItems);
+      return out;
+    }
+  }
+
   /** Objeto: todos os campos obrigatórios, nenhum extra (a ordem do mapa é a da resposta). */
   record ObjectSchema(Map<String, AiSchema> properties) implements AiSchema {
     public ObjectSchema {

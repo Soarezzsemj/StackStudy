@@ -26,6 +26,7 @@ import com.stackstudy.plan.PlanService;
 import com.stackstudy.session.DeepWorkStatsService;
 import java.time.Clock;
 import java.time.Duration;
+import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.UUID;
@@ -57,7 +58,7 @@ public class AiService {
   static final int MAX_ATTEMPTS = 2;
 
   /** Resultado de uma geração e a cota depois dela. */
-  public record Generated<T>(T value, UsageAfter usage) {}
+  public record Generated<T>(T value, UsageAfter usage, UUID usageId) {}
 
   private final AiProperties properties;
   private final AiAccess access;
@@ -160,7 +161,115 @@ public class AiService {
   // Geração
   // ---------------------------------------------------------------------------
 
+  /** Usuário pronto para gerar e o plano dele (limites do material dependem do plano). */
+  public record Ready(UUID userId, Plan plan) {}
+
+  /**
+   * Checagens baratas ANTES de ler um material (Fase 19): IA visível (404), pausa (AI_BUSY),
+   * consentimento (AI_CONSENT_REQUIRED), provedor disponível e cota com espaço para {@code kind}
+   * (AI_QUOTA_EXCEEDED). Não reserva nada: a reserva continua sendo feita em {@link #generate}.
+   */
+  public Ready precheck(AiKind kind, String tz) {
+    User user = visibleUser();
+    UUID userId = user.getId();
+    if (access.paused()) {
+      throw busy();
+    }
+    if (!consent.hasValid(userId)) {
+      throw consentRequired();
+    }
+    Plan plan = plans.planOf(userId);
+    Route route = router.route(plan);
+    if (!route.provider().available()) {
+      throw busy();
+    }
+    ZoneId zone = zoneOf(user, tz);
+    int used = quota.used(userId, AiPeriod.of(zone, clock.instant()).start());
+    if (used + properties.costOf(kind) > route.units()) {
+      throw new ApiException(ErrorCode.AI_QUOTA_EXCEEDED, "Monthly AI limit reached");
+    }
+    return new Ready(userId, plan);
+  }
+
+  /** Usuário logado com a IA visível (senão 404), para as rotas de IA que não geram nada. */
+  public UUID requireVisible() {
+    return visibleUser().getId();
+  }
+
+  /** Plano do usuário logado (a IA precisa estar visível para ele). */
+  public Plan currentPlan() {
+    return plans.planOf(visibleUser().getId());
+  }
+
   public <T> Generated<T> generate(AiTask<T> task, String material, String tz) {
+    return generate(task, material, properties.maxInputChars(), tz);
+  }
+
+  /** Gera cobrando {@code task.kind()}; {@code maxChars} é o teto do material desta chamada. */
+  public <T> Generated<T> generate(AiTask<T> task, String material, int maxChars, String tz) {
+    Start start = start(task, material, maxChars, tz);
+    UUID userId = start.user().getId();
+    Reservation reservation = quota.reserve(userId, start.zone(), task.kind(), start.route());
+    Outcome<T> outcome = call(start, task);
+    if (outcome.ok()) {
+      quota.confirm(reservation, outcome.tokensIn(), outcome.tokensOut(), outcome.ms());
+      logCall(userId, task, start.route(), outcome, "OK", outcome.attempts());
+      return new Generated<>(
+          outcome.value(), usageAfter(start, reservation.period()), reservation.id());
+    }
+    quota.refund(
+        reservation, outcome.failure(), outcome.tokensIn(), outcome.tokensOut(), outcome.ms());
+    logCall(userId, task, start.route(), outcome, outcome.failure(), 0);
+    throw failureOf(outcome.failure());
+  }
+
+  /**
+   * Segunda etapa de uma geração JÁ cobrada ({@code chargedUsageId}, confirmada pela primeira
+   * etapa): chama o provedor sem reservar de novo. Qualquer falha (checagens, provedor, esquema,
+   * poucos itens) devolve a unidade da primeira etapa: o estudante só paga o que recebeu.
+   */
+  public <T> Generated<T> generateFollowUp(
+      UUID chargedUsageId, AiTask<T> task, String material, int maxChars, String tz) {
+    UUID currentId = currentUser.id();
+    Start start;
+    try {
+      start = start(task, material, maxChars, tz);
+    } catch (RuntimeException ex) {
+      quota.refundConfirmed(chargedUsageId, currentId, "PRECHECK", 0, 0, 0);
+      throw ex;
+    }
+    UUID userId = start.user().getId();
+    Outcome<T> outcome = call(start, task);
+    if (outcome.ok()) {
+      quota.recordFollowUp(
+          chargedUsageId, userId, outcome.tokensIn(), outcome.tokensOut(), outcome.ms());
+      logCall(userId, task, start.route(), outcome, "OK_FOLLOW_UP", outcome.attempts());
+      AiPeriod period = AiPeriod.of(start.zone(), clock.instant());
+      return new Generated<>(outcome.value(), usageAfter(start, period.start()), chargedUsageId);
+    }
+    quota.refundConfirmed(
+        chargedUsageId,
+        userId,
+        outcome.failure(),
+        outcome.tokensIn(),
+        outcome.tokensOut(),
+        outcome.ms());
+    logCall(userId, task, start.route(), outcome, outcome.failure() + "_FOLLOW_UP", 0);
+    throw failureOf(outcome.failure());
+  }
+
+  /** Tudo que foi conferido antes da reserva. */
+  private record Start(User user, ZoneId zone, Route route, String input) {}
+
+  /** Resultado da chamada ao provedor: valor ou motivo da falha (código fixo). */
+  private record Outcome<T>(
+      T value, String failure, int tokensIn, int tokensOut, long ms, int attempts) {
+    boolean ok() {
+      return failure == null;
+    }
+  }
+
+  private Start start(AiTask<?> task, String material, int maxChars, String tz) {
     User user = visibleUser();
     UUID userId = user.getId();
     RateLimiter.Decision decision =
@@ -173,15 +282,14 @@ public class AiService {
       throw busy();
     }
     if (!consent.hasValid(userId)) {
-      throw new ApiException(ErrorCode.AI_CONSENT_REQUIRED, "Accept the AI consent first");
+      throw consentRequired();
     }
     String input = AiPrompts.clean(material).strip();
     if (input.isEmpty()) {
       throw ApiException.invalidField("text", "must not be blank");
     }
-    if (input.length() > properties.maxInputChars()) {
-      throw ApiException.invalidField(
-          "text", "must be at most " + properties.maxInputChars() + " characters");
+    if (input.length() > maxChars) {
+      throw ApiException.invalidField("text", "must be at most " + maxChars + " characters");
     }
     ZoneId zone = zoneOf(user, tz);
     Plan plan = plans.planOf(userId);
@@ -195,13 +303,16 @@ public class AiService {
           route.provider().id());
       throw busy();
     }
+    return new Start(user, zone, route, input);
+  }
 
-    Reservation reservation = quota.reserve(userId, zone, task.kind(), route);
-    AiPrompts.Prompt prompt = AiPrompts.build(task.instructions(), input);
+  /** Chama o provedor (fora de transação); esquema inválido ou poucos itens = nova tentativa. */
+  private <T> Outcome<T> call(Start start, AiTask<T> task) {
+    AiPrompts.Prompt prompt = AiPrompts.build(task.instructions(), start.input());
     AiRequest request =
         new AiRequest(
             task.kind(),
-            route.model(),
+            start.route().model(),
             prompt.instructions(),
             prompt.input(),
             task.schema(),
@@ -211,47 +322,60 @@ public class AiService {
     long started = System.nanoTime();
     int tokensIn = 0;
     int tokensOut = 0;
-    String failure;
+    String failure = "INVALID_OUTPUT";
     try {
       for (int attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
-        AiResponse response = route.provider().generate(request);
+        AiResponse response = start.route().provider().generate(request);
         tokensIn += Math.max(0, response.tokensIn());
         tokensOut += Math.max(0, response.tokensOut());
         JsonNode node = parse(response.content());
         if (node != null && task.schema().validate(node).isEmpty()) {
           T value = task.read(node);
-          long ms = elapsedMs(started);
-          quota.confirm(reservation, tokensIn, tokensOut, ms);
-          logCall(userId, task, route, tokensIn, tokensOut, ms, "OK", attempt);
-          int used = quota.used(userId, reservation.period());
-          return new Generated<>(
-              value,
-              new UsageAfter(
-                  used,
-                  route.units(),
-                  Math.max(0, route.units() - used),
-                  AiPeriod.of(zone, clock.instant()).renewsAt()));
+          if (task.acceptable(value)) {
+            return new Outcome<>(value, null, tokensIn, tokensOut, elapsedMs(started), attempt);
+          }
+          failure = "TOO_FEW_ITEMS";
+        } else {
+          failure = "INVALID_OUTPUT";
         }
       }
-      failure = "INVALID_OUTPUT";
     } catch (AiProviderException ex) {
       failure = ex.reason().name();
     } catch (RuntimeException ex) {
       // Só o tipo: a mensagem poderia carregar texto do provedor ou do material.
       failure = "ERROR";
       log.error(
-          "ai_call user={} kind={} unexpected={}", userId, task.kind(), ex.getClass().getName());
+          "ai_call user={} kind={} unexpected={}",
+          start.user().getId(),
+          task.kind(),
+          ex.getClass().getName());
     }
+    return new Outcome<>(null, failure, tokensIn, tokensOut, elapsedMs(started), 0);
+  }
 
-    long ms = elapsedMs(started);
-    quota.refund(reservation, failure, tokensIn, tokensOut, ms);
-    logCall(userId, task, route, tokensIn, tokensOut, ms, failure, 0);
-    throw switch (failure) {
+  private UsageAfter usageAfter(Start start, LocalDate period) {
+    int used = quota.used(start.user().getId(), period);
+    int limit = start.route().units();
+    return new UsageAfter(
+        used,
+        limit,
+        Math.max(0, limit - used),
+        AiPeriod.of(start.zone(), clock.instant()).renewsAt());
+  }
+
+  private static ApiException failureOf(String failure) {
+    return switch (failure) {
       case "INVALID_OUTPUT", "BLOCKED" ->
           new ApiException(ErrorCode.AI_INVALID_OUTPUT, "AI could not generate a valid answer");
+      case "TOO_FEW_ITEMS" ->
+          new ApiException(ErrorCode.AI_TOO_FEW_ITEMS, "AI returned too few valid items");
       case "ERROR" -> new ApiException(ErrorCode.INTERNAL_ERROR, "Unexpected error");
       default -> busy();
     };
+  }
+
+  private static ApiException consentRequired() {
+    return new ApiException(ErrorCode.AI_CONSENT_REQUIRED, "Accept the AI consent first");
   }
 
   // ---------------------------------------------------------------------------
@@ -310,14 +434,7 @@ public class AiService {
   }
 
   private static void logCall(
-      UUID userId,
-      AiTask<?> task,
-      Route route,
-      int tokensIn,
-      int tokensOut,
-      long ms,
-      String result,
-      int attempts) {
+      UUID userId, AiTask<?> task, Route route, Outcome<?> outcome, String result, int attempts) {
     log.info(
         "ai_call user={} kind={} plan={} provider={} model={} tokensIn={} tokensOut={}"
             + " durationMs={} attempts={} result={}",
@@ -326,9 +443,9 @@ public class AiService {
         route.plan(),
         route.provider().id(),
         route.model(),
-        tokensIn,
-        tokensOut,
-        ms,
+        outcome.tokensIn(),
+        outcome.tokensOut(),
+        outcome.ms(),
         attempts,
         result);
   }

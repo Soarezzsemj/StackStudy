@@ -227,6 +227,32 @@ stackstudy:
       # Troque junto com o texto: quem aceitou a versão anterior precisa aceitar de novo.
       version: ${AI_CONSENT_VERSION:0.1}
       file: ${AI_CONSENT_FILE:classpath:ai/consent.pt-BR.md}
+    # IA no material (Fase 19): PDF, PPTX e DOCX lidos no servidor (PDFBox/POI), processados e
+    # descartados (AI_MATERIAL_RETENTION=none: nem o arquivo nem o texto ficam guardados).
+    material:
+      # Limites por plano: tamanho do arquivo, páginas/slides e texto enviado à IA.
+      free:
+        max-size: ${AI_MATERIAL_FREE_MAX_SIZE:5MB}
+        max-pages: ${AI_MATERIAL_FREE_MAX_PAGES:20}
+        max-chars: ${AI_MATERIAL_FREE_MAX_CHARS:60000}
+      student:
+        max-size: ${AI_MATERIAL_STUDENT_MAX_SIZE:20MB}
+        max-pages: ${AI_MATERIAL_STUDENT_MAX_PAGES:100}
+        max-chars: ${AI_MATERIAL_STUDENT_MAX_CHARS:200000}
+      pro:
+        max-size: ${AI_MATERIAL_PRO_MAX_SIZE:50MB}
+        max-pages: ${AI_MATERIAL_PRO_MAX_PAGES:300}
+        max-chars: ${AI_MATERIAL_PRO_MAX_CHARS:400000}
+      # Tempo máximo para extrair o texto (passou: MATERIAL_TIMEOUT, nada cobrado).
+      extraction-timeout: ${AI_MATERIAL_EXTRACTION_TIMEOUT:PT20S}
+      # Anti zip bomb (PPTX/DOCX): entradas e tamanho descompactado (real, não o declarado).
+      max-zip-entries: 3000
+      max-uncompressed: 200MB
+      # Extrações ao mesmo tempo (memória do Render Free) e leituras por usuário por hora.
+      max-concurrent-extractions: 2
+      analyses-per-hour: 20
+      # Prazo para gerar depois de ler os tópicos (o ticket vale uma vez).
+      ticket-ttl: PT30M
     gemini:
       api-key: ${GEMINI_API_KEY:}
       paid-api-key: ${GEMINI_PAID_API_KEY:}

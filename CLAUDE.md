@@ -13,7 +13,8 @@ Todas as alterações ficam apenas no working tree; o dono do projeto revisa e c
 Cockpit para estudantes de qualquer curso (posicionamento neutro, ver Decisão 27). Módulos:
 **Cockpit** (`/`), **The Stack** (`/stack`), **Deep Work** (`/deep-work`), **Flashcards**
 (`/flashcards`), **Grade Predictor** (`/grades`), **Roadmaps** (`/roadmaps`), **Salas de estudo** (`/rooms`),
-**Horários** (`/schedule`), **Cadernos** (`/notebooks`). Rota interna
+**Horários** (`/schedule`), **Cadernos** (`/notebooks`), **Estudo com IA** (`/flashcards/ia`) e
+**Questionários** (`/flashcards/quiz`), só com a IA ligada. Rota interna
 `/_design` mostra o design system.
 
 | Fase | Escopo | Status |
@@ -36,6 +37,7 @@ Cockpit para estudantes de qualquer curso (posicionamento neutro, ver Decisão 2
 | 17 | Cadernos: notas Markdown no banco, #tags, [[links]] e ligações, busca em português, autosave com versão, exportar .md/.zip/PDF, renderização segura | ✅ |
 | 16 | Horários: grade semanal de aulas, "hoje" no fuso do usuário, conflitos sem bloquear, dias e horários no cadastro da matéria, Cockpit e Deep Work | ✅ |
 | 18 | Camada de IA: provedor trocável por plano (Gemini, Fake, Claude esqueleto), cota mensal com reserva atômica, teto global, kill switch, convite, consentimento; cartão de uso e admin | ✅ |
+| 19 | IA no material: PDF/PPTX/DOCX lidos no servidor (PDFBox/POI) e descartados, tópicos + geração em duas etapas (1 unidade), revisão, banco de questões, questionário com correção por id, resultado por tópico | ✅ |
 
 ## Estrutura
 
@@ -53,7 +55,7 @@ DEPLOY.md            passo a passo do deploy (Neon + Render + Vercel) e backup
 ### Backend (`com.stackstudy`)
 
 Pacotes por feature: `auth` (inclui `AuthSession`), `account` (perfil, preferências, conta,
-exportação), `cockpit` (home agregada), `admin` (papel, métricas e painel de status), `roadmap` (catálogo, acesso Premium, progresso), `room` (salas, presença em memória, moderação), `schedule` (horários de aula), `note` (cadernos), `ai` (camada de IA, Fase 18), `plan` (plano do
+exportação), `cockpit` (home agregada), `admin` (papel, métricas e painel de status), `roadmap` (catálogo, acesso Premium, progresso), `room` (salas, presença em memória, moderação), `schedule` (horários de aula), `note` (cadernos), `ai` (camada de IA, Fase 18), `material` (envio e leitura de material, Fase 19), `quiz` (banco de questões e questionário, Fase 19), `plan` (plano do
 usuário; hoje sempre FREE), `subject` (inclui semestres), `task`, `session`, `flashcard`, `grade`, `common`. Em cada feature: `*Controller` → `*Service` → `*Repository`, DTOs em `dto/` (records),
 entidades JPA nunca saem do service.
 
@@ -128,7 +130,13 @@ features/profile/ ProfilePage (Perfil, Preferências, Conta, Privacidade), *Sect
 features/ai/     AiUsageCard (Perfil, `#ia`) + SidebarAiUsage, AiConsent (AiConsentPanel/Dialog e
                 AiThirdPartyNotice, reaproveitados pela Fase 19), queries.ts (só com `user.aiEnabled`);
                 lógica pura e testada em aiLogic.ts
-lib/api/        client.ts (fetch, refresh automático, retry de GET), ai.ts, auth.ts, stack.ts, deepwork.ts,
+features/studyai/ StudyAiPage (/flashcards/ia: passos 1–3), StudyAiSteps (UsageMeter, UploadStep,
+                OptionsStep), StudyAiReview (abas, edição, fonte); lógica pura e testada em
+                studyAiLogic.ts (+ quizLogic no mesmo teste)
+features/quiz/  QuizPage (/flashcards/quiz histórico, /flashcards/quiz/:attemptId uma questão por vez),
+                QuizResult (nota, tópicos, erros, refazer, cartas dos erros), QuizParts; quizLogic.ts
+lib/api/        client.ts (fetch, refresh automático, retry de GET, `apiUpload` corpo cru), ai.ts,
+                material.ts, quiz.ts, auth.ts, stack.ts, deepwork.ts,
                 grades.ts, flashcards.ts, account.ts (/api/me/...), admin.ts, roadmaps.ts, rooms.ts,
                 types.ts,
                 config.ts (VITE_API_URL, tempos), slow.ts (aviso de lentidão), wake.ts (wake-up ping)
@@ -371,7 +379,7 @@ Diálogo de matéria (The Stack): seção "Dias e horários" com grupos.
 
 Pacote `ai` (+ `plan`). **Só o `AiService` chama provedor**; uma geração = `AiTask<T>` (tipo,
 instruções, `AiSchema`, leitura). Hoje existe `FlashcardDraftTask` (`POST /api/ai/flashcards`,
-rascunho não salvo); a Fase 19 acrescenta as outras tarefas e as telas de envio.
+rascunho não salvo) e, na Fase 19, `MaterialTopicsTask` e `MaterialGenerationTask` (ver "IA no material").
 
 - **Visibilidade** (`AiAccess`, sem banco): `AI_ENABLED` e `AI_ALLOWED_EMAILS` (ou
   `AI_OPEN_TO_ALL`). Fora disso **toda** rota `/api/ai/**` = 404. O `/api/me` (e login/refresh)
@@ -412,6 +420,74 @@ rascunho não salvo); a Fase 19 acrescenta as outras tarefas e as telas de envio
 Frontend: cartão "Uso de IA" no Perfil (`#ia`, só com `aiEnabled`), "IA: 7 de 10 neste mês" na barra
 lateral, consentimento num diálogo (Markdown pelo `legalMarkdown`, sem HTML) com o aviso de
 terceiros, e o cartão de uso de IA no Admin: Status.
+
+## IA no material e questionário (Fase 19)
+
+Pacotes `material` (envio, leitura, geração) e `quiz` (banco de questões, tentativas). Rotas em
+`/api/ai/material/**` e `/api/ai/quiz/**`: **toda** rota passa por `AiService.requireVisible`/
+`precheck` (IA desligada para o usuário = 404). Nada daqui chama provedor direto (só `AiService`).
+
+- **Retenção**: `MaterialProperties.AI_MATERIAL_RETENTION = "none"` (fixo). O arquivo chega como
+  corpo cru (`application/octet-stream`, nome em `X-File-Name` codificado como URL), vai para um
+  temporário apagado no fim da requisição (`MaterialUpload`, AutoCloseable) e o texto só vive na
+  memória. Só fica o que o estudante aprovou (cartas, questões). Material nunca em log.
+- **Limites por plano** (`stackstudy.ai.material.*`, `MaterialProperties.Limits`): tamanho, páginas e
+  caracteres enviados à IA. Recusa pelo `Content-Length` antes de ler e, sem ele, por contador
+  (lê no máximo limite + 64 KB). Páginas: PDF pelo `getNumberOfPages`, PPTX pelo índice do zip
+  (antes do POI), DOCX pelo `docProps/app.xml` e pelas quebras durante a leitura.
+- **Leitura** (`MaterialExtractor`): tipo pelo conteúdo (`%PDF-`, zip com `ppt/presentation.xml` ou
+  `word/document.xml`; OLE2 com `EncryptionInfo` = protegido); extensão presente precisa
+  concordar. Recusa senha, macro (`vbaProject.bin`/`macroEnabled`), mais de `maxZipEntries`
+  entradas e mais de `maxUncompressed` descompactados de verdade (anti zip bomb, antes do POI).
+  Pool próprio de `maxConcurrentExtractions` threads (fila zero: cheio = `AI_BUSY`) e prazo
+  (`Deadline` por página + espera com tempo limite). PDF: PDFBox com cache em arquivo; PPTX: XSLF
+  (texto, grupos, tabelas e o corpo das anotações); DOCX: StAX em fluxo no `document.xml` (página =
+  quebra explícita, `pageBreakBefore` ou `lastRenderedPageBreak`, aproximada). Texto em
+  `ExtractedMaterial` com marcadores `[PAGE n]`/`[SLIDE n]`; passou do limite, corta na página
+  (`truncatedAfter`).
+- **Duas etapas, 1 unidade (tipo `QUIZ`)**: `analyze` = checagens baratas (`AiService.precheck`:
+  visível, pausa, consentimento, provedor, cota com espaço) → limite de leituras/hora → upload →
+  tipo → extração → `MaterialTopicsTask` pelo `AiService.generate` (**cobra**) → ticket
+  (`ai_material_tickets`: hash, páginas, 30 min, uso único). `generate` = mesmo arquivo + ticket
+  (claim atômico por `UPDATE … WHERE used_at IS NULL AND expires_at > now AND file_sha256 = ?`) →
+  `MaterialGenerationTask` pelo `AiService.generateFollowUp` (não reserva; qualquer falha chama
+  `AiQuotaService.refundConfirmed`, SUCCEEDED → REFUNDED, uma vez só). Parâmetro inválido = 400
+  antes de gastar o ticket.
+- **Validação item a item** (`AiSchema.items`, lista tolerante): cada item é conferido com o esquema
+  e regras extras (tópico da lista escolhida, devolvido com o nome escolhido; 4 alternativas
+  distintas; `correctIndex` 0–3 = exatamente uma correta; fonte entre 1 e páginas; repetidos fora).
+  Inválidos são descartados e contados (`discarded*`). `AiTask.acceptable`: menos de 30% do pedido
+  por tipo = nova tentativa e, persistindo, `AI_TOO_FEW_ITEMS` (502) sem cobrar.
+- **Fake**: `FakeProvider.materialReply` reconhece o esquema (tópicos fixos `TOPICS`; na geração lê a
+  linha `Parameters (JSON):` das instruções e monta itens válidos).
+- **Cartas**: `POST /api/ai/material/cards` e `POST /api/ai/quiz/attempts/{id}/flashcards` criam pelo
+  `FlashcardService.createCard` (mesma validação; deck de outro usuário = 404); o tópico vira a tag
+  (`MaterialText.tagOf`). O verso das cartas geradas leva a linha "Fonte: …" (montada no frontend).
+- **Questionário** (`quiz_questions`, `quiz_options` com índice único parcial da correta,
+  `quiz_attempts`, `quiz_attempt_items` com `option_order UUID[]` sorteada por `SecureRandom`,
+  `topic` copiado, resposta e resultado). Correção pelo **id** da alternativa (de outra questão =
+  400); resposta uma vez só (`UPDATE … WHERE chosen_option_id IS NULL`, senão 409
+  `QUIZ_ALREADY_ANSWERED`); gabarito, explicação e fonte só depois de responder. `retry` = mesmas
+  questões erradas (`retry_of`), sem IA. `GET /api/ai/quiz/topics` = acerto por tópico (base da
+  Fase 20). "Questão com erro" = `reported_at` (admin vê só a contagem em `/api/admin/status/ai`).
+  Limite: 5000 questões por usuário, 50 por tentativa. JDBC (como a cota), 3 consultas por tentativa.
+- **LGPD**: exportação `aiMaterialTickets`, `quizQuestions`, `quizOptions`, `quizAttempts`,
+  `quizAnswers`; exclusão por cascata.
+- Testes: `MaterialExtractorTest` (limites antes de ler, tipo falso, senha, macro, zip bomb,
+  página/slide), `MaterialTasksTest` (descartes, poucos itens), `MaterialIntegrationTest` (duas
+  etapas = 1, ticket, devolução, plano, isolamento, logs) e `QuizIntegrationTest` (uma por vez,
+  embaralhado, correção por id, refazer/cartas sem cota, IDOR, exportação). Arquivos de teste
+  montados em código (`MaterialFixtures`), nada de binário no repositório.
+
+Frontend: botão "Criar com IA" e "Questionários" na tela de Flashcards (só com `aiEnabled`).
+`/flashcards/ia`: medidor do mês, passo 1 (arrastar/escolher; tipo e tamanho conferidos antes de
+enviar; aviso de direitos autorais e de terceiros), passo 2 (deck, tipos com quantidade,
+dificuldade, tópicos para desmarcar, botão com o custo "usa 1 de 10"), passo 3 (abas, editar,
+desmarcar, fonte, "Adicionar cartas ao deck", "Salvar questões", "Fazer questionário", aviso fixo
+"A IA pode errar"). O arquivo fica só na memória da aba (reenviado na etapa B). Questionário: uma
+questão por vez (`form` + `fieldset` com rádios nativos; foco no enunciado e no retorno), barra de
+progresso, resultado com nota, tópicos do pior para o melhor, erros, refazer, cartas dos erros e
+"Novo questionário" (volta ao envio, usa 1). Textos da IA sempre como texto simples.
 
 ## Deep Work (Fase 2)
 
@@ -1177,3 +1253,22 @@ Passo a passo em `DEPLOY.md`. Resumo da arquitetura:
     bloqueada ou provedor cheio = devolvida.
 127. **Fuso da cota = o do perfil** (o `?tz=` só vale sem perfil), para trocar o fuso no navegador
     não adiantar a renovação.
+128. **Material como corpo cru, não multipart**: o servidor confere o `Content-Length` contra o
+    limite do plano antes de ler e recebe em fluxo para um temporário; o multipart global continua
+    em 2 MB (foto). Custo: o nome vai num cabeçalho (`X-File-Name`, codificado como URL).
+129. **Cobrança na leitura (etapa A), devolução na etapa B**: os tópicos já gastam IA, então a
+    unidade é confirmada ali; a etapa B usa o ticket sem cobrar e, se falhar, devolve. Abandonar
+    depois de ler os tópicos = unidade gasta (honesto: houve chamada). A tela mostra o custo nos
+    dois botões.
+130. **Arquivo reenviado na etapa B** (em vez de guardar o texto entre as etapas): é o que permite
+    `AI_MATERIAL_RETENTION=none`. O hash liga as duas etapas ao mesmo arquivo.
+131. **Geração do material usa o tipo `QUIZ`** do `AI_COST_UNITS` (sem tipo novo): acrescentar um
+    tipo obrigaria mudar a variável já configurada no Render antes do deploy (o boot falharia).
+132. **Um arquivo por geração** (o mockup mostra uma lista): mais simples e cabe na memória do
+    Render Free; vários arquivos ficam para depois.
+133. **Rotas do questionário também atrás da IA** (`/api/ai/quiz/**` = 404 com a IA desligada): o
+    pedido era "tudo atrás de `AI_ENABLED`". Os dados continuam no banco e na exportação.
+134. **Sem apagar questão do banco nesta fase**: a tentativa antiga precisa da questão para
+    "revisar respostas e gabarito"; apagar viria com a tela do banco de questões.
+135. **DOCX lido em fluxo (StAX)** em vez do XWPF: menos memória e página pelas quebras que o Word
+    grava (aproximada em outros editores). PPTX usa o XSLF (slides são pequenos).

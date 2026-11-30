@@ -51,6 +51,22 @@ public enum ErrorCode {
   AI_CONSENT_OUTDATED(HttpStatus.CONFLICT),
   // Resposta fora do esquema mesmo depois de uma nova tentativa (ou bloqueada); nada é cobrado.
   AI_INVALID_OUTPUT(HttpStatus.BAD_GATEWAY),
+  // Fase 19: a IA respondeu, mas sobraram poucos itens válidos (nada é cobrado).
+  AI_TOO_FEW_ITEMS(HttpStatus.BAD_GATEWAY),
+  // Material enviado (Fase 19): limites do plano, tipo pelo conteúdo, protegido, ilegível.
+  MATERIAL_TOO_LARGE(HttpStatus.PAYLOAD_TOO_LARGE),
+  MATERIAL_TOO_MANY_PAGES(HttpStatus.PAYLOAD_TOO_LARGE),
+  MATERIAL_UNSUPPORTED_TYPE(HttpStatus.UNSUPPORTED_MEDIA_TYPE),
+  MATERIAL_ENCRYPTED(HttpStatus.UNPROCESSABLE_ENTITY),
+  MATERIAL_UNREADABLE(HttpStatus.UNPROCESSABLE_ENTITY),
+  MATERIAL_NO_TEXT(HttpStatus.UNPROCESSABLE_ENTITY),
+  MATERIAL_TIMEOUT(HttpStatus.UNPROCESSABLE_ENTITY),
+  // Ticket da etapa B vencido, já usado ou de outro arquivo: refaça a leitura do material.
+  MATERIAL_TICKET_INVALID(HttpStatus.CONFLICT),
+  // Questionário (Fase 19).
+  QUIZ_ALREADY_ANSWERED(HttpStatus.CONFLICT),
+  QUIZ_NOTHING_TO_RETRY(HttpStatus.CONFLICT),
+  QUIZ_LIMIT_REACHED(HttpStatus.CONFLICT),
   INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR);
 
   private final HttpStatus status;

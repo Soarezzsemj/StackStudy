@@ -109,6 +109,14 @@ const paths = {
       <path d="M12 10v4M12 17h.01" />
     </>
   ),
+  upload: <path d="M12 16V4M7 9l5-5 5 5M5 20h14" />,
+  sparkle: (
+    <>
+      <path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3z" />
+      <path d="M19 16l.7 2.3L22 19l-2.3.7L19 22l-.7-2.3L16 19l2.3-.7L19 16z" />
+    </>
+  ),
+  flag: <path d="M5 21V4M5 4h11l-2 4 2 4H5" />,
   ban: (
     <>
       <circle cx="12" cy="12" r="9" />

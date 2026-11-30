@@ -56,3 +56,10 @@ export const AdminStatusPage = lazy(() =>
 export const LegalPage = lazy(() =>
   import('@/pages/LegalPage').then((m) => ({ default: m.LegalPage })),
 );
+// Fase 19: estudo com IA (envio de material) e questionário.
+export const StudyAiPage = lazy(() =>
+  import('@/features/studyai/StudyAiPage').then((m) => ({ default: m.StudyAiPage })),
+);
+export const QuizPage = lazy(() =>
+  import('@/features/quiz/QuizPage').then((m) => ({ default: m.QuizPage })),
+);

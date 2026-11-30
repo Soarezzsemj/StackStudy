@@ -100,6 +100,9 @@ export interface AdminAiSummary {
     tokensOut: number;
   }[];
   kinds: { kind: string; generations: number; refunded: number; units: number }[];
+  /** Fase 19: questões salvas e marcadas "com erro" nos últimos 30 dias (só contagens). */
+  questionsSaved30d?: number;
+  questionReports30d?: number;
 }
 
 export const adminAiApi = {

@@ -20,6 +20,11 @@ export class ApiError extends Error {
 export interface RequestOptions {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   body?: unknown;
+  /**
+   * Corpo cru (arquivo), em vez de JSON: vai como `application/octet-stream`, com cabeçalhos extras
+   * (ex.: `X-File-Name`). Usado no envio de material da Fase 19.
+   */
+  raw?: { body: Blob; headers?: Record<string, string> };
   /** Envia o access token e renova sozinho no 401. Padrão: true. */
   auth?: boolean;
   signal?: AbortSignal;
@@ -32,13 +37,22 @@ export function apiUrl(path: string) {
 
 async function rawRequest(path: string, options: RequestOptions, token: string | null) {
   const headers: Record<string, string> = { Accept: 'application/json' };
-  if (options.body !== undefined) headers['Content-Type'] = 'application/json';
+  if (options.raw) {
+    headers['Content-Type'] = 'application/octet-stream';
+    Object.assign(headers, options.raw.headers);
+  } else if (options.body !== undefined) {
+    headers['Content-Type'] = 'application/json';
+  }
   if (token) headers.Authorization = `Bearer ${token}`;
   try {
     return await fetch(apiUrl(path), {
       method: options.method ?? 'GET',
       headers,
-      body: options.body === undefined ? undefined : JSON.stringify(options.body),
+      body: options.raw
+        ? options.raw.body
+        : options.body === undefined
+          ? undefined
+          : JSON.stringify(options.body),
       credentials: 'include',
       signal: options.signal,
     });
@@ -184,6 +198,17 @@ export function saveBlob(blob: Blob, fileName: string) {
  */
 export function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
   return trackSlow(request<T>(path, options));
+}
+
+/**
+ * Envia um arquivo como corpo cru (POST, nunca repetido). O nome vai em `X-File-Name`, codificado
+ * como URL (cabeçalho só aceita ASCII).
+ */
+export function apiUpload<T>(path: string, file: Blob, fileName: string): Promise<T> {
+  return apiRequest<T>(path, {
+    method: 'POST',
+    raw: { body: file, headers: { 'X-File-Name': encodeURIComponent(fileName) } },
+  });
 }
 
 export const api = {

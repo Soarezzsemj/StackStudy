@@ -25,6 +25,9 @@
     <google-java-format.version>1.28.0</google-java-format.version>
     <!-- 1.21.4+ funciona com o Docker Engine 29+ -->
     <testcontainers.version>1.21.4</testcontainers.version>
+    <!-- Fase 19: leitura de PDF, PPTX e DOCX no servidor (sem serviço externo) -->
+    <pdfbox.version>3.0.8</pdfbox.version>
+    <poi.version>5.5.1</poi.version>
   </properties>
 
   <dependencies>
@@ -82,6 +85,16 @@
       <groupId>org.springdoc</groupId>
       <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
       <version>${springdoc.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.pdfbox</groupId>
+      <artifactId>pdfbox</artifactId>
+      <version>${pdfbox.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.poi</groupId>
+      <artifactId>poi-ooxml</artifactId>
+      <version>${poi.version}</version>
     </dependency>
 
     <!-- Testes -->

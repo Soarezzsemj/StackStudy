@@ -14,6 +14,7 @@ import {
   StatBlock,
   TextField,
 } from '@/components/ui';
+import { useAiEnabled } from '@/features/ai/queries';
 import { useSubjects } from '@/features/stack/queries';
 import type { Deck, FlashcardStats } from '@/lib/api/flashcards';
 import { useDebouncedValue } from '@/lib/useDebouncedValue';
@@ -27,6 +28,7 @@ import { useDecks, useFlashcardStats } from './queries';
 export function FlashcardsPage() {
   const { t } = useTranslation();
   const decks = useDecks();
+  const aiEnabled = useAiEnabled();
   const openDialog = useFlashcardStore((s) => s.openDialog);
   const [search, setSearch] = useState('');
   const q = useDebouncedValue(search.trim(), 250);
@@ -40,6 +42,17 @@ export function FlashcardsPage() {
         eyebrow={t('pages.flashcards.eyebrow')}
         actions={
           <>
+            {aiEnabled && (
+              <>
+                <Link to="/flashcards/quiz" className={buttonClass('secondary')}>
+                  {t('studyAi.quizzes')}
+                </Link>
+                <Link to="/flashcards/ia" className={buttonClass('secondary')}>
+                  <Icon name="sparkle" size={18} />
+                  {t('studyAi.open')}
+                </Link>
+              </>
+            )}
             <Button variant="secondary" onClick={() => openDialog({ kind: 'settings' })}>
               {t('flashcards.settings.open')}
             </Button>

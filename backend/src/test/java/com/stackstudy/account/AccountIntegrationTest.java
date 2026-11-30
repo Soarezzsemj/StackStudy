@@ -455,6 +455,38 @@ class AccountIntegrationTest extends IntegrationTest {
     jdbc.update(
         "INSERT INTO ai_usage_monthly (user_id, period_start, units_used) VALUES (?, current_date, 1)",
         aliceId);
+    // IA no material (Fase 19): ticket, questão com alternativas, tentativa e resposta.
+    UUID usageId =
+        jdbc.queryForObject(
+            "SELECT id FROM ai_usage WHERE user_id = ? LIMIT 1", UUID.class, aliceId);
+    jdbc.update(
+        "INSERT INTO ai_material_tickets (user_id, usage_id, file_sha256, page_count, expires_at)"
+            + " VALUES (?, ?, repeat('a', 64), 3, now())",
+        aliceId,
+        usageId);
+    UUID questionId = UUID.randomUUID();
+    jdbc.update(
+        "INSERT INTO quiz_questions (id, user_id, topic, difficulty, statement, explanation,"
+            + " source_kind, source_number) VALUES (?, ?, 'T', 'BASIC', 'Q', 'E', 'PAGE', 1)",
+        questionId,
+        aliceId);
+    UUID optionId = UUID.randomUUID();
+    jdbc.update(
+        "INSERT INTO quiz_options (id, question_id, position, text, correct)"
+            + " VALUES (?, ?, 0, 'A', true)",
+        optionId,
+        questionId);
+    UUID attemptId = UUID.randomUUID();
+    jdbc.update(
+        "INSERT INTO quiz_attempts (id, user_id, total) VALUES (?, ?, 1)", attemptId, aliceId);
+    jdbc.update(
+        "INSERT INTO quiz_attempt_items (attempt_id, question_id, position, option_order, topic,"
+            + " chosen_option_id, correct, answered_at)"
+            + " VALUES (?, ?, 1, ARRAY[?]::uuid[], 'T', ?, true, now())",
+        attemptId,
+        questionId,
+        optionId,
+        optionId);
 
     // Confirmação errada: nada acontece.
     alice
@@ -502,7 +534,10 @@ class AccountIntegrationTest extends IntegrationTest {
             "class_slots",
             "ai_usage",
             "ai_usage_monthly",
-            "ai_consent")) {
+            "ai_consent",
+            "ai_material_tickets",
+            "quiz_questions",
+            "quiz_attempts")) {
       assertThat(
               jdbc.queryForObject(
                   "SELECT count(*) FROM " + table + " WHERE user_id = ?", Integer.class, aliceId))

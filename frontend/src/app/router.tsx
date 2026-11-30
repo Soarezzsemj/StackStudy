@@ -25,6 +25,8 @@ import {
   ProfilePage,
   ReviewPage,
   NotebooksPage,
+  QuizPage,
+  StudyAiPage,
   SchedulePage,
   StackPage,
 } from './lazyPages';
@@ -80,6 +82,9 @@ export const routes: RouteObject[] = [
               { path: '/flashcards', element: <FlashcardsPage /> },
               { path: '/flashcards/decks/:deckId', element: <DeckPage /> },
               { path: '/flashcards/review', element: <ReviewPage /> },
+              { path: '/flashcards/ia', element: <StudyAiPage /> },
+              { path: '/flashcards/quiz', element: <QuizPage /> },
+              { path: '/flashcards/quiz/:attemptId', element: <QuizPage /> },
               { path: '/grades', element: <GradesPage /> },
               { path: '/profile', element: <ProfilePage /> },
               { path: '/roadmaps', element: <RoadmapsPage /> },

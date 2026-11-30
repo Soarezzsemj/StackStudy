@@ -1,7 +1,14 @@
 package com.stackstudy.ai.provider;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.stackstudy.ai.AiKind;
+import com.stackstudy.ai.AiSchema;
 import com.stackstudy.ai.provider.AiProviderException.Reason;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentLinkedQueue;
@@ -55,12 +62,87 @@ public class FakeProvider implements AiProvider {
     if (next != null) {
       return next.apply(request);
     }
-    String content = FIXED.get(request.kind());
+    String content = materialReply(request);
+    if (content == null) {
+      content = FIXED.get(request.kind());
+    }
     if (content == null) {
       throw new AiProviderException(Reason.UNAVAILABLE);
     }
     int tokensIn = Math.max(1, (request.instructions().length() + request.input().length()) / 4);
     return new AiResponse(content, tokensIn, Math.max(1, content.length() / 4));
+  }
+
+  /** Tópicos fixos da etapa A (Fase 19). */
+  public static final List<String> TOPICS =
+      List.of("Conceitos principais", "Exemplos e aplicações", "Revisão do conteúdo");
+
+  private static final String PARAMS_MARKER = "Parameters (JSON): ";
+  private static final ObjectMapper JSON = new ObjectMapper();
+
+  /**
+   * Material (Fase 19), reconhecido pelo esquema: tópicos fixos na etapa A; na etapa B, itens
+   * válidos no número pedido, com os tópicos escolhidos e fontes dentro das páginas (lidos da linha
+   * de parâmetros das instruções). Outro pedido = null.
+   */
+  static String materialReply(AiRequest request) {
+    if (!(request.schema() instanceof AiSchema.ObjectSchema schema)) {
+      return null;
+    }
+    try {
+      if (schema.properties().containsKey("topics")) {
+        return JSON.writeValueAsString(Map.of("topics", TOPICS));
+      }
+      if (!schema.properties().containsKey("questions")) {
+        return null;
+      }
+      int at = request.instructions().lastIndexOf(PARAMS_MARKER);
+      if (at < 0) {
+        return null;
+      }
+      JsonNode params =
+          JSON.readTree(request.instructions().substring(at + PARAMS_MARKER.length()));
+      List<String> topics = new ArrayList<>();
+      params.path("topics").forEach(t -> topics.add(t.asText()));
+      int pages = Math.max(1, params.path("pageCount").asInt(1));
+      String level = params.path("difficulty").asText("MEDIUM");
+      List<Map<String, Object>> cards = new ArrayList<>();
+      for (int i = 0; i < params.path("flashcards").asInt(); i++) {
+        String topic = topics.get(i % topics.size());
+        Map<String, Object> card = new LinkedHashMap<>();
+        card.put("front", "Pergunta " + (i + 1) + " sobre " + topic + "?");
+        card.put("back", "Resposta " + (i + 1) + " sobre " + topic + ".");
+        card.put("topic", topic);
+        card.put("source", (i % pages) + 1);
+        cards.add(card);
+      }
+      List<Map<String, Object>> questions = new ArrayList<>();
+      for (int i = 0; i < params.path("questions").asInt(); i++) {
+        String topic = topics.get(i % topics.size());
+        Map<String, Object> q = new LinkedHashMap<>();
+        q.put(
+            "statement", "Questão " + (i + 1) + ": qual afirmação sobre " + topic + " é correta?");
+        q.put(
+            "options",
+            List.of(
+                "Afirmação correta " + (i + 1),
+                "Afirmação incorreta A" + (i + 1),
+                "Afirmação incorreta B" + (i + 1),
+                "Afirmação incorreta C" + (i + 1)));
+        q.put("correctIndex", 0);
+        q.put("explanation", "Explicação da questão " + (i + 1) + ".");
+        q.put("topic", topic);
+        q.put("source", (i % pages) + 1);
+        q.put("difficulty", level);
+        questions.add(q);
+      }
+      Map<String, Object> out = new LinkedHashMap<>();
+      out.put("flashcards", cards);
+      out.put("questions", questions);
+      return JSON.writeValueAsString(out);
+    } catch (JsonProcessingException | RuntimeException ex) {
+      return null;
+    }
   }
 
   // ---------------------------------------------------------------------------
