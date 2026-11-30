@@ -19,6 +19,8 @@ export interface User {
   nickname?: string;
   studyArea?: string;
   focusRhythm?: 'POMODORO_25_5' | 'POMODORO_50_10' | 'FREE';
+  /** IA visível para esta conta (Fase 18). Ausente = desligada. */
+  aiEnabled?: boolean;
 }
 
 export interface AuthResponse {

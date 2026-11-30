@@ -46,6 +46,15 @@ services:
       ADMIN_LINK_BACKUP: ${ADMIN_LINK_BACKUP:-}
       # Roadmaps: true bloqueia as etapas PREMIUM (sem assinatura nesta fase, ninguém tem direito)
       ROADMAPS_PREMIUM_ENABLED: ${ROADMAPS_PREMIUM_ENABLED:-false}
+      # IA (Fase 18): desligada. Teste local sem provedor: AI_ENABLED=true, AI_OPEN_TO_ALL=true,
+      # AI_FREE_PROVIDER=fake (respostas fixas, nenhuma chamada externa).
+      AI_ENABLED: ${AI_ENABLED:-false}
+      AI_KILL_SWITCH: ${AI_KILL_SWITCH:-false}
+      AI_ALLOWED_EMAILS: ${AI_ALLOWED_EMAILS:-}
+      AI_OPEN_TO_ALL: ${AI_OPEN_TO_ALL:-false}
+      AI_FREE_PROVIDER: ${AI_FREE_PROVIDER:-gemini}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_PAID_API_KEY: ${GEMINI_PAID_API_KEY:-}
       # Cadastro (Fase 11): aceite, idade mínima e recursos desligados por padrão
       TERMS_VERSION: ${TERMS_VERSION:-2026-11-21}
       PRIVACY_VERSION: ${PRIVACY_VERSION:-2026-11-21}

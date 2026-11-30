@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { adminApi, type AdminRange } from '@/lib/api/admin';
+import { adminAiApi, adminApi, type AdminRange } from '@/lib/api/admin';
 import { useAuthStore } from '@/stores/authStore';
 
 /** Atualização automática: a cada 60 s, só com a aba visível. */
@@ -11,6 +11,7 @@ export const adminKeys = {
   health: ['admin', 'health'] as const,
   signups: ['admin', 'signups'] as const,
   errors: ['admin', 'errors'] as const,
+  ai: ['admin', 'ai'] as const,
 };
 
 /**
@@ -56,6 +57,14 @@ export function useAdminErrors() {
   return useQuery({
     queryKey: adminKeys.errors,
     queryFn: adminApi.errors,
+    ...useAdminQueryOptions(),
+  });
+}
+
+export function useAdminAi() {
+  return useQuery({
+    queryKey: adminKeys.ai,
+    queryFn: adminAiApi.summary,
     ...useAdminQueryOptions(),
   });
 }

@@ -145,7 +145,12 @@
     "TASK_NOT_IN_COLUMN": "A tarefa de referência mudou de coluna. Atualize o quadro e tente de novo.",
     "SLOT_LIMIT_REACHED": "Limite de horários atingido (6 por matéria e 60 no total).",
     "NOTE_VERSION_CONFLICT": "Esta nota foi salva em outro lugar. Recarregue para ver a versão mais nova.",
-    "NOTE_LIMIT_REACHED": "Você chegou ao limite de notas da conta."
+    "NOTE_LIMIT_REACHED": "Você chegou ao limite de notas da conta.",
+    "AI_BUSY": "A IA está cheia agora. Tente de novo mais tarde; nada foi descontado do seu limite.",
+    "AI_QUOTA_EXCEEDED": "Você usou todas as gerações de IA deste mês. O limite renova no dia 1º.",
+    "AI_CONSENT_REQUIRED": "Antes de usar a IA, leia e aceite o uso de IA de terceiros.",
+    "AI_CONSENT_OUTDATED": "O texto do consentimento mudou. Recarregue e leia a versão nova.",
+    "AI_INVALID_OUTPUT": "A IA não conseguiu gerar uma resposta válida para este material. Nada foi descontado do seu limite."
   },
   "pages": {
     "cockpit": {
@@ -1351,6 +1356,25 @@
       "title": "403",
       "body": "Esta área é só para administradores do StackStudy.",
       "back": "Voltar ao Cockpit"
+    },
+    "ai": {
+      "title": "Uso de IA",
+      "on": "Ligada",
+      "off": "Desligada",
+      "paused": "Pausada (kill switch)",
+      "openToAll": "Aberta a todos",
+      "invited_one": "{{count}} convidado",
+      "invited_other": "{{count}} convidados",
+      "global": "Teto do mês: {{used}} de {{limit}} unidades",
+      "activeUsers_one": "{{count}} pessoa usou a IA nos últimos 30 dias",
+      "activeUsers_other": "{{count}} pessoas usaram a IA nos últimos 30 dias",
+      "kindDetail": "{{units}} unid. · {{refunded}} devolvidas",
+      "daysCaption": "Gerações por dia nos últimos 30 dias (UTC)",
+      "day": "Dia",
+      "generations": "Gerações",
+      "refunded": "Devolvidas",
+      "units": "Unidades",
+      "tokens": "Tokens (entrada / saída)"
     }
   },
   "roadmaps": {
@@ -2057,6 +2081,49 @@
       "button": "Exportar cadernos (.zip)",
       "exporting": "Exportando…",
       "done": "Arquivo baixado."
+    }
+  },
+  "ai": {
+    "notice": "Seu material é processado por um serviço de IA de terceiros. Não envie dados sensíveis.",
+    "sidebar": "IA: {{used}} de {{limit}} neste mês",
+    "plan": {
+      "FREE": "Plano grátis",
+      "STUDENT": "Plano Estudante",
+      "PRO": "Plano Pro"
+    },
+    "kind": {
+      "FLASHCARDS": "Flashcards",
+      "QUIZ": "Questionário",
+      "NOTE_SUMMARY": "Resumo de nota",
+      "STUDY_PLAN": "Plano de estudo"
+    },
+    "unavailable": {
+      "PAUSED": "A IA está pausada no momento. Seu limite não é afetado.",
+      "BUSY": "A IA está cheia agora. Tente mais tarde; seu limite não é afetado."
+    },
+    "usage": {
+      "title": "Uso de IA",
+      "ofLimit": "de {{limit}} gerações usadas neste mês",
+      "progress": "{{used}} de {{limit}} gerações usadas neste mês",
+      "renews": "Renova em {{date}}",
+      "costs": "flashcards, questionário e resumo custam 1; plano de estudo completo custa {{plan}}"
+    },
+    "consent": {
+      "title": "Consentimento de IA",
+      "textLabel": "Texto do consentimento",
+      "draft": "Rascunho: texto jurídico pendente",
+      "checkbox": "Li e aceito o uso de IA de terceiros (versão {{version}})",
+      "accept": "Aceitar",
+      "accepting": "Salvando…",
+      "acceptedOn": "Aceito em {{date}} (versão {{version}}).",
+      "missing": "Para usar a IA, leia e aceite o uso de IA de terceiros.",
+      "revoked": "Você revogou o consentimento. Aceite de novo para voltar a usar a IA.",
+      "outdated": "O texto mudou desde o seu aceite. Leia a versão nova para continuar usando a IA.",
+      "open": "Ler e aceitar",
+      "read": "Ler o texto",
+      "revoke": "Revogar consentimento",
+      "revokeTitle": "Revogar o consentimento de IA?",
+      "revokeHint": "Novas gerações ficam bloqueadas até você aceitar de novo. O histórico de uso continua guardado e aparece em \"Exportar meus dados\"."
     }
   }
 }

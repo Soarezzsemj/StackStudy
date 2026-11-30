@@ -380,7 +380,116 @@ alternativo), para não revelar o endereço de quem lê.
 
 ### IA nos cadernos (`NOTES_AI_ENABLED`, padrão `false`)
 
-A tela mostra "IA nos cadernos em breve". Não há chamada a provedor de IA nesta fase.
+A tela mostra "IA nos cadernos em breve". A camada de IA existe desde a Fase 18 (seção 13); o
+painel da nota passa a usá-la na Fase 19.
+
+## 13. IA (provedor trocável, cota e consentimento)
+
+**Tudo nasce desligado.** Com `AI_ENABLED=false` (padrão), toda rota `/api/ai/**` responde 404 e
+o frontend não mostra nada. Nenhuma chave fica no repositório; o app nunca grava nem registra em
+log o material enviado, as instruções ou a resposta (só metadados: usuário, tipo, plano, modelo,
+tokens, duração e resultado).
+
+### Como funciona
+
+- Só o `AiService` chama provedor. O `AiRouter` escolhe provedor e modelo pelo **plano** do usuário
+  (hoje todo mundo é FREE; a Fase 22 muda isso no `PlanService`).
+- Provedores: `gemini` (projeto do Google **sem faturamento** = nível gratuito, `GEMINI_API_KEY`),
+  `gemini-paid` (projeto **com faturamento**, `GEMINI_PAID_API_KEY`), `claude` (esqueleto,
+  sempre indisponível) e `fake` (respostas fixas, para testes e desenvolvimento; recusado em prod).
+  Sem chave, o provedor fica indisponível e a geração responde `AI_BUSY` sem cobrar.
+- Saída sempre em JSON conferido por esquema; fora do esquema = uma nova tentativa e, se falhar de
+  novo, erro amigável (`AI_INVALID_OUTPUT`) **sem cobrar**. 429/5xx/tempo limite do provedor =
+  `AI_BUSY`, **sem cobrar**.
+- Cota: as unidades são **reservadas antes** da chamada (atualização atômica no banco), confirmadas
+  no sucesso e devolvidas na falha. Renova no dia 1º às 00:00 no fuso do perfil (sem fuso no
+  perfil, o do navegador). Reserva presa por queda do servidor volta depois de 10 min, na próxima
+  reserva da mesma pessoa (sem job).
+- Teto global do mês (`AI_GLOBAL_MONTHLY_UNITS`, em UTC): estourou, todo mundo recebe `AI_BUSY` e a
+  tela avisa. Há também um limite por minuto por usuário (`AI_REQUESTS_PER_MINUTE`).
+- **Nunca** contorne limites do provedor criando várias chaves ou projetos. As duas chaves do
+  Gemini existem só para separar o nível gratuito (FREE) do pago (quem paga).
+
+### Regra de privacidade: quem paga nunca usa o nível gratuito
+
+No nível gratuito, o provedor pode usar o material para melhorar os modelos. Por isso:
+
+- STUDENT e PRO só podem apontar para modelo com `paid-tier: true`; **o boot falha** se não.
+- O nível declarado precisa bater com a credencial: `gemini` é sempre gratuito, `gemini-paid` e
+  `claude` sempre pagos. Declarar `paid-tier: true` no `gemini` também **impede o boot**.
+
+### Ligar na fase de teste (convidados)
+
+1. Crie (você) um projeto no Google AI Studio e gere a chave. Coloque em `GEMINI_API_KEY` no Render.
+2. `AI_ALLOWED_EMAILS=voce@exemplo.com,...` (contas já criadas ou futuras) e `AI_ENABLED=true`.
+3. Redeploy. Só esses e-mails veem o cartão "Uso de IA" no Perfil e o resumo na barra lateral.
+4. O texto de consentimento ainda é um **rascunho** (`backend/src/main/resources/ai/consent.pt-BR.md`,
+   marcado com `[TEXTO JURÍDICO PENDENTE`). Com convidados o boot só avisa no log; com
+   `AI_OPEN_TO_ALL=true` em prod, **o boot falha** até o texto final estar no lugar.
+5. Abrir para todos: texto final aprovado, `AI_CONSENT_VERSION` nova e `AI_OPEN_TO_ALL=true`.
+
+### Pausar na hora (kill switch)
+
+- **Sem deploy nem reinício**: no SQL Editor do Neon,
+  `UPDATE ai_settings SET kill_switch = true, updated_at = now();` (e `false` para voltar). É lido
+  a cada chamada; as gerações respondem `AI_BUSY` e nada é cobrado.
+- Pela variável `AI_KILL_SWITCH=true`: vale a partir do próximo boot (o Render reinicia o serviço
+  ao salvar a variável).
+
+### Variáveis
+
+| Variável | Padrão | Descrição |
+| --- | --- | --- |
+| `AI_ENABLED` | `false` | Liga a IA. Desligada = 404 em `/api/ai/**`. |
+| `AI_KILL_SWITCH` | `false` | Pausa (ver acima; a tabela `ai_settings` pausa sem reiniciar). |
+| `AI_ALLOWED_EMAILS` | vazio | Convidados (vírgula). Vazio = ninguém, a menos que `AI_OPEN_TO_ALL`. |
+| `AI_OPEN_TO_ALL` | `false` | Todo usuário enxerga a IA. Em prod exige o texto de consentimento final. |
+| `GEMINI_API_KEY` | vazio | Chave do projeto **sem faturamento** (nível gratuito, plano FREE). |
+| `GEMINI_PAID_API_KEY` | vazio | Chave do projeto **com faturamento** (STUDENT/PRO; FREE depois da migração). |
+| `GEMINI_BASE_URL` | API v1beta do Google | Só para testes. |
+| `AI_FREE_PROVIDER` / `AI_FREE_MODEL` / `AI_FREE_PAID_TIER` | `gemini` / `gemini-2.5-flash-lite` / `false` | Rota do plano FREE. |
+| `AI_STUDENT_PROVIDER` / `AI_STUDENT_MODEL` / `AI_STUDENT_PAID_TIER` | `gemini-paid` / `gemini-2.5-flash` / `true` | Rota do STUDENT (precisa ser paga). |
+| `AI_PRO_PROVIDER` / `AI_PRO_MODEL` / `AI_PRO_PAID_TIER` | `gemini-paid` / `gemini-2.5-pro` / `true` | Rota do PRO (precisa ser paga). |
+| `AI_FREE_MONTHLY_UNITS` / `AI_STUDENT_MONTHLY_UNITS` / `AI_PRO_MONTHLY_UNITS` | `10` / `60` / `200` | Unidades por mês em cada plano. |
+| `AI_COST_UNITS` | `FLASHCARDS=1,QUIZ=1,NOTE_SUMMARY=1,STUDY_PLAN=3` | Custo de cada tipo (todos obrigatórios, 1–100). |
+| `AI_GLOBAL_MONTHLY_UNITS` | `1000` | Teto do mês, todos os usuários juntos. |
+| `AI_REQUESTS_PER_MINUTE` | `5` | Gerações por minuto por usuário. |
+| `AI_TIMEOUT` / `AI_MAX_INPUT_CHARS` / `AI_MAX_OUTPUT_TOKENS` | `PT30S` / `20000` / `8192` | Tempo limite por chamada, tamanho máximo do material e da resposta. |
+| `AI_CONSENT_VERSION` / `AI_CONSENT_FILE` | `0.1` / `classpath:ai/consent.pt-BR.md` | Versão e texto do consentimento. Versão nova = todos aceitam de novo. |
+
+Os nomes de modelo acima são **sugestões a confirmar** na documentação do provedor na hora de
+ligar (mudam com frequência). Trocar modelo é só trocar a variável.
+
+### Gatilhos para migrar o FREE do Gemini gratuito para o pago
+
+Migre quando **qualquer** um acontecer:
+
+1. **Primeiro assinante** (Fase 22): `GEMINI_PAID_API_KEY` precisa existir antes de alguém virar
+   STUDENT/PRO.
+2. **Cota do Google batendo com frequência**: `AI_BUSY` aparecendo para os usuários (veja as
+   devolvidas no card "Uso de IA" do Admin: Status e os logs `result=BUSY`) em vários dias da semana.
+3. **Usuários ativos de IA acima de `N`** nos últimos 30 dias (card do Admin). **`N` é decisão
+   sua**; anote aqui quando definir: `N = ____`.
+
+Como migrar: `AI_FREE_PROVIDER=gemini-paid`, `AI_FREE_PAID_TIER=true` e, se quiser, remova a
+`GEMINI_API_KEY`. Reveja `AI_GLOBAL_MONTHLY_UNITS` (agora cada unidade custa dinheiro) e configure um
+alerta de gasto no Google Cloud.
+
+### Claude (esqueleto)
+
+`ai.provider.ClaudeProvider` tem a interface pronta e responde "indisponível". Para implementar:
+`POST https://api.anthropic.com/v1/messages` com o `HttpClient` do Java (sem SDK), cabeçalhos
+`x-api-key` (nova variável `ANTHROPIC_API_KEY`, nunca no repositório) e `anthropic-version`,
+`system` = instruções, `messages` = material, saída JSON conferida pelo mesmo esquema, tokens de
+`usage.input_tokens`/`output_tokens`; 429/529/5xx = `BUSY`. Depois aponte um plano para `claude`
+(ele é sempre de nível pago). Teste com um servidor local, como o `GeminiProviderTest`.
+
+### Testar localmente sem provedor
+
+`.env`: `AI_ENABLED=true`, `AI_OPEN_TO_ALL=true`, `AI_FREE_PROVIDER=fake`; `docker compose up`.
+No Perfil aparece "Uso de IA"; aceite o consentimento e gere pelo Swagger
+(`POST /api/ai/flashcards` com `{ "text": "...", "count": 5 }`): volta o rascunho fixo do Fake e o
+uso sobe 1.
 
 ## O que fazer se…
 
@@ -466,6 +575,9 @@ Quando o cold start incomodar, troque o plano do Render: serviço → **Settings
 | `ADMIN_LINK_RENDER` / `_NEON` / `_VERCEL` / `_BACKUP` | não | Links `https://` para os painéis dos provedores no Admin: Status. |
 | `NOTE_ATTACHMENTS_ENABLED` | não | `false` (padrão). `true` exige um `NoteAttachmentStorage` (o boot falha sem ele). Ver "Cadernos". |
 | `NOTES_AI_ENABLED` | não | `false` (padrão): o painel de IA da nota mostra "em breve". |
+| `AI_ENABLED`, `AI_KILL_SWITCH`, `AI_ALLOWED_EMAILS`, `AI_OPEN_TO_ALL` | não | IA desligada por padrão; convidados e pausa. Ver "IA". |
+| `GEMINI_API_KEY`, `GEMINI_PAID_API_KEY` | não | Chaves do Gemini (nível gratuito e pago). Sem chave = provedor indisponível. Ver "IA". |
+| `AI_*_PROVIDER`, `AI_*_MODEL`, `AI_*_PAID_TIER`, `AI_*_MONTHLY_UNITS`, `AI_COST_UNITS`, `AI_GLOBAL_MONTHLY_UNITS`, `AI_CONSENT_VERSION` | não | Modelos, limites e custos por plano, teto global e versão do consentimento. STUDENT/PRO fora do nível pago **impede o boot**. Ver "IA". |
 | `ROADMAPS_PREMIUM_ENABLED` | não | `false` (padrão): roadmaps todos grátis. `true` bloqueia as etapas PREMIUM; não ligue antes de existir assinatura. Ver "Roadmaps". |
 | `TERMS_VERSION`, `PRIVACY_VERSION`, `MIN_AGE`, `APP_URL` | não | Cadastro: versões do aceite (padrão `1.0`), idade mínima (padrão 18) e endereço do frontend. Ver "Cadastro". |
 | `EMAIL_VERIFICATION_ENABLED`, `PROFILE_PHOTO_ENABLED`, `AUTH_GOOGLE_*` | não | Desligados por padrão; ligar exige provedor/armazenamento/credenciais (o boot falha sem eles). Ver "Cadastro". |

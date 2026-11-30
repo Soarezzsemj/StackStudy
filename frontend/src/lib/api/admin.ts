@@ -77,3 +77,31 @@ export const adminApi = {
   signups: () => api.get<AdminSignup[]>('/admin/status/signups'),
   errors: () => api.get<AdminErrorRow[]>('/admin/status/errors'),
 };
+
+/** Uso de IA (Fase 18): só agregados por dia e por tipo; nada de conteúdo nem e-mail. */
+export interface AdminAiSummary {
+  enabled: boolean;
+  paused: boolean;
+  openToAll: boolean;
+  /** Quantos e-mails estão na lista de convidados (nunca os e-mails). */
+  invitedCount: number;
+  globalPeriod: string;
+  globalUsed: number;
+  globalLimit: number;
+  activeUsers30d: number;
+  /** Plano → "provedor · modelo". */
+  models: Record<'FREE' | 'STUDENT' | 'PRO', string>;
+  days: {
+    day: string;
+    generations: number;
+    refunded: number;
+    units: number;
+    tokensIn: number;
+    tokensOut: number;
+  }[];
+  kinds: { kind: string; generations: number; refunded: number; units: number }[];
+}
+
+export const adminAiApi = {
+  summary: () => api.get<AdminAiSummary>('/admin/status/ai'),
+};

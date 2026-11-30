@@ -39,7 +39,8 @@ class AdminIntegrationTest extends IntegrationTest {
           "/api/admin/status/overview?range=7d",
           "/api/admin/status/health",
           "/api/admin/status/signups",
-          "/api/admin/status/errors");
+          "/api/admin/status/errors",
+          "/api/admin/status/ai");
 
   @Autowired MockMvc mvc;
   @Autowired ObjectMapper json;
@@ -97,7 +98,7 @@ class AdminIntegrationTest extends IntegrationTest {
                 "SELECT count(*) FROM admin_access_log WHERE user_id = ? AND allowed",
                 Integer.class,
                 adminId))
-        .isEqualTo(4);
+        .isEqualTo(ROUTES.size());
     // A tentativa negada também fica registrada, com a rota-modelo.
     assertThat(
             jdbc.queryForList(
@@ -108,7 +109,8 @@ class AdminIntegrationTest extends IntegrationTest {
             "GET /api/admin/status/overview",
             "GET /api/admin/status/health",
             "GET /api/admin/status/signups",
-            "GET /api/admin/status/errors");
+            "GET /api/admin/status/errors",
+            "GET /api/admin/status/ai");
     // O perfil devolve o papel (o frontend decide se mostra o link).
     assertThat(admin.fetch("/api/me").path("role").asText()).isEqualTo("ADMIN");
     assertThat(user.fetch("/api/me").path("role").asText()).isEqualTo("USER");
@@ -491,6 +493,85 @@ class AdminIntegrationTest extends IntegrationTest {
     maintenance.runDailyIfDue();
     assertThat(count("SELECT count(*) FROM error_events WHERE route = 'GET /old2'")).isEqualTo(1);
     jdbc.update("DELETE FROM error_events WHERE route LIKE 'GET /%'");
+  }
+
+  // -------------------------------------------------------------------------
+  // uso de IA (Fase 18)
+  // -------------------------------------------------------------------------
+
+  private void seedAiUsage(UUID owner, String kind, int units, String status, Instant at) {
+    LocalDate month = LocalDate.ofInstant(at, ZoneOffset.UTC).withDayOfMonth(1);
+    jdbc.update(
+        "INSERT INTO ai_usage (user_id, kind, units, tokens_in, tokens_out, plan, provider, model,"
+            + " status, period_start, global_period, created_at)"
+            + " VALUES (?, ?, ?, 100, 40, 'FREE', 'fake', 'fake-model', ?, ?, ?, ?)",
+        owner,
+        kind,
+        units,
+        status,
+        Date.valueOf(month),
+        Date.valueOf(month),
+        Timestamp.from(at));
+  }
+
+  private JsonNode aiDay(JsonNode summary, LocalDate day) {
+    for (JsonNode d : summary.path("days")) {
+      if (d.path("day").asText().equals(day.toString())) {
+        return d;
+      }
+    }
+    throw new AssertionError("day not found: " + day);
+  }
+
+  private int aiKind(JsonNode summary, String kind, String field) {
+    for (JsonNode k : summary.path("kinds")) {
+      if (k.path("kind").asText().equals(kind)) {
+        return k.path(field).asInt();
+      }
+    }
+    return 0;
+  }
+
+  @Test
+  void aiUsageIsAggregatedByDayAndKindWithoutContentOrIdentities() throws Exception {
+    Instant now = Instant.now();
+    LocalDate today = LocalDate.ofInstant(now, ZoneOffset.UTC);
+    JsonNode before = admin.fetch("/api/admin/status/ai");
+    assertThat(before.path("enabled").asBoolean()).isFalse();
+    assertThat(before.path("days").size()).isEqualTo(30);
+    assertThat(before.path("models").path("FREE").asText()).contains("gemini");
+
+    seedAiUsage(userId, "FLASHCARDS", 1, "SUCCEEDED", now);
+    seedAiUsage(userId, "FLASHCARDS", 1, "REFUNDED", now);
+    seedAiUsage(adminId, "STUDY_PLAN", 3, "SUCCEEDED", now);
+    // Fora da janela de 30 dias: não entra.
+    seedAiUsage(userId, "QUIZ", 1, "SUCCEEDED", now.minus(40, ChronoUnit.DAYS));
+
+    JsonNode after = admin.fetch("/api/admin/status/ai");
+    JsonNode dayBefore = aiDay(before, today);
+    JsonNode dayAfter = aiDay(after, today);
+    assertThat(dayAfter.path("generations").asInt() - dayBefore.path("generations").asInt())
+        .isEqualTo(2);
+    assertThat(dayAfter.path("refunded").asInt() - dayBefore.path("refunded").asInt()).isEqualTo(1);
+    // Unidades só das confirmadas (a devolvida não conta).
+    assertThat(dayAfter.path("units").asInt() - dayBefore.path("units").asInt()).isEqualTo(4);
+    assertThat(dayAfter.path("tokensIn").asLong() - dayBefore.path("tokensIn").asLong())
+        .isEqualTo(300);
+    assertThat(
+            aiKind(after, "STUDY_PLAN", "generations")
+                - aiKind(before, "STUDY_PLAN", "generations"))
+        .isEqualTo(1);
+    assertThat(aiKind(after, "QUIZ", "generations"))
+        .isEqualTo(aiKind(before, "QUIZ", "generations"));
+
+    String body = admin.get("/api/admin/status/ai").andReturn().getResponse().getContentAsString();
+    assertThat(body)
+        .doesNotContain(userId.toString())
+        .doesNotContain(adminId.toString())
+        .doesNotContain(userEmail)
+        .doesNotContain(adminEmail)
+        .doesNotContain("@");
+    user.get("/api/admin/status/ai").andExpect(status().isForbidden());
   }
 
   private int count(String sql) {

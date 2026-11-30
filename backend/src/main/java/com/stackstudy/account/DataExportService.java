@@ -112,6 +112,21 @@ public class DataExportService {
         "emailVerifications",
         "SELECT id, expires_at, used_at, created_at FROM email_verification_tokens"
             + " WHERE user_id = ? ORDER BY created_at");
+    // IA (Fase 18): aceites (com revogações), histórico de uso e contagem por mês. Só metadados:
+    // o material, o prompt e a resposta nunca são guardados.
+    QUERIES.put(
+        "aiConsents",
+        "SELECT version, accepted_at, revoked_at FROM ai_consent WHERE user_id = ?"
+            + " ORDER BY accepted_at");
+    QUERIES.put(
+        "aiUsage",
+        "SELECT kind, units, tokens_in, tokens_out, plan, provider, model, status, period_start,"
+            + " error_code, duration_ms, created_at, completed_at FROM ai_usage WHERE user_id = ?"
+            + " ORDER BY created_at");
+    QUERIES.put(
+        "aiUsageMonthly",
+        "SELECT period_start, units_used FROM ai_usage_monthly WHERE user_id = ?"
+            + " ORDER BY period_start");
     // Métricas de operação (Fase 8): dias com atividade e, para admins, acessos ao painel.
     QUERIES.put(
         "activityDays", "SELECT day FROM user_activity_daily WHERE user_id = ? ORDER BY day");

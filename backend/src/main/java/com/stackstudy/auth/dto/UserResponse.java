@@ -27,9 +27,11 @@ public record UserResponse(
     String role,
     String nickname,
     String studyArea,
-    String focusRhythm) {
+    String focusRhythm,
+    // IA visível para este usuário (Fase 18): AI_ENABLED e lista de convidados.
+    boolean aiEnabled) {
 
-  public static UserResponse from(User user) {
+  public static UserResponse from(User user, boolean aiEnabled) {
     return new UserResponse(
         user.getId(),
         user.getName(),
@@ -45,6 +47,7 @@ public record UserResponse(
         user.getRole(),
         user.getNickname(),
         user.getStudyArea(),
-        user.getFocusRhythm());
+        user.getFocusRhythm(),
+        aiEnabled);
   }
 }

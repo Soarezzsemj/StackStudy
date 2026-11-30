@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation } from 'react-router-dom';
 import { LoadingState, PageTitle } from '@/components/ui';
+import { AiUsageCard } from '@/features/ai/AiUsageCard';
 import { useAuthStore } from '@/stores/authStore';
 import { AccountSection } from './AccountSection';
 import { PreferencesSection } from './PreferencesSection';
@@ -14,6 +15,9 @@ const SECTIONS = [
   { id: 'conta', key: 'profile.account.title' },
   { id: 'privacidade', key: 'profile.privacy.title' },
 ] as const;
+
+/** Seção da IA: só aparece com a IA ligada para a conta (Fase 18). */
+const AI_SECTION = { id: 'ia', key: 'ai.usage.title' } as const;
 
 /** Perfil, preferências, conta (e-mail, senha, dispositivos) e privacidade (LGPD). */
 export function ProfilePage() {
@@ -35,7 +39,10 @@ export function ProfilePage() {
         <div className="grid gap-6 xl:grid-cols-[200px_minmax(0,1fr)]">
           <nav aria-label={t('profile.sectionsNav')} className="hidden xl:block">
             <ul className="sticky top-4 m-0 flex list-none flex-col gap-1 p-0">
-              {SECTIONS.map((s) => (
+              {(user.aiEnabled
+                ? [...SECTIONS.slice(0, 3), AI_SECTION, ...SECTIONS.slice(3)]
+                : SECTIONS
+              ).map((s) => (
                 <li key={s.id}>
                   <a
                     href={`#${s.id}`}
@@ -52,6 +59,7 @@ export function ProfilePage() {
             <ProfileSection key={`profile-${user.id}`} user={user} />
             <PreferencesSection />
             <AccountSection key={`account-${user.id}`} user={user} />
+            {user.aiEnabled && <AiUsageCard />}
             <PrivacySection user={user} />
           </div>
         </div>

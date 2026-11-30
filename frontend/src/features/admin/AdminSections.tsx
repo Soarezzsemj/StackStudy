@@ -1,7 +1,13 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Card, Chip, EmptyState, ErrorState, Icon, ProgressBar, Skeleton } from '@/components/ui';
-import type { AdminErrorRow, AdminHealth, AdminOverview, AdminSignup } from '@/lib/api/admin';
+import type {
+  AdminAiSummary,
+  AdminErrorRow,
+  AdminHealth,
+  AdminOverview,
+  AdminSignup,
+} from '@/lib/api/admin';
 import { cn } from '@/lib/cn';
 import { ActivityChart, Sparkline } from './AdminCharts';
 import {
@@ -506,6 +512,116 @@ export function ErrorsCard({
               </tr>
             ))}
           </Table>
+        )}
+      </State>
+    </Card>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// uso de IA (Fase 18)
+// ---------------------------------------------------------------------------
+
+export function AiUsageAdminCard({
+  query,
+}: {
+  query: { data?: AdminAiSummary; isPending: boolean; isError: boolean; refetch: () => unknown };
+}) {
+  const { t, i18n } = useTranslation();
+  const n = (v: number) => new Intl.NumberFormat(i18n.language).format(v);
+  const s = query.data;
+  const activeDays = s?.days.filter((d) => d.generations > 0 || d.refunded > 0) ?? [];
+  const peak = Math.max(1, ...activeDays.map((d) => d.generations));
+  return (
+    <Card title={t('admin.ai.title')} aria-label={t('admin.ai.title')}>
+      <State query={query}>
+        {s && (
+          <div className="flex flex-col gap-6">
+            <div className="flex flex-wrap gap-2">
+              <Chip tone={s.enabled ? 'action' : 'neutral'}>
+                {s.enabled ? t('admin.ai.on') : t('admin.ai.off')}
+              </Chip>
+              {s.paused && <Chip tone="warning">{t('admin.ai.paused')}</Chip>}
+              <Chip tone="neutral">
+                {s.openToAll
+                  ? t('admin.ai.openToAll')
+                  : t('admin.ai.invited', { count: s.invitedCount })}
+              </Chip>
+            </div>
+            <div className="flex flex-col gap-2">
+              <p className="text-sm text-text-secondary">
+                {t('admin.ai.global', { used: n(s.globalUsed), limit: n(s.globalLimit) })}
+              </p>
+              <ProgressBar
+                value={s.globalUsed}
+                max={Math.max(1, s.globalLimit)}
+                label={t('admin.ai.global', { used: s.globalUsed, limit: s.globalLimit })}
+              />
+              <p className="text-sm text-text-secondary">
+                {t('admin.ai.activeUsers', { count: s.activeUsers30d })}
+              </p>
+            </div>
+            <ul className="m-0 flex list-none flex-col gap-1 p-0 text-sm">
+              {(['FREE', 'STUDENT', 'PRO'] as const).map((plan) => (
+                <li key={plan} className="flex flex-wrap gap-2">
+                  <span className="font-semibold">{t(`ai.plan.${plan}`)}</span>
+                  <span className="font-mono text-xs text-text-secondary">{s.models[plan]}</span>
+                </li>
+              ))}
+            </ul>
+            {s.kinds.length > 0 && (
+              <ul className="m-0 flex list-none flex-col gap-4 p-0">
+                {s.kinds.map((k) => (
+                  <BarRow
+                    key={k.kind}
+                    label={t(`ai.kind.${k.kind}`, { defaultValue: k.kind })}
+                    value={k.generations}
+                    total={Math.max(1, ...s.kinds.map((x) => x.generations))}
+                    detail={t('admin.ai.kindDetail', {
+                      units: n(k.units),
+                      refunded: n(k.refunded),
+                    })}
+                  />
+                ))}
+              </ul>
+            )}
+            {activeDays.length === 0 ? (
+              <EmptyState title={t('admin.empty')} />
+            ) : (
+              <Table
+                caption={t('admin.ai.daysCaption')}
+                head={[
+                  t('admin.ai.day'),
+                  t('admin.ai.generations'),
+                  t('admin.ai.refunded'),
+                  t('admin.ai.units'),
+                  t('admin.ai.tokens'),
+                ]}
+              >
+                {activeDays
+                  .slice()
+                  .reverse()
+                  .map((d) => (
+                    <tr key={d.day} className="border-b border-border/60 last:border-0">
+                      <td className="tabular px-3 py-2">{d.day}</td>
+                      <td className="tabular px-3 py-2">
+                        <span
+                          aria-hidden="true"
+                          className="mr-2 inline-block h-2 rounded-pill bg-action align-middle"
+                          style={{ width: `${Math.max(4, (d.generations / peak) * 48)}px` }}
+                        />
+                        {n(d.generations)}
+                      </td>
+                      <td className="tabular px-3 py-2">{n(d.refunded)}</td>
+                      <td className="tabular px-3 py-2">{n(d.units)}</td>
+                      <td className="tabular px-3 py-2 text-text-secondary">
+                        {n(d.tokensIn)} / {n(d.tokensOut)}
+                      </td>
+                    </tr>
+                  ))}
+              </Table>
+            )}
+          </div>
         )}
       </State>
     </Card>

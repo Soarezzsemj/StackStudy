@@ -4,6 +4,8 @@ import com.stackstudy.admin.dto.AdminResponses.ErrorRow;
 import com.stackstudy.admin.dto.AdminResponses.Health;
 import com.stackstudy.admin.dto.AdminResponses.Overview;
 import com.stackstudy.admin.dto.AdminResponses.Signup;
+import com.stackstudy.ai.AiAdminService;
+import com.stackstudy.ai.dto.AiDtos.AdminAiSummary;
 import com.stackstudy.room.RoomService;
 import com.stackstudy.room.dto.RoomResponses.ReportView;
 import io.swagger.v3.oas.annotations.Operation;
@@ -25,10 +27,12 @@ public class AdminStatusController {
 
   private final AdminStatusService status;
   private final RoomService rooms;
+  private final AiAdminService ai;
 
-  public AdminStatusController(AdminStatusService status, RoomService rooms) {
+  public AdminStatusController(AdminStatusService status, RoomService rooms, AiAdminService ai) {
     this.status = status;
     this.rooms = rooms;
+    this.ai = ai;
   }
 
   @GetMapping("/overview")
@@ -53,6 +57,12 @@ public class AdminStatusController {
   @Operation(summary = "Error responses of the last 24 h, by route pattern and status")
   public List<ErrorRow> errors() {
     return status.errors();
+  }
+
+  @GetMapping("/ai")
+  @Operation(summary = "AI usage by day and kind, quota and switches (aggregated; no content)")
+  public AdminAiSummary ai() {
+    return ai.summary();
   }
 
   @GetMapping("/reports")

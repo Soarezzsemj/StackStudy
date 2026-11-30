@@ -44,6 +44,13 @@ public enum ErrorCode {
   ROOM_OWNER_CANNOT_LEAVE(HttpStatus.CONFLICT),
   // Código inexistente, de sala apagada ou de quem foi removido: mesma resposta.
   INVALID_INVITE_CODE(HttpStatus.NOT_FOUND),
+  // IA (Fase 18). AI_BUSY: provedor cheio (429/5xx), IA pausada ou teto global; nada é cobrado.
+  AI_BUSY(HttpStatus.SERVICE_UNAVAILABLE),
+  AI_QUOTA_EXCEEDED(HttpStatus.TOO_MANY_REQUESTS),
+  AI_CONSENT_REQUIRED(HttpStatus.FORBIDDEN),
+  AI_CONSENT_OUTDATED(HttpStatus.CONFLICT),
+  // Resposta fora do esquema mesmo depois de uma nova tentativa (ou bloqueada); nada é cobrado.
+  AI_INVALID_OUTPUT(HttpStatus.BAD_GATEWAY),
   INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR);
 
   private final HttpStatus status;

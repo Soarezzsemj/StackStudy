@@ -444,6 +444,17 @@ class AccountIntegrationTest extends IntegrationTest {
     seedSomeData(bob, "Bob" + tag);
     Session laptop = auth.login(aliceEmail, PASSWORD, "Laptop");
     UUID aliceId = UUID.fromString(alice.fetch("/api/me").path("id").asText());
+    // IA (Fase 18): aceite, uso e contagem do mês também somem.
+    jdbc.update(
+        "INSERT INTO ai_consent (user_id, version, accepted_at) VALUES (?, '0.1', now())", aliceId);
+    jdbc.update(
+        "INSERT INTO ai_usage (user_id, kind, units, plan, provider, model, status, period_start,"
+            + " global_period) VALUES (?, 'FLASHCARDS', 1, 'FREE', 'fake', 'm', 'SUCCEEDED',"
+            + " current_date, current_date)",
+        aliceId);
+    jdbc.update(
+        "INSERT INTO ai_usage_monthly (user_id, period_start, units_used) VALUES (?, current_date, 1)",
+        aliceId);
 
     // Confirmação errada: nada acontece.
     alice
@@ -488,7 +499,10 @@ class AccountIntegrationTest extends IntegrationTest {
             "grade_settings",
             "flashcard_settings",
             "notes",
-            "class_slots")) {
+            "class_slots",
+            "ai_usage",
+            "ai_usage_monthly",
+            "ai_consent")) {
       assertThat(
               jdbc.queryForObject(
                   "SELECT count(*) FROM " + table + " WHERE user_id = ?", Integer.class, aliceId))

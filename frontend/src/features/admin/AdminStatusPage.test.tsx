@@ -304,4 +304,44 @@ describe('lógica do painel', () => {
     expect(csv).toContain('POST /api/auth/refresh,401,42,');
     expect(csv).not.toMatch(/@example\.com/);
   });
+
+  it('uso de IA: agregados por dia e por tipo, sem conteúdo nem e-mail', async () => {
+    const days = Array.from({ length: 30 }, (_, i) => ({
+      day: `2026-11-${String(i + 1).padStart(2, '0')}`,
+      generations: i === 29 ? 4 : 0,
+      refunded: i === 29 ? 1 : 0,
+      units: i === 29 ? 6 : 0,
+      tokensIn: i === 29 ? 1200 : 0,
+      tokensOut: i === 29 ? 300 : 0,
+    }));
+    setup(admin, {
+      'GET /api/admin/status/ai': () =>
+        jsonResponse(200, {
+          enabled: true,
+          paused: true,
+          openToAll: false,
+          invitedCount: 2,
+          globalPeriod: '2026-11-01',
+          globalUsed: 40,
+          globalLimit: 1000,
+          activeUsers30d: 3,
+          models: {
+            FREE: 'gemini · gemini-2.5-flash-lite',
+            STUDENT: 'gemini-paid · gemini-2.5-flash',
+            PRO: 'gemini-paid · gemini-2.5-pro',
+          },
+          days,
+          kinds: [{ kind: 'FLASHCARDS', generations: 4, refunded: 1, units: 4 }],
+        }),
+    });
+    const card = await screen.findByRole('region', { name: 'Uso de IA' });
+    expect(await within(card).findByText('Pausada (kill switch)')).toBeTruthy();
+    expect(within(card).getByText('2 convidados')).toBeTruthy();
+    expect(within(card).getByText('Teto do mês: 40 de 1.000 unidades')).toBeTruthy();
+    expect(within(card).getByText('gemini · gemini-2.5-flash-lite')).toBeTruthy();
+    // Só o dia com uso aparece na tabela.
+    const rows = within(card).getAllByRole('row');
+    expect(rows).toHaveLength(2);
+    expect(within(rows[1]!).getByText('2026-11-30')).toBeTruthy();
+  });
 });

@@ -8,6 +8,7 @@ import { cn } from '@/lib/cn';
 import { useAuthStore } from '@/stores/authStore';
 import {
   ActivityCard,
+  AiUsageAdminCard,
   CardSkeleton,
   ErrorsCard,
   FunnelCard,
@@ -22,6 +23,7 @@ import { buildCsv, downloadCsv } from './adminLogic';
 import { ForbiddenPage } from './ForbiddenPage';
 import {
   adminKeys,
+  useAdminAi,
   useAdminErrors,
   useAdminHealth,
   useAdminOverview,
@@ -46,14 +48,15 @@ function AdminStatus() {
   const health = useAdminHealth();
   const signups = useAdminSignups();
   const errors = useAdminErrors();
+  const ai = useAdminAi();
 
   // Papel revogado no servidor (o perfil local ainda dizia ADMIN): 403 vira a página de acesso negado.
-  const forbidden = [overview, health, signups, errors].some(
+  const forbidden = [overview, health, signups, errors, ai].some(
     (q) => q.error instanceof ApiError && q.error.status === 403,
   );
   if (forbidden) return <ForbiddenPage />;
 
-  const fetching = [overview, health, signups, errors].some((q) => q.isFetching);
+  const fetching = [overview, health, signups, errors, ai].some((q) => q.isFetching);
   const updatedAt = overview.dataUpdatedAt
     ? new Intl.DateTimeFormat(i18n.language, { timeStyle: 'medium' }).format(overview.dataUpdatedAt)
     : null;
@@ -158,6 +161,7 @@ function AdminStatus() {
           <SignupsCard query={signups} />
           <ErrorsCard query={errors} />
         </div>
+        <AiUsageAdminCard query={ai} />
       </div>
     </>
   );

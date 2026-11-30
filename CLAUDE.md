@@ -35,6 +35,7 @@ Cockpit para estudantes de qualquer curso (posicionamento neutro, ver Decisão 2
 | 15 | The Stack em quadro (kanban): colunas por status, arrastar/teclado/"Mover para", posição manual, filtro por matéria na URL | ✅ |
 | 17 | Cadernos: notas Markdown no banco, #tags, [[links]] e ligações, busca em português, autosave com versão, exportar .md/.zip/PDF, renderização segura | ✅ |
 | 16 | Horários: grade semanal de aulas, "hoje" no fuso do usuário, conflitos sem bloquear, dias e horários no cadastro da matéria, Cockpit e Deep Work | ✅ |
+| 18 | Camada de IA: provedor trocável por plano (Gemini, Fake, Claude esqueleto), cota mensal com reserva atômica, teto global, kill switch, convite, consentimento; cartão de uso e admin | ✅ |
 
 ## Estrutura
 
@@ -52,7 +53,8 @@ DEPLOY.md            passo a passo do deploy (Neon + Render + Vercel) e backup
 ### Backend (`com.stackstudy`)
 
 Pacotes por feature: `auth` (inclui `AuthSession`), `account` (perfil, preferências, conta,
-exportação), `cockpit` (home agregada), `admin` (papel, métricas e painel de status), `roadmap` (catálogo, acesso Premium, progresso), `room` (salas, presença em memória, moderação), `schedule` (horários de aula), `note` (cadernos), `subject` (inclui semestres), `task`, `session`, `flashcard`, `grade`, `common`. Em cada feature: `*Controller` → `*Service` → `*Repository`, DTOs em `dto/` (records),
+exportação), `cockpit` (home agregada), `admin` (papel, métricas e painel de status), `roadmap` (catálogo, acesso Premium, progresso), `room` (salas, presença em memória, moderação), `schedule` (horários de aula), `note` (cadernos), `ai` (camada de IA, Fase 18), `plan` (plano do
+usuário; hoje sempre FREE), `subject` (inclui semestres), `task`, `session`, `flashcard`, `grade`, `common`. Em cada feature: `*Controller` → `*Service` → `*Repository`, DTOs em `dto/` (records),
 entidades JPA nunca saem do service.
 
 - `common.error`: `ApiException` + `ErrorCode` + `GlobalExceptionHandler`. Toda resposta de erro
@@ -123,7 +125,10 @@ features/cockpit/ CockpitPage, NextStepCard (hero), CockpitSections (resumo, pra
                 pura e testada em nextStep.ts (próximo passo, saudação, checklist)
 features/profile/ ProfilePage (Perfil, Preferências, Conta, Privacidade), *Section, queries.ts;
                 lógica pura e testada em helpers.ts (formulário ↔ PATCH, User-Agent, fusos, download)
-lib/api/        client.ts (fetch, refresh automático, retry de GET), auth.ts, stack.ts, deepwork.ts,
+features/ai/     AiUsageCard (Perfil, `#ia`) + SidebarAiUsage, AiConsent (AiConsentPanel/Dialog e
+                AiThirdPartyNotice, reaproveitados pela Fase 19), queries.ts (só com `user.aiEnabled`);
+                lógica pura e testada em aiLogic.ts
+lib/api/        client.ts (fetch, refresh automático, retry de GET), ai.ts, auth.ts, stack.ts, deepwork.ts,
                 grades.ts, flashcards.ts, account.ts (/api/me/...), admin.ts, roadmaps.ts, rooms.ts,
                 types.ts,
                 config.ts (VITE_API_URL, tempos), slow.ts (aviso de lentidão), wake.ts (wake-up ping)
@@ -162,6 +167,8 @@ MSYS_NO_PATHCONV=1 docker run --rm -v "$PWD:/app" -v stackstudy_maven-repo:/root
 # Frontend
 cd frontend
 npm run dev | build | test | lint | format | format:check | typecheck
+# Node ≥ 25 local (o CI usa 22): o localStorage nativo do Node esconde o do jsdom e quebra os testes.
+NODE_OPTIONS=--no-experimental-webstorage npm test
 ```
 
 ## Convenções
@@ -359,6 +366,52 @@ cliente antes de salvar. "Exportar (PDF)" = `window.print()` com CSS de impress�
 painéis nem botões). Cockpit: cartão "Aulas de hoje" (vem no `GET /api/cockpit`, campo
 `schedule`, só com horários). Deep Work: aviso discreto quando a matéria do foco está em aula.
 Diálogo de matéria (The Stack): seção "Dias e horários" com grupos.
+
+## IA (Fase 18)
+
+Pacote `ai` (+ `plan`). **Só o `AiService` chama provedor**; uma geração = `AiTask<T>` (tipo,
+instruções, `AiSchema`, leitura). Hoje existe `FlashcardDraftTask` (`POST /api/ai/flashcards`,
+rascunho não salvo); a Fase 19 acrescenta as outras tarefas e as telas de envio.
+
+- **Visibilidade** (`AiAccess`, sem banco): `AI_ENABLED` e `AI_ALLOWED_EMAILS` (ou
+  `AI_OPEN_TO_ALL`). Fora disso **toda** rota `/api/ai/**` = 404. O `/api/me` (e login/refresh)
+  levam `aiEnabled` (`AuthService.toResponse`): o frontend só chama a IA com ele true.
+- **Ordem da geração**: visível (404) → limite por minuto (429) → pausa (`AI_BUSY` 503) →
+  consentimento (`AI_CONSENT_REQUIRED` 403) → material (400) → rota/provedor disponível
+  (`AI_BUSY`) → **reserva** → provedor fora de transação → esquema (1 nova tentativa) → confirma ou
+  **devolve** (`AI_INVALID_OUTPUT` 502, `AI_BUSY`). Nada cobrado em nenhuma falha.
+- **Roteamento** (`AiRouter`, `stackstudy.ai.plans.*`): plano → provedor, modelo, `paidTier`,
+  cota. Boot falha com STUDENT/PRO em `paidTier=false` e com nível declarado diferente do da
+  credencial (`gemini` = gratuito; `gemini-paid`/`claude` = pago; `fake` = qualquer, recusado em
+  prod pelo `AiStartupGuard`).
+- **Dados (V17)**: `ai_usage` (uma linha por geração: RESERVED → SUCCEEDED/REFUNDED, tokens,
+  modelo, `period_start` no fuso do usuário, `global_period` UTC, `error_code` fixo; nunca
+  conteúdo), `ai_usage_monthly` (contagem por usuário e mês), `ai_global_monthly` (teto),
+  `ai_consent` (aceites; revogar = `revoked_at`, histórico fica), `ai_settings` (linha única,
+  `kill_switch` lido a cada chamada). Exportação LGPD: `aiConsents`, `aiUsage`, `aiUsageMonthly`.
+- **Reserva atômica** (`AiUsageRepository`): `INSERT … ON CONFLICT DO UPDATE … WHERE usado +
+  custo <= limite`; 0 linhas = sem espaço. Usuário e depois global na mesma transação (estourou o
+  global, desfaz o do usuário); ordem de travas sempre usuário → global. Reserva RESERVED há mais de
+  10 min volta na próxima reserva do mesmo usuário (sem job).
+- **Mês**: dia 1º 00:00 no fuso do perfil (sem ele, `?tz=` do navegador; sem nenhum, UTC)
+  (`AiPeriod`, puro). O teto global é por mês UTC.
+- **Prompt** (`AiPrompts`): material entre marcadores com código aleatório por chamada; regras
+  dizem que é DADO e para ignorar instruções nele. Caracteres de controle saem na ida e na volta.
+- **Logs**: só `ai_call user= kind= plan= provider= model= tokensIn= tokensOut= durationMs=
+  attempts= result=`. Records de pedido/resposta/chaves têm `toString` sem conteúdo;
+  `AiProviderException` não carrega texto do provedor. Teste com `OutputCaptureExtension`.
+- **Consentimento**: texto em `backend/src/main/resources/ai/consent.pt-BR.md` (rascunho com
+  `[TEXTO JURÍDICO PENDENTE`), versão `AI_CONSENT_VERSION`. `GET/POST/DELETE /api/ai/consent`;
+  versão diferente = 409 `AI_CONSENT_OUTDATED`.
+- **Admin**: `GET /api/admin/status/ai` (por dia e por tipo, 30 dias UTC; contagem de convidados,
+  nunca e-mails).
+- Testes: `AiIntegrationTest` (Fake + relógio controlado + `PlanService` mockado),
+  `AiInviteIntegrationTest`, `AiDisabledIntegrationTest`, `AiRouterTest`, `AiUnitTest`,
+  `GeminiProviderTest` (servidor HTTP local; nenhuma chamada real).
+
+Frontend: cartão "Uso de IA" no Perfil (`#ia`, só com `aiEnabled`), "IA: 7 de 10 neste mês" na barra
+lateral, consentimento num diálogo (Markdown pelo `legalMarkdown`, sem HTML) com o aviso de
+terceiros, e o cartão de uso de IA no Admin: Status.
 
 ## Deep Work (Fase 2)
 
@@ -1111,3 +1164,16 @@ Passo a passo em `DEPLOY.md`. Resumo da arquitetura:
 120. Apagar a matéria **não apaga as notas** (ficam em "Sem matéria"), como os decks.
 121. Testes com pool Hikari de 4 conexões: o cache de contextos do Spring (um por combinação de
     propriedades) esgotava as 100 conexões do Postgres de teste.
+122. **Duas credenciais do Gemini** (`gemini` gratuita, `gemini-paid` com faturamento) em vez de
+    uma: com uma chave só, STUDENT/PRO não teriam modelo pago antes de o projeto inteiro ir para o
+    nível pago. Não é para multiplicar cota (proibido); migrar o FREE = apontar para `gemini-paid`.
+123. **Kill switch na tabela** além da variável: no Render, mudar variável reinicia o serviço; a
+    linha `ai_settings` vale na hora (1 consulta por chamada de IA).
+124. **`aiEnabled` no perfil** em vez de o frontend descobrir pelo 404: o 404 a cada abertura do app
+    sujaria o painel de erros do admin e acordaria o servidor à toa.
+125. **Cota em JDBC atômico** (sem entidade JPA): a reserva precisa ser uma instrução só, com a
+    condição do limite dentro do UPDATE.
+126. **Geração sem cartas no lugar = cobrada** (lista vazia é resposta válida). Fora do esquema,
+    bloqueada ou provedor cheio = devolvida.
+127. **Fuso da cota = o do perfil** (o `?tz=` só vale sem perfil), para trocar o fuso no navegador
+    não adiantar a renovação.

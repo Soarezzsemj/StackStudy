@@ -145,7 +145,12 @@
     "TASK_NOT_IN_COLUMN": "The reference task moved to another column. Refresh the board and try again.",
     "SLOT_LIMIT_REACHED": "Class time limit reached (6 per subject and 60 in total).",
     "NOTE_VERSION_CONFLICT": "This note was saved elsewhere. Reload to see the newest version.",
-    "NOTE_LIMIT_REACHED": "You reached the note limit for your account."
+    "NOTE_LIMIT_REACHED": "You reached the note limit for your account.",
+    "AI_BUSY": "The AI is busy right now. Try again later; nothing was taken from your limit.",
+    "AI_QUOTA_EXCEEDED": "You have used all AI generations for this month. The limit renews on the 1st.",
+    "AI_CONSENT_REQUIRED": "Before using AI, read and accept the use of third-party AI.",
+    "AI_CONSENT_OUTDATED": "The consent text has changed. Reload and read the new version.",
+    "AI_INVALID_OUTPUT": "The AI could not produce a valid answer for this material. Nothing was taken from your limit."
   },
   "pages": {
     "cockpit": {
@@ -1351,6 +1356,25 @@
       "title": "403",
       "body": "This area is for StackStudy administrators only.",
       "back": "Back to the Cockpit"
+    },
+    "ai": {
+      "title": "AI usage",
+      "on": "On",
+      "off": "Off",
+      "paused": "Paused (kill switch)",
+      "openToAll": "Open to everyone",
+      "invited_one": "{{count}} invitee",
+      "invited_other": "{{count}} invitees",
+      "global": "Monthly cap: {{used}} of {{limit}} units",
+      "activeUsers_one": "{{count}} person used AI in the last 30 days",
+      "activeUsers_other": "{{count}} people used AI in the last 30 days",
+      "kindDetail": "{{units}} units · {{refunded}} refunded",
+      "daysCaption": "Generations per day in the last 30 days (UTC)",
+      "day": "Day",
+      "generations": "Generations",
+      "refunded": "Refunded",
+      "units": "Units",
+      "tokens": "Tokens (in / out)"
     }
   },
   "roadmaps": {
@@ -2057,6 +2081,49 @@
       "button": "Export notebooks (.zip)",
       "exporting": "Exporting…",
       "done": "File downloaded."
+    }
+  },
+  "ai": {
+    "notice": "Your material is processed by a third-party AI service. Do not send sensitive data.",
+    "sidebar": "AI: {{used}} of {{limit}} this month",
+    "plan": {
+      "FREE": "Free plan",
+      "STUDENT": "Student plan",
+      "PRO": "Pro plan"
+    },
+    "kind": {
+      "FLASHCARDS": "Flashcards",
+      "QUIZ": "Quiz",
+      "NOTE_SUMMARY": "Note summary",
+      "STUDY_PLAN": "Study plan"
+    },
+    "unavailable": {
+      "PAUSED": "AI is paused right now. Your limit is not affected.",
+      "BUSY": "The AI is busy right now. Try later; your limit is not affected."
+    },
+    "usage": {
+      "title": "AI usage",
+      "ofLimit": "of {{limit}} generations used this month",
+      "progress": "{{used}} of {{limit}} generations used this month",
+      "renews": "Renews on {{date}}",
+      "costs": "flashcards, quiz and summary cost 1; a full study plan costs {{plan}}"
+    },
+    "consent": {
+      "title": "AI consent",
+      "textLabel": "Consent text",
+      "draft": "Draft: legal text pending",
+      "checkbox": "I have read and accept the use of third-party AI (version {{version}})",
+      "accept": "Accept",
+      "accepting": "Saving…",
+      "acceptedOn": "Accepted on {{date}} (version {{version}}).",
+      "missing": "To use AI, read and accept the use of third-party AI.",
+      "revoked": "You revoked your consent. Accept again to use AI.",
+      "outdated": "The text changed since you accepted. Read the new version to keep using AI.",
+      "open": "Read and accept",
+      "read": "Read the text",
+      "revoke": "Revoke consent",
+      "revokeTitle": "Revoke AI consent?",
+      "revokeHint": "New generations are blocked until you accept again. Your usage history is kept and appears in \"Export my data\"."
     }
   }
 }

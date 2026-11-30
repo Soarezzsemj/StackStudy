@@ -83,7 +83,7 @@ public class AccountService {
         r.avatarColor() == null || r.avatarColor().isBlank()
             ? null
             : SubjectColors.normalize(r.avatarColor()));
-    return UserResponse.from(user);
+    return auth.toResponse(user);
   }
 
   /** Novo e-mail (normalizado). Exige a senha atual; e-mail de outra conta = 409. */
@@ -104,7 +104,7 @@ public class AccountService {
         throw new ApiException(ErrorCode.EMAIL_ALREADY_REGISTERED, "Email already registered");
       }
     }
-    return UserResponse.from(user);
+    return auth.toResponse(user);
   }
 
   /**

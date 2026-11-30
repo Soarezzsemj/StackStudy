@@ -183,3 +183,51 @@ stackstudy:
       client-id: ${AUTH_GOOGLE_CLIENT_ID:}
       client-secret: ${AUTH_GOOGLE_CLIENT_SECRET:}
       redirect-uri: ${AUTH_GOOGLE_REDIRECT_URI:}
+  # IA (Fase 18). Tudo desligado por padrão; ver DEPLOY.md ("IA"). Nenhuma chave no repositório.
+  ai:
+    # false = toda rota /api/ai/** responde 404.
+    enabled: ${AI_ENABLED:false}
+    # Pausa de emergência. Também há a linha ai_settings.kill_switch, lida a cada chamada (sem
+    # deploy nem reinício): UPDATE ai_settings SET kill_switch = true;
+    kill-switch: ${AI_KILL_SWITCH:false}
+    # Fase de teste: só estes e-mails (vírgula). Vazio = ninguém, a menos que AI_OPEN_TO_ALL=true.
+    allowed-emails: ${AI_ALLOWED_EMAILS:}
+    open-to-all: ${AI_OPEN_TO_ALL:false}
+    timeout: ${AI_TIMEOUT:PT30S}
+    max-input-chars: ${AI_MAX_INPUT_CHARS:20000}
+    max-output-tokens: ${AI_MAX_OUTPUT_TOKENS:8192}
+    # Gerações por minuto por usuário (além da cota do mês).
+    requests-per-minute: ${AI_REQUESTS_PER_MINUTE:5}
+    # Teto do mês somando todos os usuários (UTC). Estourou: AI_BUSY para todos.
+    global-monthly-units: ${AI_GLOBAL_MONTHLY_UNITS:1000}
+    # Custo de cada tipo de geração, em unidades da cota.
+    cost-units: ${AI_COST_UNITS:FLASHCARDS=1,QUIZ=1,NOTE_SUMMARY=1,STUDY_PLAN=3}
+    # Reserva presa (servidor caiu no meio da chamada) é devolvida depois disso.
+    stale-reservation-after: PT10M
+    # Provedor e modelo por plano. Provedores: gemini (projeto SEM faturamento = nível gratuito),
+    # gemini-paid (projeto COM faturamento), claude (esqueleto, indisponível), fake (testes/dev).
+    # STUDENT e PRO só podem usar paid-tier: true (o boot falha se não).
+    plans:
+      free:
+        provider: ${AI_FREE_PROVIDER:gemini}
+        model: ${AI_FREE_MODEL:gemini-2.5-flash-lite}
+        paid-tier: ${AI_FREE_PAID_TIER:false}
+        monthly-units: ${AI_FREE_MONTHLY_UNITS:10}
+      student:
+        provider: ${AI_STUDENT_PROVIDER:gemini-paid}
+        model: ${AI_STUDENT_MODEL:gemini-2.5-flash}
+        paid-tier: ${AI_STUDENT_PAID_TIER:true}
+        monthly-units: ${AI_STUDENT_MONTHLY_UNITS:60}
+      pro:
+        provider: ${AI_PRO_PROVIDER:gemini-paid}
+        model: ${AI_PRO_MODEL:gemini-2.5-pro}
+        paid-tier: ${AI_PRO_PAID_TIER:true}
+        monthly-units: ${AI_PRO_MONTHLY_UNITS:200}
+    consent:
+      # Troque junto com o texto: quem aceitou a versão anterior precisa aceitar de novo.
+      version: ${AI_CONSENT_VERSION:0.1}
+      file: ${AI_CONSENT_FILE:classpath:ai/consent.pt-BR.md}
+    gemini:
+      api-key: ${GEMINI_API_KEY:}
+      paid-api-key: ${GEMINI_PAID_API_KEY:}
+      base-url: ${GEMINI_BASE_URL:https://generativelanguage.googleapis.com/v1beta}

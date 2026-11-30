@@ -1,5 +1,6 @@
 package com.stackstudy.auth;
 
+import com.stackstudy.ai.AiAccess;
 import com.stackstudy.auth.dto.AuthResponse;
 import com.stackstudy.auth.dto.LoginRequest;
 import com.stackstudy.auth.dto.UserResponse;
@@ -49,6 +50,7 @@ public class AuthService {
   private final RateLimiter limiter;
   private final RateLimitProperties rateLimits;
   private final SignupProperties signup;
+  private final AiAccess aiAccess;
   private final Clock clock;
 
   /**
@@ -69,6 +71,7 @@ public class AuthService {
       RateLimiter limiter,
       RateLimitProperties rateLimits,
       SignupProperties signup,
+      AiAccess aiAccess,
       Clock clock) {
     this.users = users;
     this.refreshTokens = refreshTokens;
@@ -81,6 +84,7 @@ public class AuthService {
     this.limiter = limiter;
     this.rateLimits = rateLimits;
     this.signup = signup;
+    this.aiAccess = aiAccess;
     this.clock = clock;
     this.dummyHash = passwordEncoder.encode("timing-equalizer-not-a-real-password");
   }
@@ -192,7 +196,7 @@ public class AuthService {
   public UserResponse me(UUID userId) {
     return users
         .findById(userId)
-        .map(UserResponse::from)
+        .map(this::toResponse)
         .orElseThrow(() -> ApiException.unauthorized("User no longer exists"));
   }
 
@@ -264,9 +268,13 @@ public class AuthService {
     session.touch(now, expiresAt);
     String access = jwtService.issueAccessToken(user.getId(), user.getEmail(), session.getId());
     AuthResponse body =
-        new AuthResponse(
-            access, "Bearer", jwtService.accessTokenTtlSeconds(), UserResponse.from(user));
+        new AuthResponse(access, "Bearer", jwtService.accessTokenTtlSeconds(), toResponse(user));
     return new AuthResult(body, raw);
+  }
+
+  /** Perfil para o frontend, dizendo se a IA aparece para ele (sem consultar o banco). */
+  public UserResponse toResponse(User user) {
+    return UserResponse.from(user, aiAccess.visibleTo(user.getEmail()));
   }
 
   public static String normalizeEmail(String email) {

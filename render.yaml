@@ -59,6 +59,23 @@ services:
       # Roadmaps: deixe false (ou sem valor) enquanto não houver assinatura (ver DEPLOY.md)
       - key: ROADMAPS_PREMIUM_ENABLED
         sync: false
+      # IA (Fase 18): tudo desligado por padrão; chaves só aqui no painel. Ver DEPLOY.md, "IA".
+      - key: AI_ENABLED
+        sync: false
+      - key: AI_KILL_SWITCH
+        sync: false
+      - key: AI_ALLOWED_EMAILS
+        sync: false
+      - key: AI_OPEN_TO_ALL
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_PAID_API_KEY
+        sync: false
+      - key: AI_GLOBAL_MONTHLY_UNITS
+        sync: false
+      - key: AI_CONSENT_VERSION
+        sync: false
       # Cadastro (Fase 11): ver DEPLOY.md, "Cadastro". Google e e-mail ficam desligados.
       - key: TERMS_VERSION
         sync: false
