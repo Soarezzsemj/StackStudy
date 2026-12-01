@@ -39,7 +39,8 @@ GitHub Actions ── pg_dump semanal (criptografado) ──► artifact privado
 - [ ] 11. Google: `AUTH_GOOGLE_ENABLED` ausente ou `false` até seguir a seção 16 (cliente OAuth e Termos)
 - [ ] 12. Cobrança: `BILLING_ENABLED` ausente ou `false` até seguir a seção 17 (Stripe, textos legais, contador)
 - [ ] 13. Documentos legais: `TERMS_VERSION`/`PRIVACY_VERSION` = `2026-11-30` no Render **antes** de ligar IA, cobrança ou Google (seção 18); `APP_ENV=production` na Vercel
-- [ ] 14. Leu "O que fazer se…"
+- [ ] 14. Integração das Fases 13.1 a 23: seguiu a seção 19 (variáveis, Google Cloud, webhook do Stripe, limite de upload)
+- [ ] 15. Leu "O que fazer se…"
 
 ---
 
@@ -547,10 +548,10 @@ Texto acima do limite: a IA lê até a última página que coube e a tela avisa.
 (padrão `PT20S`) muda o tempo limite. DOCX: a página vem das quebras que o Word grava, então é
 aproximada para arquivos feitos em outros editores.
 
-**Atenção ao proxy da Vercel**: o envio passa pelo rewrite `/api/(.*)` da Vercel. Confira no painel
-da Vercel o tamanho máximo de corpo aceito pelos rewrites externos antes de abrir os limites de 20 MB
-ou 50 MB (o plano grátis usa 5 MB). Se a Vercel recusar, o navegador recebe um erro da própria Vercel
-(não o JSON da API).
+**Atenção ao proxy da Vercel**: o envio passa pelo rewrite `/api/(.*)` da Vercel, com tempo máximo
+de 120 s e corpo sem limite documentado para rewrite externo (o documentado para Functions é 4,5 MB,
+abaixo até do padrão do FREE). Se a Vercel recusar, o navegador recebe um erro da própria Vercel
+(não o JSON da API). Recomendação e como medir: **seção 19.5**.
 
 ### Testar localmente com o Fake
 
@@ -817,6 +818,196 @@ Edite os `.md` (linha de versão e uma linha nova no "Registro de mudanças"), t
 `.env.example` e Render), sempre com a data no formato AAAA-MM-DD. Todo mundo que aceitou a anterior
 aceita de novo. O histórico de aceites (`legal_acceptances`) entra no "Exportar meus dados".
 
+## 19. Checklist de integração das Fases 13.1 a 23
+
+Tudo o que precisa ser configurado **fora do código** para publicar as Fases 13.1 a 23. Nenhum valor
+real aparece aqui: chaves e segredos vão só nos painéis do Render e da Vercel (e num gerenciador de
+senhas). As Fases 13.1, 14, 15 e 16 **não criaram variável nenhuma** (só visual, telas e migrations
+V14–V15, aplicadas sozinhas no boot).
+
+> ⚠️ O `render.yaml` só declara parte destas variáveis. As que não estão lá (ex.:
+> `NOTE_ATTACHMENTS_ENABLED`, `AI_COST_UNITS`, `AI_MATERIAL_*`, `AI_NOTES_*`, `BILLING_*_CENTS`)
+> são criadas à mão em **Render › Environment**, e só se você quiser mudar o padrão.
+
+### 19.1 Ordem recomendada
+
+- [ ] 1. Deploy do backend com as flags novas **desligadas** (padrão). Logs: migrations até a **V22**
+  aplicadas; `/actuator/health/liveness` = `UP`.
+- [ ] 2. Textos legais revisados, sem nenhum campo entre colchetes; `APP_ENV=production` na Vercel;
+  deploy do frontend (seção 18).
+- [ ] 3. Render: `TERMS_VERSION`/`PRIVACY_VERSION` = `2026-11-30` (ou ausentes: é o padrão) e
+  `APP_URL` = endereço da Vercel. Conta de teste vê "Atualizamos os Termos…" e aceita.
+- [ ] 4. IA (Fases 18–20) só com convidados: chave do Gemini, `AI_ALLOWED_EMAILS`, `AI_ENABLED=true`.
+- [ ] 5. Google (Fase 21): cliente OAuth (19.3), três variáveis, `AUTH_GOOGLE_ENABLED=true`.
+- [ ] 6. Stripe em **modo de teste** (19.4): preços, webhook, chave restrita, `BILLING_ENABLED=true`.
+  Só troque para as chaves de produção depois de um ciclo completo (assinar, trocar, cancelar,
+  retomar, pagamento falho) no modo de teste.
+- [ ] 7. Upload de material conferido contra o limite do rewrite da Vercel (19.5).
+
+Com IA, cobrança ou Google ligados e versão dos documentos anterior a `2026-11-30`, o backend **não
+sobe** (`LegalVersionGuard`): por isso o passo 3 vem antes dos 4–6.
+
+### 19.2 Variáveis novas (Fases 13.1 a 23)
+
+Legenda de **Obrig.**: *sim* = sem ela a função não funciona quando a flag está ligada; *não* =
+tem padrão seguro. Nenhuma é obrigatória com as flags desligadas.
+
+#### Vercel (frontend)
+
+| Variável | Fase | Obrig. | Padrão | Flag / efeito | Como testar |
+| --- | --- | --- | --- | --- | --- |
+| `APP_ENV` | 23 | sim (Production) | vazio | `production` liga o `legalBuildGuard`: o build falha se os `.md` legais tiverem `[...]` | Local: `cd frontend && APP_ENV=production npm run build` falha com campo pendente e passa sem. Na Vercel: o log do build mostra a checagem. Defina **só** no ambiente Production (Preview pode ficar sem). |
+
+Nenhuma `VITE_*` nova: `VITE_API_URL` e `VITE_WAKE_URL` são da Fase 0/7. Login com Google, Stripe
+e upload passam todos pelo rewrite `/api/(.*)` que já existe; nada muda no `vercel.json`.
+
+#### Render (backend): Cadernos (Fase 17)
+
+| Variável | Obrig. | Padrão | Flag / efeito | Como testar |
+| --- | --- | --- | --- | --- |
+| `NOTE_ATTACHMENTS_ENABLED` | não | `false` | Anexos nas notas. **Deixe `false`**: ligar sem `NoteAttachmentStorage` impede o boot | Ausente: Cadernos abre, cria e salva nota normalmente. |
+| `NOTES_AI_ENABLED` | não | `true` | IA nas notas (segue o `AI_ENABLED`); `false` desliga só ela (`/api/ai/notes/**` = 404) | Com IA ligada, o painel "IA nesta nota" mostra as três ações; com `false`, mostra o aviso. |
+
+#### Render (backend): IA (Fases 18–20)
+
+| Variável | Fase | Obrig. | Padrão | Flag / efeito | Como testar |
+| --- | --- | --- | --- | --- | --- |
+| `AI_ENABLED` | 18 | sim (para ligar) | `false` | **Flag principal da IA**; `false` = toda `/api/ai/**` 404 | `GET /api/me` traz `aiEnabled: true` para convidado; Perfil mostra "Uso de IA" (`#ia`). |
+| `AI_ALLOWED_EMAILS` | 18 | sim (fase de teste) | vazio | Convidados (vírgula). Vazio = ninguém | Conta na lista vê a IA; conta fora recebe 404 em `/api/ai/usage`. |
+| `AI_OPEN_TO_ALL` | 18 | não | `false` | Todos veem a IA. Em prod **impede o boot** enquanto o consentimento for rascunho | Só ligar com o texto final de `ai/consent.pt-BR.md`. |
+| `AI_KILL_SWITCH` | 18 | não | `false` | Pausa no boot (a linha `ai_settings.kill_switch` pausa sem reiniciar) | `UPDATE ai_settings SET kill_switch = true;` → gerar responde `AI_BUSY` e o medidor não sobe. |
+| `GEMINI_API_KEY` | 18 | sim (FREE) | vazio | Chave do projeto **sem** faturamento (nível gratuito) | Gerar flashcards por texto: log `ai_call ... provider=gemini result=SUCCEEDED`. Sem chave: `AI_BUSY`, nada cobrado. |
+| `GEMINI_PAID_API_KEY` | 18 | sim (STUDENT/PRO) | vazio | Chave do projeto **com** faturamento | Precisa existir **antes** do primeiro assinante (seção 13). Teste com uma conta STUDENT em modo de teste do Stripe. |
+| `GEMINI_BASE_URL` | 18 | não | API v1beta do Google | Só testes | Não defina em prod. |
+| `AI_{FREE,STUDENT,PRO}_PROVIDER` | 18 | não | `gemini` / `gemini-paid` / `gemini-paid` | Provedor por plano (`fake` é recusado em prod) | Boot com STUDENT/PRO num provedor gratuito **falha** (é o esperado). |
+| `AI_{FREE,STUDENT,PRO}_MODEL` | 18 | não | `gemini-2.5-flash-lite` / `gemini-2.5-flash` / `gemini-2.5-pro` | Modelo por plano | Log `ai_call ... model=` mostra o modelo usado. Confirme os nomes na documentação do Google. |
+| `AI_{FREE,STUDENT,PRO}_PAID_TIER` | 18 | não | `false` / `true` / `true` | Nível declarado; precisa bater com a credencial | Valor incoerente impede o boot. |
+| `AI_{FREE,STUDENT,PRO}_MONTHLY_UNITS` | 18 | não | `10` / `60` / `200` | Cota mensal | Barra lateral: "IA: N de 10 neste mês". |
+| `AI_COST_UNITS` | 18 | não | `FLASHCARDS=1,QUIZ=1,NOTE_SUMMARY=1,STUDY_PLAN=3` | Custo por tipo (todos os 4 obrigatórios se definir) | Faltar um tipo impede o boot. Botões mostram "usa N de …". |
+| `AI_GLOBAL_MONTHLY_UNITS` | 18 | não | `1000` | Teto do mês somando todos (UTC) | Admin: Status › Uso de IA mostra o consumo. |
+| `AI_REQUESTS_PER_MINUTE` | 18 | não | `5` | Gerações por minuto por usuário | 6ª geração no mesmo minuto = 429. |
+| `AI_TIMEOUT` / `AI_MAX_INPUT_CHARS` / `AI_MAX_OUTPUT_TOKENS` | 18 | não | `PT30S` / `20000` / `8192` | Tempo e tamanhos da chamada | Mantenha `AI_TIMEOUT` bem abaixo dos 120 s do rewrite da Vercel (19.5). |
+| `AI_CONSENT_VERSION` / `AI_CONSENT_FILE` | 18 | não | `0.1` / `classpath:ai/consent.pt-BR.md` | Versão do consentimento (nova = todos aceitam de novo) | Trocar a versão: o diálogo de consentimento volta a aparecer. |
+| `AI_MATERIAL_{FREE,STUDENT,PRO}_MAX_SIZE` | 19 | não | `5MB` / `20MB` / `50MB` | Tamanho do arquivo por plano | **Ver 19.5**: o FREE padrão passa do limite documentado da Vercel. |
+| `AI_MATERIAL_{FREE,STUDENT,PRO}_MAX_PAGES` | 19 | não | `20` / `100` / `300` | Páginas/slides | PDF de 21 páginas no FREE = recusado antes de cobrar. |
+| `AI_MATERIAL_{FREE,STUDENT,PRO}_MAX_CHARS` | 19 | não | `60000` / `200000` / `400000` | Texto enviado à IA | Material maior: a tela avisa até qual página leu. |
+| `AI_MATERIAL_EXTRACTION_TIMEOUT` | 19 | não | `PT20S` | Tempo para extrair o texto | Passou: `MATERIAL_TIMEOUT`, nada cobrado. |
+| `AI_NOTES_{FREE,STUDENT,PRO}_MAX_CHARS` | 20 | não | `12000` / `40000` / `100000` | Texto da nota por plano | Nota maior = 413 `AI_NOTE_TOO_LONG`, a tela pede um trecho. |
+| `AI_WEAK_TOPICS_MIN_ANSWERS` | 20 | não | `8` | Respostas mínimas para "Tópicos fracos" | Cartão aparece no Cockpit depois de 8 respostas com erro num tópico. |
+| `AI_STUDY_PLAN_SIMPLE_UNITS` | 20 | não | `2` | Custo do plano simples (o completo é `STUDY_PLAN`) | Medidor sobe 2 no simples e 3 no completo. |
+| `AI_STUDY_PLAN_MAX_TASKS` | 20 | não | `30` | Tarefas criadas por confirmação | Marcar 31 blocos: o botão limita. |
+
+#### Render (backend): Google (Fase 21)
+
+| Variável | Obrig. | Padrão | Flag / efeito | Como testar |
+| --- | --- | --- | --- | --- |
+| `AUTH_GOOGLE_ENABLED` | sim (para ligar) | `false` | **Flag do login com Google**; `false` = `/api/auth/google/*` 404 | Log do boot: `Google login: enabled`. `GET /api/auth/config` traz `googleEnabled: true`. |
+| `GOOGLE_CLIENT_ID` | sim | vazio | Client ID do cliente OAuth "Web application" | Faltando: o boot só avisa o **nome** que falta e o botão some. |
+| `GOOGLE_CLIENT_SECRET` | sim | vazio | Client secret (segredo) | Idem. |
+| `GOOGLE_REDIRECT_URI` | sim | vazio | `https://<app>.vercel.app/api/auth/google/callback`, idêntico ao cadastrado no Google | Diferente = `redirect_uri_mismatch` na tela do Google. |
+| `APP_URL` | sim | `http://localhost:5173` | Para onde o callback volta (também usado pelo Stripe) | Depois do Google você cai em `https://<app>.vercel.app/?login=google`. |
+| `AUTH_GOOGLE_CLIENT_ID` / `_SECRET` / `_REDIRECT_URI` | não | — | Nomes antigos (Fase 11), ainda aceitos | Use **ou** os novos **ou** os antigos; os novos ganham. |
+
+#### Render (backend): Planos e Stripe (Fase 22)
+
+| Variável | Obrig. | Padrão | Flag / efeito | Como testar |
+| --- | --- | --- | --- | --- |
+| `BILLING_ENABLED` | sim (para ligar) | `false` | **Flag da cobrança**; `false` = todos FREE, webhook 404, "em breve" | `/plano` mostra "Continuar para o pagamento" em vez de "em breve". |
+| `STRIPE_SECRET_KEY` | sim | vazio | Chave **restrita** (comece pela de teste) | Assinar abre o Checkout hospedado do Stripe. |
+| `STRIPE_WEBHOOK_SECRET` | sim | vazio | Signing secret do endpoint do webhook | Stripe › Webhooks › "Send test event": resposta 200. Segredo errado = 400. |
+| `STRIPE_PRICE_STUDENT_MONTHLY` | sim | vazio | ID do preço recorrente | Checkout do Estudante mensal mostra o valor do Stripe. |
+| `STRIPE_PRICE_STUDENT_YEARLY` | sim | vazio | Idem, anual | Idem. |
+| `STRIPE_PRICE_PRO_MONTHLY` | sim | vazio | Idem, Pro mensal | Idem. |
+| `STRIPE_PRICE_PRO_YEARLY` | sim | vazio | Idem, Pro anual | Idem. Preço desconhecido no webhook = FREE com aviso no log. |
+| `BILLING_GRACE_PERIOD` | não | `P7D` | Carência depois de pagamento falho | Cartão de teste que falha na renovação: "Pagamento pendente" e o plano continua até a data. |
+| `BILLING_{STUDENT,PRO}_{MONTHLY,YEARLY}_CENTS` | não | `1990` / `16800` / `4990` / `42000` | Só o **valor mostrado** na tela | Precisa bater com o preço cadastrado no Stripe (o Stripe é quem cobra). |
+| `BILLING_WITHDRAWAL_TEXT` / `BILLING_REFUND_TEXT` | sim (antes de cobrar) | `[TEXTO JURÍDICO PENDENTE ...]` | Textos de arrependimento e reembolso no cancelamento | Cancelar em `/plano/assinatura`: o diálogo mostra o texto final, sem colchetes. |
+
+#### Render (backend): Documentos legais (Fase 23)
+
+| Variável | Obrig. | Padrão | Flag / efeito | Como testar |
+| --- | --- | --- | --- | --- |
+| `TERMS_VERSION` | sim (com IA, Google ou cobrança) | `2026-11-30` | Versão vigente dos Termos; abaixo de `2026-11-30` com recurso novo ligado = **boot falha** | Conta que aceitou versão anterior vê "Atualizamos os Termos…"; `GET /api/me/legal` mostra as versões. |
+| `PRIVACY_VERSION` | idem | `2026-11-30` | Idem, Política de Privacidade | Idem. Precisa ser igual à `version` de `documents.ts`. |
+
+> Se o Render ainda tiver `TERMS_VERSION=1.0` (ou outra versão antiga) de antes, **apague a
+> variável** ou troque para `2026-11-30`: o padrão do código já é o novo.
+
+### 19.3 Google Cloud: origens e redirecionamentos
+
+Passo a passo completo na seção 16. O essencial:
+
+| Campo no Google Cloud | Valor |
+| --- | --- |
+| **Authorized redirect URIs** (produção) | `https://<app>.vercel.app/api/auth/google/callback` |
+| **Authorized redirect URIs** (local, opcional) | `http://localhost:5173/api/auth/google/callback` |
+| **Authorized JavaScript origins** | **nenhuma** (o fluxo é todo no servidor; nada de JS do Google no navegador) |
+| **Authorized domains** (Branding) | `vercel.app` (ou o seu domínio próprio) |
+| Links da tela de consentimento | `https://<app>.vercel.app/privacidade` e `https://<app>.vercel.app/termos` |
+| Escopos | `openid`, `.../auth/userinfo.email`, `.../auth/userinfo.profile` |
+
+- O callback passa pelo **rewrite da Vercel** (não aponte para `onrender.com`): o cookie do fluxo
+  (`ss_google_flow`) e o de sessão (`ss_refresh`) precisam ficar no domínio da Vercel.
+- `GOOGLE_REDIRECT_URI` = exatamente o URI cadastrado (protocolo, host, caminho, sem barra no fim).
+- Domínio próprio no futuro: cadastre o URI novo **antes** de trocar `GOOGLE_REDIRECT_URI` e `APP_URL`.
+- **Teste**: janela anônima › "Continuar com o Google" › (a) conta nova → `/signup/google` pede
+  nome, 18+ e aceite; (b) e-mail de conta com senha → pede a senha; (c) Perfil › Conta › vincular e
+  desvincular. Log: só `google_auth action=... user=... result=...`.
+
+### 19.4 Stripe: webhook e eventos
+
+| Item | Valor |
+| --- | --- |
+| **URL do endpoint** | `https://<seu-servico>.onrender.com/api/billing/webhook` (direto no Render, **sem** o rewrite da Vercel) |
+| **Eventos assinados** (exatamente estes 5) | `checkout.session.completed`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.paid`, `invoice.payment_failed` |
+| Versão da API do endpoint | `2024-06-20` (a mesma fixada no código) |
+| Segredo | Signing secret do endpoint → `STRIPE_WEBHOOK_SECRET` |
+| Volta do Checkout (montada pelo app com `APP_URL`) | sucesso `…/plano/assinatura?checkout=success`, cancelado `…/plano?checkout=cancelled` |
+| Volta do Portal do Cliente | `…/plano/assinatura` |
+
+- Outros eventos são ignorados (respondem 200); não precisa assiná-los.
+- Por que direto no Render: a entrega do Stripe não depende da Vercel (tempo limite do proxy e cache
+  de rewrite externo) e a assinatura `Stripe-Signature` confere o corpo cru exatamente como saiu.
+- Webhook de **teste** e de **produção** são endpoints diferentes no Stripe, cada um com o seu segredo.
+- **Teste** (modo de teste do Stripe): assine pelo app com o cartão de teste `4242 4242 4242 4242`.
+  A tela fica em "processando" e muda sozinha quando o webhook chega. Em Stripe › Webhooks › o
+  endpoint, as entregas aparecem com **200**; no log do Render, `billing_webhook type=...` sem erro.
+  Evite o "Send test event" do painel para validar: ele manda IDs fictícios, e o app relê a
+  assinatura no Stripe (ID inexistente não vira 200). Segredo errado = **400** em toda entrega. Com o
+  Render dormindo, a primeira entrega pode falhar; o Stripe reenvia sozinho.
+
+### 19.5 Upload de material pelo rewrite da Vercel
+
+O envio de PDF/PPTX/DOCX (`POST /api/ai/material/analyze` e `/generate`) sai do navegador para
+`<app>.vercel.app/api/...` e a Vercel repassa ao Render pelo rewrite externo. Os limites do lado
+da Vercel (consultados em 2026-12-01):
+
+| Limite | Valor | Fonte |
+| --- | --- | --- |
+| Tempo máximo de uma requisição repassada por rewrite externo | **120 s**, todos os planos (passou: `ROUTER_EXTERNAL_TARGET_ERROR`) | [Limits](https://vercel.com/docs/limits) |
+| Corpo da requisição | A Vercel **não documenta** um número próprio para rewrite externo. O limite documentado de corpo é **4,5 MB** (Functions; 413 `FUNCTION_PAYLOAD_TOO_LARGE`). Trate 4,5 MB como teto até medir. | [Functions Limits](https://vercel.com/docs/functions/limitations) |
+
+Consequências e o que fazer:
+
+- **Os padrões atuais passam desse teto**: FREE `5MB`, STUDENT `20MB`, PRO `50MB`. Um arquivo entre
+  ~4,5 MB e o limite do plano pode ser recusado pela **Vercel** com um 413 em HTML, antes de chegar
+  ao backend (a tela mostra erro genérico, não a mensagem traduzida do código).
+- **Recomendado até medir**: `AI_MATERIAL_FREE_MAX_SIZE=4MB` no Render (a tela confere o tamanho
+  antes de enviar, então o usuário recebe a mensagem certa). Não abra STUDENT/PRO acima de 4 MB
+  enquanto a cobrança não estiver ligada.
+- **Como medir** (uma vez, com a IA ligada para um convidado): envie arquivos de ~4 MB, ~5 MB e
+  ~10 MB pela tela em produção e olhe o Network. Resposta **JSON** da API (sucesso ou erro com
+  `code`) = passou pela Vercel; **413 da Vercel** (corpo HTML/texto, cabeçalho `x-vercel-error`) =
+  barrado no proxy. Registre aqui o maior tamanho que passou: `____ MB`.
+- **Tempo**: ler + IA precisam terminar em menos de 120 s. O pior caso documentado é extração 20 s +
+  IA 30 s (+ 1 nova tentativa); com o Render dormindo, o cold start (90–105 s) **soma** a isso. Abra
+  o app (o `VITE_WAKE_URL` acorda o backend) antes de enviar material.
+- O multipart global do Spring (2 MB, foto de perfil) **não** vale aqui: o material vai como corpo
+  cru e o limite é o do plano.
+- Se precisar de arquivos maiores, os caminhos são: enviar direto ao Render (exige CORS e outra
+  origem para o cookie: mudança de código), ou upload direto para um armazenamento de objetos com URL
+  assinada. Os dois ficam para uma fase própria.
+
 ## O que fazer se…
 
 **O primeiro acesso demora muito (cold start).**
@@ -907,7 +1098,7 @@ Quando o cold start incomodar, troque o plano do Render: serviço → **Settings
 | `AI_*_PROVIDER`, `AI_*_MODEL`, `AI_*_PAID_TIER`, `AI_*_MONTHLY_UNITS`, `AI_COST_UNITS`, `AI_GLOBAL_MONTHLY_UNITS`, `AI_CONSENT_VERSION` | não | Modelos, limites e custos por plano, teto global e versão do consentimento. STUDENT/PRO fora do nível pago **impede o boot**. Ver "IA". |
 | `AI_MATERIAL_{FREE,STUDENT,PRO}_MAX_SIZE` / `_MAX_PAGES` / `_MAX_CHARS`, `AI_MATERIAL_EXTRACTION_TIMEOUT` | não | Limites do envio de material por plano (padrão 5/20/50 MB, 20/100/300 páginas). O material nunca é guardado (`AI_MATERIAL_RETENTION=none`, fixo). Ver "IA no material". |
 | `ROADMAPS_PREMIUM_ENABLED` | não | `false` (padrão): roadmaps todos grátis. `true` bloqueia as etapas PREMIUM; não ligue antes de existir assinatura. Ver "Roadmaps". |
-| `TERMS_VERSION`, `PRIVACY_VERSION`, `MIN_AGE`, `APP_URL` | não | Cadastro: versões do aceite (padrão `1.0`), idade mínima (padrão 18) e endereço do frontend. Ver "Cadastro". |
+| `TERMS_VERSION`, `PRIVACY_VERSION`, `MIN_AGE`, `APP_URL` | não | Cadastro: versões do aceite (padrão `2026-11-30`; anterior a isso com IA, Google ou cobrança ligados impede o boot), idade mínima (padrão 18) e endereço do frontend (obrigatório com Google ou Stripe). Ver "Cadastro" e seção 19. |
 | `EMAIL_VERIFICATION_ENABLED`, `PROFILE_PHOTO_ENABLED` | não | Desligados por padrão; ligar exige provedor/armazenamento (o boot falha sem eles). Ver "Cadastro". |
 | `AUTH_GOOGLE_ENABLED`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` | não | Login com Google, desligado por padrão; sem as três credenciais o botão não aparece (o boot não falha). Ver seção 16. |
 | `BILLING_ENABLED`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_{STUDENT,PRO}_{MONTHLY,YEARLY}`, `BILLING_GRACE_PERIOD` | não | Planos e cobrança, desligados por padrão (todos no Grátis); sem chaves e preços, assinar fica "em breve". Ver seção 17. |
@@ -921,6 +1112,7 @@ Quando o cold start incomodar, troque o plano do Render: serviço → **Settings
 | --- | --- | --- |
 | `VITE_API_URL` | não | Base da API no navegador (padrão `/api`, que passa pelo rewrite). |
 | `VITE_WAKE_URL` | recomendada | `https://<servico>.onrender.com/actuator/health/liveness`; acorda o backend ao abrir o app sem tocar no banco. |
+| `APP_ENV` | sim (Production) | `production`: o build falha se os Termos ou a Política tiverem campos entre colchetes (Fase 23, seção 18). |
 
 ### GitHub (Actions)
 
