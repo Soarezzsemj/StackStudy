@@ -200,6 +200,15 @@ public class FakeProvider implements AiProvider {
     return this;
   }
 
+  /** A próxima chamada falha com motivo, status HTTP e código do provedor (ex.: 404 NOT_FOUND). */
+  public FakeProvider thenFail(Reason reason, int httpStatus, String providerCode) {
+    script.add(
+        r -> {
+          throw new AiProviderException(reason, httpStatus, providerCode);
+        });
+    return this;
+  }
+
   /** A próxima chamada espera antes de responder o texto fixo (testes de concorrência). */
   public FakeProvider thenDelay(long millis) {
     script.add(

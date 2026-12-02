@@ -14,9 +14,9 @@ final class AiTestConfigs {
   /** Os padrões do application.yml. */
   static AiProperties.Plans defaultPlans() {
     return new AiProperties.Plans(
-        new PlanRoute("gemini", "gemini-2.5-flash-lite", false, 10),
-        new PlanRoute("gemini-paid", "gemini-2.5-flash", true, 60),
-        new PlanRoute("gemini-paid", "gemini-2.5-pro", true, 200));
+        new PlanRoute("gemini", "gemini-3.5-flash-lite", false, 10),
+        new PlanRoute("gemini-paid", "gemini-3.6-flash", true, 60),
+        new PlanRoute("gemini-paid", "gemini-3.6-flash", true, 200));
   }
 
   static AiProperties properties(boolean enabled, boolean openToAll, AiProperties.Plans plans) {

@@ -146,6 +146,7 @@
     "NOTE_VERSION_CONFLICT": "Esta nota foi salva em outro lugar. Recarregue para ver a versão mais nova.",
     "NOTE_LIMIT_REACHED": "Você chegou ao limite de notas da conta.",
     "AI_BUSY": "A IA está cheia agora. Tente de novo mais tarde; nada foi descontado do seu limite.",
+    "AI_UNAVAILABLE": "A IA está indisponível agora. Tente de novo mais tarde; nada foi descontado do seu limite.",
     "AI_QUOTA_EXCEEDED": "Você usou todas as gerações de IA deste mês. O limite renova no dia 1º.",
     "AI_CONSENT_REQUIRED": "Antes de usar a IA, leia e aceite o uso de IA de terceiros.",
     "AI_CONSENT_OUTDATED": "O texto do consentimento mudou. Recarregue e leia a versão nova.",
@@ -2151,7 +2152,8 @@
     },
     "unavailable": {
       "PAUSED": "A IA está pausada no momento. Seu limite não é afetado.",
-      "BUSY": "A IA está cheia agora. Tente mais tarde; seu limite não é afetado."
+      "BUSY": "A IA está cheia agora. Tente mais tarde; seu limite não é afetado.",
+      "UNAVAILABLE": "A IA está indisponível agora. Seu limite não é afetado."
     },
     "usage": {
       "title": "Uso de IA",

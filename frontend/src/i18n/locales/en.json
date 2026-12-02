@@ -146,6 +146,7 @@
     "NOTE_VERSION_CONFLICT": "This note was saved elsewhere. Reload to see the newest version.",
     "NOTE_LIMIT_REACHED": "You reached the note limit for your account.",
     "AI_BUSY": "The AI is busy right now. Try again later; nothing was taken from your limit.",
+    "AI_UNAVAILABLE": "The AI is unavailable right now. Try again later; nothing was taken from your limit.",
     "AI_QUOTA_EXCEEDED": "You have used all AI generations for this month. The limit renews on the 1st.",
     "AI_CONSENT_REQUIRED": "Before using AI, read and accept the use of third-party AI.",
     "AI_CONSENT_OUTDATED": "The consent text has changed. Reload and read the new version.",
@@ -2151,7 +2152,8 @@
     },
     "unavailable": {
       "PAUSED": "AI is paused right now. Your limit is not affected.",
-      "BUSY": "The AI is busy right now. Try later; your limit is not affected."
+      "BUSY": "The AI is busy right now. Try later; your limit is not affected.",
+      "UNAVAILABLE": "The AI is unavailable right now. Your limit is not affected."
     },
     "usage": {
       "title": "AI usage",

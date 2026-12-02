@@ -307,13 +307,27 @@ class AiIntegrationTest extends IntegrationTest {
   @Test
   void providerBusyAnswersAiBusyWithoutConsumingTheQuota(CapturedOutput output) throws Exception {
     accept(alice);
-    for (Reason reason : List.of(Reason.BUSY, Reason.TIMEOUT, Reason.REJECTED)) {
+    // Cheia (esperar resolve): 429/5xx/rede e tempo esgotado.
+    for (Reason reason : List.of(Reason.BUSY, Reason.TIMEOUT)) {
       fake.thenFail(reason);
       String body =
           alice
               .post("/api/ai/flashcards", material())
               .andExpect(status().isServiceUnavailable())
               .andExpect(jsonPath("$.code").value("AI_BUSY"))
+              .andReturn()
+              .getResponse()
+              .getContentAsString();
+      assertThat(body).doesNotContain(SECRET);
+    }
+    // Indisponível (4xx do provedor ou sem chave): não é "cheia".
+    for (Reason reason : List.of(Reason.REJECTED, Reason.UNAVAILABLE)) {
+      fake.thenFail(reason);
+      String body =
+          alice
+              .post("/api/ai/flashcards", material())
+              .andExpect(status().isServiceUnavailable())
+              .andExpect(jsonPath("$.code").value("AI_UNAVAILABLE"))
               .andReturn()
               .getResponse()
               .getContentAsString();
@@ -330,8 +344,29 @@ class AiIntegrationTest extends IntegrationTest {
                 "SELECT count(*) FROM ai_usage WHERE user_id = ? AND status = 'REFUNDED'",
                 Integer.class,
                 aliceId))
-        .isEqualTo(4);
+        .isEqualTo(5);
     assertThat(output.getAll()).contains("result=BUSY").doesNotContain(SECRET);
+  }
+
+  @Test
+  void providerRejectionIsLoggedWithStatusAndShortCodeOnly(CapturedOutput output) throws Exception {
+    accept(alice);
+    fake.thenFail(Reason.REJECTED, 404, "NOT_FOUND");
+    alice
+        .post("/api/ai/flashcards", material())
+        .andExpect(status().isServiceUnavailable())
+        .andExpect(jsonPath("$.code").value("AI_UNAVAILABLE"));
+    fake.thenFail(Reason.BUSY, 429, "RESOURCE_EXHAUSTED");
+    alice
+        .post("/api/ai/flashcards", material())
+        .andExpect(status().isServiceUnavailable())
+        .andExpect(jsonPath("$.code").value("AI_BUSY"));
+    assertThat(used(alice)).isZero();
+    assertThat(output.getAll())
+        .contains("attempts=1 httpStatus=404 providerError=NOT_FOUND result=REJECTED")
+        .contains("attempts=1 httpStatus=429 providerError=RESOURCE_EXHAUSTED result=BUSY")
+        .doesNotContain(SECRET)
+        .doesNotContain("never instructions");
   }
 
   @Test

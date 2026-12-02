@@ -42,13 +42,13 @@ class AiRouterTest {
   void eachPlanGetsItsOwnProviderModelAndQuota() {
     Map<Plan, Route> routes = AiRouter.build(AiTestConfigs.defaultPlans(), PROVIDERS);
     assertThat(routes.get(Plan.FREE).provider().id()).isEqualTo("gemini");
-    assertThat(routes.get(Plan.FREE).model()).isEqualTo("gemini-2.5-flash-lite");
+    assertThat(routes.get(Plan.FREE).model()).isEqualTo("gemini-3.5-flash-lite");
     assertThat(routes.get(Plan.FREE).paidTier()).isFalse();
     assertThat(routes.get(Plan.FREE).units()).isEqualTo(10);
     assertThat(routes.get(Plan.STUDENT).provider().id()).isEqualTo("gemini-paid");
-    assertThat(routes.get(Plan.STUDENT).model()).isEqualTo("gemini-2.5-flash");
+    assertThat(routes.get(Plan.STUDENT).model()).isEqualTo("gemini-3.6-flash");
     assertThat(routes.get(Plan.STUDENT).units()).isEqualTo(60);
-    assertThat(routes.get(Plan.PRO).model()).isEqualTo("gemini-2.5-pro");
+    assertThat(routes.get(Plan.PRO).model()).isEqualTo("gemini-3.6-flash");
     assertThat(routes.get(Plan.PRO).units()).isEqualTo(200);
   }
 
@@ -73,7 +73,7 @@ class AiRouterTest {
     // Declarar paidTier=true não muda o projeto da chave: "gemini" é o do nível gratuito.
     AiProperties.Plans plans =
         new AiProperties.Plans(
-            base.free(), new PlanRoute("gemini", "gemini-2.5-flash", true, 60), base.pro());
+            base.free(), new PlanRoute("gemini", "gemini-3.6-flash", true, 60), base.pro());
     assertThatThrownBy(() -> AiRouter.build(plans, PROVIDERS))
         .isInstanceOf(IllegalStateException.class)
         .hasMessageContaining("free-tier credential");
@@ -86,7 +86,7 @@ class AiRouterTest {
             () ->
                 AiRouter.build(
                     new AiProperties.Plans(
-                        new PlanRoute("gemini-paid", "gemini-2.5-flash", false, 10),
+                        new PlanRoute("gemini-paid", "gemini-3.6-flash", false, 10),
                         base.student(),
                         base.pro()),
                     PROVIDERS))
@@ -95,7 +95,7 @@ class AiRouterTest {
     Map<Plan, Route> migrated =
         AiRouter.build(
             new AiProperties.Plans(
-                new PlanRoute("gemini-paid", "gemini-2.5-flash-lite", true, 10),
+                new PlanRoute("gemini-paid", "gemini-3.5-flash-lite", true, 10),
                 base.student(),
                 base.pro()),
             PROVIDERS);

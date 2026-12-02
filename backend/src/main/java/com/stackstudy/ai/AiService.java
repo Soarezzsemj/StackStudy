@@ -111,7 +111,9 @@ public class AiService {
     Unavailable reason = null;
     if (access.paused()) {
       reason = Unavailable.PAUSED;
-    } else if (quota.globalExhausted() || !route.provider().available()) {
+    } else if (!route.provider().available()) {
+      reason = Unavailable.UNAVAILABLE;
+    } else if (quota.globalExhausted()) {
       reason = Unavailable.BUSY;
     }
     return new UsageResponse(
@@ -189,7 +191,7 @@ public class AiService {
     Plan plan = plans.planOf(userId);
     Route route = router.route(plan);
     if (!route.provider().available()) {
-      throw busy();
+      throw unavailable();
     }
     ZoneId zone = zoneOf(user, tz);
     int used = quota.used(userId, AiPeriod.of(zone, clock.instant()).start());
@@ -234,13 +236,13 @@ public class AiService {
     Outcome<T> outcome = call(start, task);
     if (outcome.ok()) {
       quota.confirm(reservation, outcome.tokensIn(), outcome.tokensOut(), outcome.ms());
-      logCall(userId, task, start.route(), outcome, "OK", outcome.attempts());
+      logCall(userId, task, start.route(), outcome, "OK");
       return new Generated<>(
           outcome.value(), usageAfter(start, reservation.period()), reservation.id());
     }
     quota.refund(
         reservation, outcome.failure(), outcome.tokensIn(), outcome.tokensOut(), outcome.ms());
-    logCall(userId, task, start.route(), outcome, outcome.failure(), 0);
+    logCall(userId, task, start.route(), outcome, outcome.failure());
     throw failureOf(outcome.failure());
   }
 
@@ -264,7 +266,7 @@ public class AiService {
     if (outcome.ok()) {
       quota.recordFollowUp(
           chargedUsageId, userId, outcome.tokensIn(), outcome.tokensOut(), outcome.ms());
-      logCall(userId, task, start.route(), outcome, "OK_FOLLOW_UP", outcome.attempts());
+      logCall(userId, task, start.route(), outcome, "OK_FOLLOW_UP");
       AiPeriod period = AiPeriod.of(start.zone(), clock.instant());
       return new Generated<>(outcome.value(), usageAfter(start, period.start()), chargedUsageId);
     }
@@ -275,16 +277,26 @@ public class AiService {
         outcome.tokensIn(),
         outcome.tokensOut(),
         outcome.ms());
-    logCall(userId, task, start.route(), outcome, outcome.failure() + "_FOLLOW_UP", 0);
+    logCall(userId, task, start.route(), outcome, outcome.failure() + "_FOLLOW_UP");
     throw failureOf(outcome.failure());
   }
 
   /** Tudo que foi conferido antes da reserva. */
   private record Start(User user, ZoneId zone, Route route, String input) {}
 
-  /** Resultado da chamada ao provedor: valor ou motivo da falha (código fixo). */
+  /**
+   * Resultado da chamada ao provedor: valor ou motivo da falha (código fixo). {@code httpStatus} e
+   * {@code providerCode} vêm do erro do provedor (0 e null quando não houve).
+   */
   private record Outcome<T>(
-      T value, String failure, int tokensIn, int tokensOut, long ms, int attempts) {
+      T value,
+      String failure,
+      int tokensIn,
+      int tokensOut,
+      long ms,
+      int attempts,
+      int httpStatus,
+      String providerCode) {
     boolean ok() {
       return failure == null;
     }
@@ -322,7 +334,7 @@ public class AiService {
           task.kind(),
           plan,
           route.provider().id());
-      throw busy();
+      throw unavailable();
     }
     return new Start(user, zone, route, input);
   }
@@ -344,8 +356,12 @@ public class AiService {
     int tokensIn = 0;
     int tokensOut = 0;
     String failure = "INVALID_OUTPUT";
+    int attempts = 0;
+    int httpStatus = 0;
+    String providerCode = null;
     try {
-      for (int attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+      while (attempts < MAX_ATTEMPTS) {
+        attempts++;
         AiResponse response = start.route().provider().generate(request);
         tokensIn += Math.max(0, response.tokensIn());
         tokensOut += Math.max(0, response.tokensOut());
@@ -353,7 +369,8 @@ public class AiService {
         if (node != null && task.schema().validate(node).isEmpty()) {
           T value = task.read(node);
           if (task.acceptable(value)) {
-            return new Outcome<>(value, null, tokensIn, tokensOut, elapsedMs(started), attempt);
+            return new Outcome<>(
+                value, null, tokensIn, tokensOut, elapsedMs(started), attempts, 0, null);
           }
           failure = "TOO_FEW_ITEMS";
         } else {
@@ -362,6 +379,8 @@ public class AiService {
       }
     } catch (AiProviderException ex) {
       failure = ex.reason().name();
+      httpStatus = ex.httpStatus();
+      providerCode = ex.providerCode();
     } catch (RuntimeException ex) {
       // Só o tipo: a mensagem poderia carregar texto do provedor ou do material.
       failure = "ERROR";
@@ -371,7 +390,8 @@ public class AiService {
           task.kind(),
           ex.getClass().getName());
     }
-    return new Outcome<>(null, failure, tokensIn, tokensOut, elapsedMs(started), 0);
+    return new Outcome<>(
+        null, failure, tokensIn, tokensOut, elapsedMs(started), attempts, httpStatus, providerCode);
   }
 
   private UsageAfter usageAfter(Start start, LocalDate period) {
@@ -385,14 +405,33 @@ public class AiService {
   }
 
   private static ApiException failureOf(String failure) {
-    return switch (failure) {
-      case "INVALID_OUTPUT", "BLOCKED" ->
-          new ApiException(ErrorCode.AI_INVALID_OUTPUT, "AI could not generate a valid answer");
-      case "TOO_FEW_ITEMS" ->
-          new ApiException(ErrorCode.AI_TOO_FEW_ITEMS, "AI returned too few valid items");
-      case "ERROR" -> new ApiException(ErrorCode.INTERNAL_ERROR, "Unexpected error");
-      default -> busy();
+    ErrorCode code = errorCodeOf(failure);
+    return switch (code) {
+      case AI_INVALID_OUTPUT -> new ApiException(code, "AI could not generate a valid answer");
+      case AI_TOO_FEW_ITEMS -> new ApiException(code, "AI returned too few valid items");
+      case AI_UNAVAILABLE -> unavailable();
+      case AI_BUSY -> busy();
+      default -> new ApiException(ErrorCode.INTERNAL_ERROR, "Unexpected error");
     };
+  }
+
+  /**
+   * Falha da chamada → código para a tela. "Cheia" (AI_BUSY) só quando esperar resolve: 429/5xx,
+   * rede e tempo esgotado. 4xx do provedor (chave, modelo, API desligada) e provedor sem chave =
+   * AI_UNAVAILABLE ("indisponível"), porque tentar de novo não adianta.
+   */
+  static ErrorCode errorCodeOf(String failure) {
+    return switch (failure) {
+      case "INVALID_OUTPUT", "BLOCKED" -> ErrorCode.AI_INVALID_OUTPUT;
+      case "TOO_FEW_ITEMS" -> ErrorCode.AI_TOO_FEW_ITEMS;
+      case "BUSY", "TIMEOUT" -> ErrorCode.AI_BUSY;
+      case "REJECTED", "UNAVAILABLE" -> ErrorCode.AI_UNAVAILABLE;
+      default -> ErrorCode.INTERNAL_ERROR;
+    };
+  }
+
+  private static ApiException unavailable() {
+    return new ApiException(ErrorCode.AI_UNAVAILABLE, "AI is unavailable right now");
   }
 
   private static ApiException consentRequired() {
@@ -455,10 +494,10 @@ public class AiService {
   }
 
   private static void logCall(
-      UUID userId, AiTask<?> task, Route route, Outcome<?> outcome, String result, int attempts) {
+      UUID userId, AiTask<?> task, Route route, Outcome<?> outcome, String result) {
     log.info(
         "ai_call user={} kind={} plan={} provider={} model={} tokensIn={} tokensOut={}"
-            + " durationMs={} attempts={} result={}",
+            + " durationMs={} attempts={} httpStatus={} providerError={} result={}",
         userId,
         task.kind(),
         route.plan(),
@@ -467,7 +506,20 @@ public class AiService {
         outcome.tokensIn(),
         outcome.tokensOut(),
         outcome.ms(),
-        attempts,
+        outcome.attempts(),
+        httpStatusField(outcome.httpStatus()),
+        providerErrorField(outcome.providerCode()),
         result);
+  }
+
+  /** Status HTTP do erro do provedor no log; sem erro HTTP = "-". */
+  static String httpStatusField(int status) {
+    return status > 0 ? Integer.toString(status) : "-";
+  }
+
+  /** Código curto do provedor no log (já filtrado na exceção, filtrado de novo aqui); senão "-". */
+  static String providerErrorField(String code) {
+    String safe = AiProviderException.safeCode(code);
+    return safe == null ? "-" : safe;
   }
 }

@@ -403,8 +403,15 @@ rascunho não salvo) e, na Fase 19, `MaterialTopicsTask` e `MaterialGenerationTa
   levam `aiEnabled` (`AuthService.toResponse`): o frontend só chama a IA com ele true.
 - **Ordem da geração**: visível (404) → limite por minuto (429) → pausa (`AI_BUSY` 503) →
   consentimento (`AI_CONSENT_REQUIRED` 403) → material (400) → rota/provedor disponível
-  (`AI_BUSY`) → **reserva** → provedor fora de transação → esquema (1 nova tentativa) → confirma ou
-  **devolve** (`AI_INVALID_OUTPUT` 502, `AI_BUSY`). Nada cobrado em nenhuma falha.
+  (`AI_UNAVAILABLE` 503) → **reserva** → provedor fora de transação → esquema (1 nova tentativa) →
+  confirma ou **devolve** (`AI_INVALID_OUTPUT` 502, `AI_BUSY`, `AI_UNAVAILABLE`). Nada cobrado em
+  nenhuma falha.
+- **Falha do provedor → tela** (`AiService.errorCodeOf`, `GeminiProvider.reasonOf`): "cheia"
+  (`AI_BUSY`) **só** quando esperar resolve: 429, 5xx, rede, 408/tempo esgotado (e, fora do
+  provedor, teto global, pausa e fila do leitor de material). Outro 4xx (chave inválida, API
+  desligada, modelo inexistente, pedido inválido) = `REJECTED` e provedor sem chave = `UNAVAILABLE`,
+  ambos `AI_UNAVAILABLE` ("A IA está indisponível agora"); `/api/ai/usage` dá
+  `unavailableReason: UNAVAILABLE` sem chave.
 - **Roteamento** (`AiRouter`, `stackstudy.ai.plans.*`): plano → provedor, modelo, `paidTier`,
   cota. Boot falha com STUDENT/PRO em `paidTier=false` e com nível declarado diferente do da
   credencial (`gemini` = gratuito; `gemini-paid`/`claude` = pago; `fake` = qualquer, recusado em
@@ -423,8 +430,13 @@ rascunho não salvo) e, na Fase 19, `MaterialTopicsTask` e `MaterialGenerationTa
 - **Prompt** (`AiPrompts`): material entre marcadores com código aleatório por chamada; regras
   dizem que é DADO e para ignorar instruções nele. Caracteres de controle saem na ida e na volta.
 - **Logs**: só `ai_call user= kind= plan= provider= model= tokensIn= tokensOut= durationMs=
-  attempts= result=`. Records de pedido/resposta/chaves têm `toString` sem conteúdo;
-  `AiProviderException` não carrega texto do provedor. Teste com `OutputCaptureExtension`.
+  attempts= httpStatus= providerError= result=`. `attempts` = chamadas feitas (também na falha);
+  `httpStatus` e `providerError` vêm do erro do provedor (`-` sem erro): `providerError` é o
+  `error.status` do Google mais o `reason` do `ErrorInfo` (ex.: `NOT_FOUND`,
+  `PERMISSION_DENIED:SERVICE_DISABLED`, `INVALID_ARGUMENT:API_KEY_INVALID`), aceito só como
+  identificador em maiúsculas (`AiProviderException.safeCode`); a `message` do Google nunca é lida.
+  Records de pedido/resposta/chaves têm `toString` sem conteúdo; `AiProviderException` não carrega
+  texto do provedor. Teste com `OutputCaptureExtension`.
 - **Consentimento**: texto em `backend/src/main/resources/ai/consent.pt-BR.md` (rascunho com
   `[TEXTO JURÍDICO PENDENTE`), versão `AI_CONSENT_VERSION`. `GET/POST/DELETE /api/ai/consent`;
   versão diferente = 409 `AI_CONSENT_OUTDATED`.

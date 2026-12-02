@@ -271,17 +271,18 @@ stackstudy:
     plans:
       free:
         provider: ${AI_FREE_PROVIDER:gemini}
-        model: ${AI_FREE_MODEL:gemini-2.5-flash-lite}
+        model: ${AI_FREE_MODEL:gemini-3.5-flash-lite}
         paid-tier: ${AI_FREE_PAID_TIER:false}
         monthly-units: ${AI_FREE_MONTHLY_UNITS:10}
       student:
         provider: ${AI_STUDENT_PROVIDER:gemini-paid}
-        model: ${AI_STUDENT_MODEL:gemini-2.5-flash}
+        model: ${AI_STUDENT_MODEL:gemini-3.6-flash}
         paid-tier: ${AI_STUDENT_PAID_TIER:true}
         monthly-units: ${AI_STUDENT_MONTHLY_UNITS:60}
       pro:
         provider: ${AI_PRO_PROVIDER:gemini-paid}
-        model: ${AI_PRO_MODEL:gemini-2.5-pro}
+        # Mesmo modelo do STUDENT até haver um Pro estável (ver DEPLOY.md, "IA").
+        model: ${AI_PRO_MODEL:gemini-3.6-flash}
         paid-tier: ${AI_PRO_PAID_TIER:true}
         monthly-units: ${AI_PRO_MONTHLY_UNITS:200}
     consent:

@@ -92,16 +92,50 @@ public class GeminiProvider implements AiProvider {
       throw new AiProviderException(Reason.BUSY);
     }
     int status = response.statusCode();
+    if (status >= 200 && status < 300) {
+      return parse(response.body());
+    }
+    throw new AiProviderException(reasonOf(status), status, errorCode(response.body()));
+  }
+
+  /**
+   * Status HTTP fora de 2xx → motivo: 429/5xx = cheia (BUSY), 408 = tempo esgotado, outro 4xx
+   * (chave inválida, API desligada, modelo inexistente, pedido inválido) = REJECTED.
+   */
+  static Reason reasonOf(int status) {
     if (status == 429 || status >= 500) {
-      throw new AiProviderException(Reason.BUSY, status);
+      return Reason.BUSY;
     }
     if (status == 408) {
-      throw new AiProviderException(Reason.TIMEOUT, status);
+      return Reason.TIMEOUT;
     }
-    if (status < 200 || status >= 300) {
-      throw new AiProviderException(Reason.REJECTED, status);
+    return Reason.REJECTED;
+  }
+
+  /**
+   * Código curto do erro do Google: {@code error.status} (ex.: {@code NOT_FOUND}) e, se houver, o
+   * {@code reason} do {@code ErrorInfo} (ex.: {@code INVALID_ARGUMENT:API_KEY_INVALID}). Nunca a
+   * {@code message}, que pode ecoar o pedido. Só identificadores em maiúsculas passam.
+   */
+  String errorCode(String raw) {
+    JsonNode error;
+    try {
+      error = json.readTree(raw == null ? "" : raw).path("error");
+    } catch (IOException ex) {
+      return null;
     }
-    return parse(response.body());
+    String status = AiProviderException.safeCode(error.path("status").asText(null));
+    String detail = null;
+    for (JsonNode d : error.path("details")) {
+      if (d.path("@type").asText("").endsWith("google.rpc.ErrorInfo")) {
+        detail = AiProviderException.safeCode(d.path("reason").asText(null));
+        break;
+      }
+    }
+    if (status == null) {
+      return detail;
+    }
+    return detail == null ? status : status + ":" + detail;
   }
 
   String body(AiRequest request) {

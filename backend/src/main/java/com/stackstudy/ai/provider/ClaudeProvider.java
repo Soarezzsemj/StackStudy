@@ -5,8 +5,8 @@ import java.util.Optional;
 
 /**
  * Esqueleto do Claude (Anthropic), ainda sem implementação: fica sempre indisponível e quem for
- * roteado para cá recebe AI_BUSY. A API da Anthropic é só paga (o material não treina modelos),
- * então o nível declarado é pago. Como implementar está no DEPLOY.md ("IA").
+ * roteado para cá recebe AI_UNAVAILABLE. A API da Anthropic é só paga (o material não treina
+ * modelos), então o nível declarado é pago. Como implementar está no DEPLOY.md ("IA").
  */
 public class ClaudeProvider implements AiProvider {
 

@@ -326,9 +326,9 @@ describe('lógica do painel', () => {
           globalLimit: 1000,
           activeUsers30d: 3,
           models: {
-            FREE: 'gemini · gemini-2.5-flash-lite',
-            STUDENT: 'gemini-paid · gemini-2.5-flash',
-            PRO: 'gemini-paid · gemini-2.5-pro',
+            FREE: 'gemini · gemini-3.5-flash-lite',
+            STUDENT: 'gemini-paid · gemini-3.6-flash',
+            PRO: 'gemini-paid · gemini-3.6-flash',
           },
           days,
           kinds: [{ kind: 'FLASHCARDS', generations: 4, refunded: 1, units: 4 }],
@@ -338,7 +338,7 @@ describe('lógica do painel', () => {
     expect(await within(card).findByText('Pausada (kill switch)')).toBeTruthy();
     expect(within(card).getByText('2 convidados')).toBeTruthy();
     expect(within(card).getByText('Teto do mês: 40 de 1.000 unidades')).toBeTruthy();
-    expect(within(card).getByText('gemini · gemini-2.5-flash-lite')).toBeTruthy();
+    expect(within(card).getByText('gemini · gemini-3.5-flash-lite')).toBeTruthy();
     // Só o dia com uso aparece na tabela.
     const rows = within(card).getAllByRole('row');
     expect(rows).toHaveLength(2);

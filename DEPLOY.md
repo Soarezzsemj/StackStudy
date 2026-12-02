@@ -401,10 +401,20 @@ tokens, duração e resultado).
 - Provedores: `gemini` (projeto do Google **sem faturamento** = nível gratuito, `GEMINI_API_KEY`),
   `gemini-paid` (projeto **com faturamento**, `GEMINI_PAID_API_KEY`), `claude` (esqueleto,
   sempre indisponível) e `fake` (respostas fixas, para testes e desenvolvimento; recusado em prod).
-  Sem chave, o provedor fica indisponível e a geração responde `AI_BUSY` sem cobrar.
+  Sem chave, o provedor fica indisponível e a geração responde `AI_UNAVAILABLE` sem cobrar.
 - Saída sempre em JSON conferido por esquema; fora do esquema = uma nova tentativa e, se falhar de
   novo, erro amigável (`AI_INVALID_OUTPUT`) **sem cobrar**. 429/5xx/tempo limite do provedor =
-  `AI_BUSY`, **sem cobrar**.
+  `AI_BUSY` ("a IA está cheia"), **sem cobrar**. Outro 4xx (chave inválida, API desligada no
+  projeto, modelo inexistente, pedido inválido) = `AI_UNAVAILABLE` ("a IA está indisponível"),
+  **sem cobrar**: esperar não resolve, é configuração.
+- **Diagnóstico pelo log**: cada geração grava uma linha `ai_call ... attempts= httpStatus=
+  providerError= result=` (nunca chave, material, instruções nem resposta). Exemplos de
+  `result=REJECTED`: `httpStatus=404 providerError=NOT_FOUND` (modelo de `AI_*_MODEL` não existe ou
+  saiu do ar), `httpStatus=400 providerError=INVALID_ARGUMENT:API_KEY_INVALID` (chave errada),
+  `httpStatus=403 providerError=PERMISSION_DENIED:SERVICE_DISABLED` (Generative Language API
+  desligada no projeto da chave), `httpStatus=400 providerError=FAILED_PRECONDITION` (nível
+  gratuito sem suporte na região do servidor), `httpStatus=400 providerError=INVALID_ARGUMENT`
+  (corpo do pedido recusado, ex.: esquema). `PROVIDER_UNAVAILABLE` = variável da chave vazia.
 - Cota: as unidades são **reservadas antes** da chamada (atualização atômica no banco), confirmadas
   no sucesso e devolvidas na falha. Renova no dia 1º às 00:00 no fuso do perfil (sem fuso no
   perfil, o do navegador). Reserva presa por queda do servidor volta depois de 10 min, na próxima
@@ -451,9 +461,9 @@ No nível gratuito, o provedor pode usar o material para melhorar os modelos. Po
 | `GEMINI_API_KEY` | vazio | Chave do projeto **sem faturamento** (nível gratuito, plano FREE). |
 | `GEMINI_PAID_API_KEY` | vazio | Chave do projeto **com faturamento** (STUDENT/PRO; FREE depois da migração). |
 | `GEMINI_BASE_URL` | API v1beta do Google | Só para testes. |
-| `AI_FREE_PROVIDER` / `AI_FREE_MODEL` / `AI_FREE_PAID_TIER` | `gemini` / `gemini-2.5-flash-lite` / `false` | Rota do plano FREE. |
-| `AI_STUDENT_PROVIDER` / `AI_STUDENT_MODEL` / `AI_STUDENT_PAID_TIER` | `gemini-paid` / `gemini-2.5-flash` / `true` | Rota do STUDENT (precisa ser paga). |
-| `AI_PRO_PROVIDER` / `AI_PRO_MODEL` / `AI_PRO_PAID_TIER` | `gemini-paid` / `gemini-2.5-pro` / `true` | Rota do PRO (precisa ser paga). |
+| `AI_FREE_PROVIDER` / `AI_FREE_MODEL` / `AI_FREE_PAID_TIER` | `gemini` / `gemini-3.5-flash-lite` / `false` | Rota do plano FREE. |
+| `AI_STUDENT_PROVIDER` / `AI_STUDENT_MODEL` / `AI_STUDENT_PAID_TIER` | `gemini-paid` / `gemini-3.6-flash` / `true` | Rota do STUDENT (precisa ser paga). |
+| `AI_PRO_PROVIDER` / `AI_PRO_MODEL` / `AI_PRO_PAID_TIER` | `gemini-paid` / `gemini-3.6-flash` / `true` | Rota do PRO (precisa ser paga). |
 | `AI_FREE_MONTHLY_UNITS` / `AI_STUDENT_MONTHLY_UNITS` / `AI_PRO_MONTHLY_UNITS` | `10` / `60` / `200` | Unidades por mês em cada plano. |
 | `AI_COST_UNITS` | `FLASHCARDS=1,QUIZ=1,NOTE_SUMMARY=1,STUDY_PLAN=3` | Custo de cada tipo (todos obrigatórios, 1–100). |
 | `AI_GLOBAL_MONTHLY_UNITS` | `1000` | Teto do mês, todos os usuários juntos. |
@@ -461,8 +471,15 @@ No nível gratuito, o provedor pode usar o material para melhorar os modelos. Po
 | `AI_TIMEOUT` / `AI_MAX_INPUT_CHARS` / `AI_MAX_OUTPUT_TOKENS` | `PT30S` / `20000` / `8192` | Tempo limite por chamada, tamanho máximo do material e da resposta. |
 | `AI_CONSENT_VERSION` / `AI_CONSENT_FILE` | `0.1` / `classpath:ai/consent.pt-BR.md` | Versão e texto do consentimento. Versão nova = todos aceitam de novo. |
 
-Os nomes de modelo acima são **sugestões a confirmar** na documentação do provedor na hora de
-ligar (mudam com frequência). Trocar modelo é só trocar a variável.
+Os padrões são modelos atuais do Gemini (dezembro de 2026): `gemini-3.5-flash-lite` no FREE e
+`gemini-3.6-flash` no STUDENT e no PRO. Os Gemini 2.5 (padrões anteriores) o Google limita a
+projetos antigos: num projeto novo a chamada dá `httpStatus=404 providerError=NOT_FOUND` no log
+`ai_call`. O Google aposenta modelos com frequência; se aparecer esse 404, confira a lista de
+modelos na documentação dele e troque a variável (trocar modelo é só trocar a variável).
+
+> **PRO usa o mesmo modelo do STUDENT por enquanto**: ainda não há um modelo Pro estável
+> confirmado. Quando houver, troque `AI_PRO_MODEL` (e o padrão em `application.yml`) para ele;
+> o `AI_PRO_PAID_TIER` continua `true`.
 
 ### Gatilhos para migrar o FREE do Gemini gratuito para o pago
 
@@ -880,7 +897,7 @@ e upload passam todos pelo rewrite `/api/(.*)` que já existe; nada muda no `ver
 | `GEMINI_PAID_API_KEY` | 18 | sim (STUDENT/PRO) | vazio | Chave do projeto **com** faturamento | Precisa existir **antes** do primeiro assinante (seção 13). Teste com uma conta STUDENT em modo de teste do Stripe. |
 | `GEMINI_BASE_URL` | 18 | não | API v1beta do Google | Só testes | Não defina em prod. |
 | `AI_{FREE,STUDENT,PRO}_PROVIDER` | 18 | não | `gemini` / `gemini-paid` / `gemini-paid` | Provedor por plano (`fake` é recusado em prod) | Boot com STUDENT/PRO num provedor gratuito **falha** (é o esperado). |
-| `AI_{FREE,STUDENT,PRO}_MODEL` | 18 | não | `gemini-2.5-flash-lite` / `gemini-2.5-flash` / `gemini-2.5-pro` | Modelo por plano | Log `ai_call ... model=` mostra o modelo usado. Confirme os nomes na documentação do Google. |
+| `AI_{FREE,STUDENT,PRO}_MODEL` | 18 | não | `gemini-3.5-flash-lite` / `gemini-3.6-flash` / `gemini-3.6-flash` | Modelo por plano | Log `ai_call ... model=` mostra o modelo usado. PRO = mesmo do STUDENT até haver um Pro estável (troque então). 404 `NOT_FOUND` no log = modelo fora do ar. |
 | `AI_{FREE,STUDENT,PRO}_PAID_TIER` | 18 | não | `false` / `true` / `true` | Nível declarado; precisa bater com a credencial | Valor incoerente impede o boot. |
 | `AI_{FREE,STUDENT,PRO}_MONTHLY_UNITS` | 18 | não | `10` / `60` / `200` | Cota mensal | Barra lateral: "IA: N de 10 neste mês". |
 | `AI_COST_UNITS` | 18 | não | `FLASHCARDS=1,QUIZ=1,NOTE_SUMMARY=1,STUDY_PLAN=3` | Custo por tipo (todos os 4 obrigatórios se definir) | Faltar um tipo impede o boot. Botões mostram "usa N de …". |

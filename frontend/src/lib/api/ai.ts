@@ -20,8 +20,8 @@ export interface AiUsage {
   enabled: boolean;
   /** Dá para gerar agora. */
   available: boolean;
-  /** PAUSED = interrompida pela equipe; BUSY = cheia (teto do mês ou provedor). */
-  unavailableReason?: 'PAUSED' | 'BUSY';
+  /** PAUSED = interrompida pela equipe; BUSY = cheia (teto global); UNAVAILABLE = provedor sem chave. */
+  unavailableReason?: 'PAUSED' | 'BUSY' | 'UNAVAILABLE';
   plan: AiPlan;
   used: number;
   limit: number;

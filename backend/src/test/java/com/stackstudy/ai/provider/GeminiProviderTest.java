@@ -86,7 +86,7 @@ class GeminiProviderTest {
   AiRequest request(Duration timeout) {
     return new AiRequest(
         AiKind.FLASHCARDS,
-        "gemini-2.5-flash-lite",
+        "gemini-3.5-flash-lite",
         "INSTRUCOES-SECRETAS",
         "MATERIAL-SECRETO",
         new FlashcardDraftTask(3).schema(),
@@ -106,7 +106,7 @@ class GeminiProviderTest {
     assertThat(response.content()).isEqualTo("{\"cards\":[]}");
     assertThat(response.tokensIn()).isEqualTo(120);
     assertThat(response.tokensOut()).isEqualTo(42);
-    assertThat(path.get()).isEqualTo("/v1beta/models/gemini-2.5-flash-lite:generateContent");
+    assertThat(path.get()).isEqualTo("/v1beta/models/gemini-3.5-flash-lite:generateContent");
     assertThat(query.get()).isNull();
     assertThat(keyHeader.get()).isEqualTo(KEY);
     JsonNode sent = json.readTree(body.get());
@@ -140,6 +140,104 @@ class GeminiProviderTest {
     assertThatThrownBy(() -> provider(KEY).generate(request(Duration.ofSeconds(5))))
         .isInstanceOfSatisfying(
             AiProviderException.class, ex -> assertThat(ex.reason()).isEqualTo(Reason.REJECTED));
+  }
+
+  /** Corpo de erro como o Google manda, com a mensagem "suja" (chave e material). */
+  static String googleError(int code, String status, String reason) {
+    String details =
+        reason == null
+            ? "[]"
+            : "[{\"@type\":\"type.googleapis.com/google.rpc.ErrorInfo\",\"reason\":\""
+                + reason
+                + "\",\"domain\":\"googleapis.com\"}]";
+    return "{\"error\":{\"code\":"
+        + code
+        + ",\"message\":\"models/x MATERIAL-SECRETO "
+        + KEY
+        + "\",\"status\":\""
+        + status
+        + "\",\"details\":"
+        + details
+        + "}}";
+  }
+
+  void expectFailure(int code, String reply, Reason reason, String providerCode) {
+    status = code;
+    this.reply = reply;
+    assertThatThrownBy(() -> provider(KEY).generate(request(Duration.ofSeconds(5))))
+        .isInstanceOfSatisfying(
+            AiProviderException.class,
+            ex -> {
+              assertThat(ex.reason()).as("reason for %s", code).isEqualTo(reason);
+              assertThat(ex.httpStatus()).isEqualTo(code);
+              assertThat(ex.providerCode()).as("code for %s", code).isEqualTo(providerCode);
+              assertThat(ex.getMessage())
+                  .doesNotContain(KEY)
+                  .doesNotContain("SECRETO")
+                  .doesNotContain("models/x");
+            });
+  }
+
+  @Test
+  void clientErrorsAreRejectedWithStatusAndShortCode() {
+    expectFailure(
+        400,
+        googleError(400, "INVALID_ARGUMENT", "API_KEY_INVALID"),
+        Reason.REJECTED,
+        "INVALID_ARGUMENT:API_KEY_INVALID");
+    expectFailure(
+        400, googleError(400, "FAILED_PRECONDITION", null), Reason.REJECTED, "FAILED_PRECONDITION");
+    expectFailure(
+        401, googleError(401, "UNAUTHENTICATED", null), Reason.REJECTED, "UNAUTHENTICATED");
+    expectFailure(
+        403,
+        googleError(403, "PERMISSION_DENIED", "SERVICE_DISABLED"),
+        Reason.REJECTED,
+        "PERMISSION_DENIED:SERVICE_DISABLED");
+    expectFailure(404, googleError(404, "NOT_FOUND", null), Reason.REJECTED, "NOT_FOUND");
+  }
+
+  @Test
+  void busyAndTimeoutStatusesKeepTheirReasonAndCode() {
+    expectFailure(
+        429, googleError(429, "RESOURCE_EXHAUSTED", null), Reason.BUSY, "RESOURCE_EXHAUSTED");
+    expectFailure(500, googleError(500, "INTERNAL", null), Reason.BUSY, "INTERNAL");
+    expectFailure(503, googleError(503, "UNAVAILABLE", null), Reason.BUSY, "UNAVAILABLE");
+    expectFailure(504, "<html>gateway</html>", Reason.BUSY, null);
+    expectFailure(408, "", Reason.TIMEOUT, null);
+  }
+
+  @Test
+  void statusToReasonTable() {
+    assertThat(GeminiProvider.reasonOf(400)).isEqualTo(Reason.REJECTED);
+    assertThat(GeminiProvider.reasonOf(401)).isEqualTo(Reason.REJECTED);
+    assertThat(GeminiProvider.reasonOf(403)).isEqualTo(Reason.REJECTED);
+    assertThat(GeminiProvider.reasonOf(404)).isEqualTo(Reason.REJECTED);
+    assertThat(GeminiProvider.reasonOf(408)).isEqualTo(Reason.TIMEOUT);
+    assertThat(GeminiProvider.reasonOf(429)).isEqualTo(Reason.BUSY);
+    assertThat(GeminiProvider.reasonOf(500)).isEqualTo(Reason.BUSY);
+    assertThat(GeminiProvider.reasonOf(503)).isEqualTo(Reason.BUSY);
+  }
+
+  @Test
+  void anythingButAnUppercaseIdentifierIsDroppedFromTheCode() {
+    GeminiProvider p = provider(KEY);
+    // Texto livre, chave, minúsculas ou espaço no lugar do status: nada passa.
+    assertThat(p.errorCode("{\"error\":{\"status\":\"" + KEY + "\"}}")).isNull();
+    assertThat(p.errorCode("{\"error\":{\"status\":\"NOT FOUND models/x\"}}")).isNull();
+    assertThat(p.errorCode("{\"error\":{\"status\":\"not_found\"}}")).isNull();
+    assertThat(p.errorCode("{\"error\":{\"status\":\"A" + "B".repeat(80) + "\"}}")).isNull();
+    assertThat(p.errorCode("not json")).isNull();
+    assertThat(p.errorCode("")).isNull();
+    assertThat(p.errorCode(null)).isNull();
+    // Motivo inseguro some, o status fica.
+    assertThat(
+            p.errorCode(
+                "{\"error\":{\"status\":\"PERMISSION_DENIED\",\"details\":[{\"@type\":"
+                    + "\"type.googleapis.com/google.rpc.ErrorInfo\",\"reason\":\"x y\"}]}}"))
+        .isEqualTo("PERMISSION_DENIED");
+    assertThat(AiProviderException.safeCode("NOT_FOUND:MODEL")).isEqualTo("NOT_FOUND:MODEL");
+    assertThat(AiProviderException.safeCode("A:B:C")).isNull();
   }
 
   @Test

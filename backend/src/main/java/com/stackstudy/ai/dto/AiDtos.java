@@ -16,10 +16,11 @@ public final class AiDtos {
 
   private AiDtos() {}
 
-  /** Por que a IA está indisponível agora: pausada (kill switch) ou cheia (teto global). */
+  /** Por que a IA está indisponível agora: pausada, cheia (teto global) ou sem provedor pronto. */
   public enum Unavailable {
     PAUSED,
-    BUSY
+    BUSY,
+    UNAVAILABLE
   }
 
   /**

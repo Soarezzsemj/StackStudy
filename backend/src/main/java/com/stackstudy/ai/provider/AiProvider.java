@@ -15,7 +15,9 @@ public interface AiProvider {
   /** Identificador usado na configuração dos planos (ex.: {@code gemini}, {@code fake}). */
   String id();
 
-  /** Pronto para chamar (ex.: chave configurada). Indisponível = a geração responde AI_BUSY. */
+  /**
+   * Pronto para chamar (ex.: chave configurada). Indisponível = a geração responde AI_UNAVAILABLE.
+   */
   boolean available();
 
   /**

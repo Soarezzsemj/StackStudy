@@ -46,6 +46,9 @@ public enum ErrorCode {
   INVALID_INVITE_CODE(HttpStatus.NOT_FOUND),
   // IA (Fase 18). AI_BUSY: provedor cheio (429/5xx), IA pausada ou teto global; nada é cobrado.
   AI_BUSY(HttpStatus.SERVICE_UNAVAILABLE),
+  // Provedor recusou o pedido (4xx: chave, modelo, API desligada) ou está sem chave. Não é
+  // "cheia": tentar de novo não resolve até a equipe corrigir. Nada é cobrado.
+  AI_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE),
   AI_QUOTA_EXCEEDED(HttpStatus.TOO_MANY_REQUESTS),
   AI_CONSENT_REQUIRED(HttpStatus.FORBIDDEN),
   AI_CONSENT_OUTDATED(HttpStatus.CONFLICT),

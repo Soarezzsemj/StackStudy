@@ -4,13 +4,17 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.stackstudy.ai.provider.AiProviderException;
+import com.stackstudy.ai.provider.AiProviderException.Reason;
 import com.stackstudy.ai.provider.FakeProvider;
+import com.stackstudy.common.error.ErrorCode;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpStatus;
 
 /** Partes puras: custos, esquema, período do mês, prompts e guarda de produção. */
 class AiUnitTest {
@@ -44,6 +48,43 @@ class AiUnitTest {
     AiProperties.Gemini g = new AiProperties.Gemini("secret-key-123", "paid-key-456", "https://x");
     assertThat(g.toString()).doesNotContain("secret-key-123").doesNotContain("paid-key-456");
     assertThat(p.toString()).doesNotContain("secret-key");
+  }
+
+  // ---------------------------------------------------------------------------
+  // falha do provedor → código da tela e campos do log
+  // ---------------------------------------------------------------------------
+
+  @Test
+  void onlyWaitableFailuresAreBusy() {
+    // "Cheia": esperar resolve (429/5xx/rede e tempo esgotado).
+    assertThat(AiService.errorCodeOf("BUSY")).isEqualTo(ErrorCode.AI_BUSY);
+    assertThat(AiService.errorCodeOf("TIMEOUT")).isEqualTo(ErrorCode.AI_BUSY);
+    // "Indisponível": 4xx do provedor (chave, modelo, API desligada) e provedor sem chave.
+    assertThat(AiService.errorCodeOf("REJECTED")).isEqualTo(ErrorCode.AI_UNAVAILABLE);
+    assertThat(AiService.errorCodeOf("UNAVAILABLE")).isEqualTo(ErrorCode.AI_UNAVAILABLE);
+    // Resposta ruim continua como antes.
+    assertThat(AiService.errorCodeOf("INVALID_OUTPUT")).isEqualTo(ErrorCode.AI_INVALID_OUTPUT);
+    assertThat(AiService.errorCodeOf("BLOCKED")).isEqualTo(ErrorCode.AI_INVALID_OUTPUT);
+    assertThat(AiService.errorCodeOf("TOO_FEW_ITEMS")).isEqualTo(ErrorCode.AI_TOO_FEW_ITEMS);
+    assertThat(AiService.errorCodeOf("ERROR")).isEqualTo(ErrorCode.INTERNAL_ERROR);
+    // Todo motivo do provedor tem um mapeamento explícito (nenhum cai no INTERNAL_ERROR).
+    for (Reason reason : Reason.values()) {
+      assertThat(AiService.errorCodeOf(reason.name())).isNotEqualTo(ErrorCode.INTERNAL_ERROR);
+    }
+    assertThat(ErrorCode.AI_UNAVAILABLE.status()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
+  }
+
+  @Test
+  void logFieldsCarryOnlyStatusAndShortCode() {
+    assertThat(AiService.httpStatusField(404)).isEqualTo("404");
+    assertThat(AiService.httpStatusField(0)).isEqualTo("-");
+    assertThat(AiService.providerErrorField("NOT_FOUND")).isEqualTo("NOT_FOUND");
+    assertThat(AiService.providerErrorField("PERMISSION_DENIED:SERVICE_DISABLED"))
+        .isEqualTo("PERMISSION_DENIED:SERVICE_DISABLED");
+    assertThat(AiService.providerErrorField(null)).isEqualTo("-");
+    assertThat(AiService.providerErrorField("model gemini-x not found")).isEqualTo("-");
+    assertThat(new AiProviderException(Reason.REJECTED, 404, "chave secreta AIza").providerCode())
+        .isNull();
   }
 
   // ---------------------------------------------------------------------------
