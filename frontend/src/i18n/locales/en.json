@@ -1070,6 +1070,11 @@
       "deleteConfirm": "Delete everything",
       "legalTitle": "Documents",
       "legalHint": "Current Terms of Use and Privacy Policy (version {{version}}, in Portuguese)."
+    },
+    "help": {
+      "title": "Help",
+      "hint": "The guided tour shows each part of the app. It opens on the Cockpit.",
+      "redo": "Redo tour"
     }
   },
   "cockpit": {
@@ -2703,5 +2708,316 @@
     "leave": "Sign out without accepting",
     "rights": "Before deciding, you can download all your data. To delete the account without accepting, write to {{email}}.",
     "export": "Download my data"
+  },
+  "tour": {
+    "welcome": {
+      "eyebrow": "First access",
+      "title": "Welcome to StackStudy",
+      "body": "A tour of about three minutes shows each part of the app and explains what is on each screen. You can skip it now and redo it any time in Profile › Help.",
+      "start": "Start the tour",
+      "later": "Not now"
+    },
+    "final": {
+      "eyebrow": "End of the tour",
+      "title": "All set, just start",
+      "body": "You have seen everything. These first steps make the app yours in a few minutes.",
+      "done": "Finish",
+      "again": "See the tour again",
+      "suggestions": {
+        "subject": "Create a subject (the app asks for the semester first)",
+        "task": "Create your first task",
+        "deck": "Create a flashcard deck"
+      }
+    },
+    "stepLabel": "Step {{n}} of {{total}}",
+    "kind": {
+      "what": "What it is",
+      "screen": "On screen"
+    },
+    "tip": "Tip",
+    "skip": "Skip tour",
+    "back": "Back",
+    "next": "Next",
+    "finish": "Done",
+    "progress": "Tour progress",
+    "keys": "← → navigate · Esc leaves",
+    "toast": {
+      "skipped": "No problem. You can take the tour later in Profile › Help.",
+      "completed": "Tour finished. To see it again, go to Profile › Help.",
+      "redo": "Redo tour",
+      "saveError": "Could not save. The tour may show up again next time."
+    },
+    "steps": {
+      "cockpit": {
+        "title": "Cockpit",
+        "body": "Your day at a glance: the suggested next step and a summary of deadlines and study. It fills up as you use the app.",
+        "tip": "Open the Cockpit whenever you come in."
+      },
+      "today": {
+        "title": "Block: Day summary",
+        "body": "Focus today and this week against your goal, your study streak and how many cards are due today.",
+        "tip": "Goals come from the Deep Work preferences in your Profile."
+      },
+      "deadlines": {
+        "title": "Block: Deadlines",
+        "body": "Overdue tasks, exams and assignments plus the next 7 days, by date.",
+        "tip": "Add the dates in The Stack and this block builds itself."
+      },
+      "start": {
+        "title": "Block: First steps",
+        "body": "A short list to set up the app: semester, subject, task and first focus session, each with its own button.",
+        "tip": "Go from top to bottom: subjects live inside the semester."
+      },
+      "week": {
+        "title": "Block: Recent weeks",
+        "body": "A grid of squares with your focus over the last 12 weeks. Study sessions feed it, so it starts empty.",
+        "tip": "Run a Deep Work session to light the first square."
+      },
+      "stack": {
+        "what": {
+          "title": "The Stack",
+          "body": "Your subjects, tasks, exams and assignments in one place, organised by semester.",
+          "tip": "Start by creating the semester and a subject."
+        },
+        "screen": {
+          "title": "The Stack: how to use it",
+          "body": "This is where you organise what you need to do. What you add feeds the Cockpit.",
+          "tip": "Use the board in exam weeks to see what is in progress.",
+          "items": {
+            "views": {
+              "k": "Board or list",
+              "v": "To do, Doing and Done columns, or a list grouped by due date."
+            },
+            "subjects": {
+              "k": "Subject filter",
+              "v": "shows one subject at a time."
+            },
+            "types": {
+              "k": "Type",
+              "v": "exam, assignment, reading, project, exercise list or other."
+            },
+            "due": {
+              "k": "Due date",
+              "v": "sets the order and what shows in the Cockpit deadlines."
+            }
+          }
+        }
+      },
+      "schedule": {
+        "what": {
+          "title": "Schedule",
+          "body": "The weekly timetable of your classes, linked to the subjects of the semester.",
+          "tip": "Add the classes of your week."
+        },
+        "screen": {
+          "title": "Schedule: how to use it",
+          "body": "Set up the week once: classes repeat until the semester ends.",
+          "tip": "If a time changes, edit only that class.",
+          "items": {
+            "grid": {
+              "k": "Grid or list",
+              "v": "each class with day, time, room and the subject colour."
+            },
+            "today": {
+              "k": "Today",
+              "v": "the class now and the next one, also on the Cockpit."
+            },
+            "conflicts": {
+              "k": "Conflicts",
+              "v": "the app warns when two classes overlap, without blocking."
+            },
+            "export": {
+              "k": "Export (PDF)",
+              "v": "print or save the timetable."
+            }
+          }
+        }
+      },
+      "deepWork": {
+        "what": {
+          "title": "Deep Work",
+          "body": "A focus timer that records your sessions and shows your consistency.",
+          "tip": "Start with a short 25-minute session."
+        },
+        "screen": {
+          "title": "Deep Work: how to use it",
+          "body": "Pick the subject, start and leave everything else aside until you finish.",
+          "tip": "Short, frequent sessions beat a marathon.",
+          "items": {
+            "subject": {
+              "k": "Subject and task",
+              "v": "pick the subject before starting; the task is optional."
+            },
+            "modes": {
+              "k": "Pomodoro or Flow",
+              "v": "blocks with breaks or open-ended time."
+            },
+            "finish": {
+              "k": "When you finish",
+              "v": "note what you did and rate your focus, if you like."
+            },
+            "history": {
+              "k": "Consistency",
+              "v": "streak, weekly goal, hours per subject and heatmap."
+            }
+          }
+        }
+      },
+      "flashcards": {
+        "what": {
+          "title": "Flashcards",
+          "body": "Card decks to review and retain content. You write your own.",
+          "tip": "Create a deck for the subject that weighs most right now.",
+          "bodyAi": "Card decks to review and retain content. You write your own, and AI helps from your material."
+        },
+        "screen": {
+          "title": "Flashcards: how to use it",
+          "body": "Each deck holds the cards of a topic. Reviewing is what makes it stick.",
+          "tip": "Review a little every day instead of all at once.",
+          "items": {
+            "decks": {
+              "k": "Decks",
+              "v": "one per subject or topic."
+            },
+            "review": {
+              "k": "Review",
+              "v": "show the answer and mark Again, Hard, Good or Easy; the app schedules the next one."
+            },
+            "csv": {
+              "k": "CSV",
+              "v": "import and export the cards of a deck."
+            },
+            "ai": {
+              "k": "Create with AI",
+              "v": "upload a PDF, slides or document and review the result. There is a monthly limit."
+            },
+            "quiz": {
+              "k": "Quizzes and study plan",
+              "v": "practise with questions and, depending on your plan, build a schedule up to the exam."
+            }
+          }
+        }
+      },
+      "notebooks": {
+        "what": {
+          "title": "Notebooks",
+          "body": "Markdown notes, separated by subject, with links between notes. Everything is saved to your account.",
+          "tip": "Write the first note of today’s class."
+        },
+        "screen": {
+          "title": "Notebooks: how to use it",
+          "body": "Each subject works as a folder of notes.",
+          "tip": "Link your notes and topics become easier to find.",
+          "items": {
+            "editor": {
+              "k": "Editor",
+              "v": "write, preview and mark with #tags; it saves by itself."
+            },
+            "links": {
+              "k": "Links",
+              "v": "use [[title]] to connect notes."
+            },
+            "export": {
+              "k": "Export",
+              "v": "save a note as PDF or .md."
+            },
+            "ai": {
+              "k": "AI on this note",
+              "v": "ask for a summary, flashcards or a quiz from the note."
+            }
+          }
+        }
+      },
+      "grades": {
+        "what": {
+          "title": "Grade Predictor",
+          "body": "Find out the grade you still need to pass, from the grades you already have.",
+          "tip": "Add the assessments of the subject that worries you most."
+        },
+        "screen": {
+          "title": "Grade Predictor: how to use it",
+          "body": "Fill in what already happened and the maths for the rest is done for you.",
+          "tip": "Try values in the simulator: nothing is saved.",
+          "items": {
+            "rules": {
+              "k": "Grading rule",
+              "v": "weighted average, simple average or sum of points."
+            },
+            "needed": {
+              "k": "Grade needed",
+              "v": "what to score in the missing assessments to pass."
+            },
+            "whatIf": {
+              "k": "What if…",
+              "v": "simulate grades and see the result."
+            },
+            "absences": {
+              "k": "Absences and GPA",
+              "v": "track the absence limit and your GPA."
+            }
+          }
+        }
+      },
+      "roadmaps": {
+        "what": {
+          "title": "Roadmaps",
+          "body": "Study paths by course, to see the way from start to finish. The current ones are examples.",
+          "tip": "Open an example to see how it works."
+        },
+        "screen": {
+          "title": "Roadmaps: how to use it",
+          "body": "Follow a path and mark what you have studied.",
+          "tip": "If the map feels tight, use the list.",
+          "items": {
+            "views": {
+              "k": "Map or list",
+              "v": "two ways to see the same path."
+            },
+            "progress": {
+              "k": "Progress",
+              "v": "mark each topic as to do, in progress or done."
+            },
+            "goal": {
+              "k": "Weekly goal",
+              "v": "shows the estimated finish date."
+            },
+            "topic": {
+              "k": "Current topic",
+              "v": "create a task or flashcard, or start focusing on it."
+            }
+          }
+        }
+      },
+      "rooms": {
+        "what": {
+          "title": "Study rooms",
+          "body": "Study alongside others and see who is active. There is no chat.",
+          "tip": "Create a room or join with a code a classmate sent."
+        },
+        "screen": {
+          "title": "Study rooms: how to use it",
+          "body": "Join a room and start counting your time.",
+          "tip": "In a private room, share the code only with whoever will study with you.",
+          "items": {
+            "join": {
+              "k": "Create or join",
+              "v": "private room (code only) or public (shows in search)."
+            },
+            "timer": {
+              "k": "Timer",
+              "v": "shared Pomodoro or open time; hours count in Deep Work."
+            },
+            "ranking": {
+              "k": "Ranking and reactions",
+              "v": "compare time and send preset reactions."
+            },
+            "safety": {
+              "k": "Safety",
+              "v": "use a nickname; you can block and report."
+            }
+          }
+        }
+      }
+    }
   }
 }

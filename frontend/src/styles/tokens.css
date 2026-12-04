@@ -101,6 +101,10 @@
   /* Sombras */
   --shadow-dialog: 0 24px 64px rgba(0, 0, 0, 0.55);
 
+  /* Tour guiado (Fase 28): escurecimento do resto da tela e halo em volta do destaque */
+  --tour-scrim: rgba(4, 4, 6, 0.72);
+  --tour-halo: rgba(205, 251, 80, 0.16);
+
   /* Gradientes */
   --card-sheen: linear-gradient(165deg, rgba(245, 245, 242, 0.05), transparent 45%);
   --space-glow-gradient: radial-gradient(

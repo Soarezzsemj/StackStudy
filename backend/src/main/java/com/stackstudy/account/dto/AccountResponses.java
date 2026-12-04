@@ -1,6 +1,7 @@
 package com.stackstudy.account.dto;
 
 import com.stackstudy.auth.AuthSession;
+import com.stackstudy.auth.OnboardingTourStatus;
 import com.stackstudy.grade.GradingRule;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -10,6 +11,9 @@ import java.util.UUID;
 public final class AccountResponses {
 
   private AccountResponses() {}
+
+  /** Situação do tour guiado do usuário logado (Fase 28). */
+  public record OnboardingTour(OnboardingTourStatus status) {}
 
   /**
    * Todas as preferências numa resposta (as de cada fase vêm dos settings delas).

@@ -1,5 +1,6 @@
 package com.stackstudy.auth.dto;
 
+import com.stackstudy.auth.OnboardingTourStatus;
 import com.stackstudy.auth.User;
 import java.time.Instant;
 import java.util.UUID;
@@ -34,7 +35,9 @@ public record UserResponse(
     boolean hasPassword,
     // Fase 23: aceitou outra versão dos Termos ou da Política (ou nenhuma): precisa aceitar a
     // atual.
-    boolean legalUpdateRequired) {
+    boolean legalUpdateRequired,
+    // Fase 28: tour do primeiro acesso (PENDING abre o tour no Cockpit).
+    OnboardingTourStatus onboardingTourStatus) {
 
   public static UserResponse from(User user, boolean aiEnabled, boolean legalUpdateRequired) {
     return new UserResponse(
@@ -55,6 +58,7 @@ public record UserResponse(
         user.getFocusRhythm(),
         aiEnabled,
         user.hasPassword(),
-        legalUpdateRequired);
+        legalUpdateRequired,
+        user.getOnboardingTourStatus());
   }
 }

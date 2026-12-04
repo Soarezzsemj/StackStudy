@@ -9,6 +9,7 @@ import { StatusBar } from './StatusBar';
 import { CommandPalette } from './CommandPalette';
 import { DeepWorkEngine } from '@/features/deepwork/DeepWorkEngine';
 import { RoomEngine } from '@/features/rooms/RoomEngine';
+import { TourGate } from '@/features/tour/TourGate';
 import { RouteFallback } from './RouteFallback';
 import { useMediaQuery } from '@/lib/useMediaQuery';
 
@@ -134,6 +135,7 @@ export function AppShell() {
       <CommandPalette />
       <DeepWorkEngine />
       <RoomEngine />
+      <TourGate />
     </div>
   );
 }

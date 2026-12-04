@@ -1,6 +1,6 @@
 import { api, apiRequest } from './client';
 import type { GradeMethod } from './grades';
-import type { AuthResponse, User } from './types';
+import type { AuthResponse, OnboardingTourStatus, User } from './types';
 import { useAuthStore } from '@/stores/authStore';
 
 // Perfil, preferências e conta (`/api/me/...`). Campos null do backend vêm omitidos.
@@ -57,6 +57,9 @@ export const accountApi = {
     useAuthStore.getState().setSession(data.accessToken, data.user);
     return data.user;
   },
+
+  finishOnboardingTour: (status: Exclude<OnboardingTourStatus, 'PENDING'>) =>
+    api.put<{ status: OnboardingTourStatus }>('/me/onboarding-tour', { status }),
 
   sessions: () => api.get<SessionView[]>('/me/sessions'),
   endSession: (id: string) => api.delete<void>(`/me/sessions/${id}`),

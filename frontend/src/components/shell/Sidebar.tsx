@@ -7,6 +7,7 @@ import { useAuthStore } from '@/stores/authStore';
 import { authApi } from '@/lib/api/auth';
 import { changeLanguage, SUPPORTED_LANGUAGES, type Language } from '@/i18n';
 import { cn } from '@/lib/cn';
+import { navTarget } from '@/features/tour/tourSteps';
 import { LegalLinks } from './LegalLinks';
 import { SidebarSubjects } from './SidebarSubjects';
 import { SidebarAiUsage } from '@/features/ai/AiUsageCard';
@@ -57,6 +58,7 @@ export function Sidebar({
                   to={item.to}
                   end={item.to === '/'}
                   title={t(item.labelKey)}
+                  data-tour={navTarget(item.slug)}
                   aria-label={t(item.labelKey)}
                   className={({ isActive }) =>
                     cn(
@@ -102,6 +104,7 @@ export function Sidebar({
                 to={item.to}
                 end={item.to === '/'}
                 onClick={onNavigate}
+                data-tour={navTarget(item.slug)}
                 className={({ isActive }) =>
                   cn(
                     'flex min-h-11 items-center gap-3 rounded-pill px-3 text-[15px] font-medium transition-colors',

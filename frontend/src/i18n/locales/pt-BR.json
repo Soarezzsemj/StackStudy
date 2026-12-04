@@ -1070,6 +1070,11 @@
       "deleteConfirm": "Excluir tudo",
       "legalTitle": "Documentos",
       "legalHint": "Termos de Uso e Política de Privacidade em vigor (versão {{version}})."
+    },
+    "help": {
+      "title": "Ajuda",
+      "hint": "O tour guiado mostra cada parte do app. Ele abre no Cockpit.",
+      "redo": "Refazer tour"
     }
   },
   "cockpit": {
@@ -2703,5 +2708,316 @@
     "leave": "Sair sem aceitar",
     "rights": "Antes de decidir, você pode baixar todos os seus dados. Para excluir a conta sem aceitar, escreva para {{email}}.",
     "export": "Baixar meus dados"
+  },
+  "tour": {
+    "welcome": {
+      "eyebrow": "Primeiro acesso",
+      "title": "Bem-vindo ao StackStudy",
+      "body": "Um tour de uns três minutos mostra cada parte do app e explica o que tem em cada tela. Você pode pular agora e refazer quando quiser, em Perfil › Ajuda.",
+      "start": "Começar o tour",
+      "later": "Agora não"
+    },
+    "final": {
+      "eyebrow": "Fim do tour",
+      "title": "Pronto, é só começar",
+      "body": "Você viu tudo. Estes primeiros passos deixam o app com a sua cara em poucos minutos.",
+      "done": "Concluir",
+      "again": "Rever o tour",
+      "suggestions": {
+        "subject": "Criar uma matéria (o app pede o semestre antes)",
+        "task": "Criar a primeira tarefa",
+        "deck": "Criar um deck de flashcards"
+      }
+    },
+    "stepLabel": "Passo {{n}} de {{total}}",
+    "kind": {
+      "what": "O que é",
+      "screen": "Na tela"
+    },
+    "tip": "Dica",
+    "skip": "Pular tour",
+    "back": "Voltar",
+    "next": "Próximo",
+    "finish": "Terminar",
+    "progress": "Andamento do tour",
+    "keys": "← → navegam · Esc sai",
+    "toast": {
+      "skipped": "Tudo bem. Você pode fazer o tour depois em Perfil › Ajuda.",
+      "completed": "Tour concluído. Para ver de novo, vá em Perfil › Ajuda.",
+      "redo": "Refazer tour",
+      "saveError": "Não foi possível salvar. O tour pode aparecer de novo no próximo acesso."
+    },
+    "steps": {
+      "cockpit": {
+        "title": "Cockpit",
+        "body": "O painel do seu dia: o próximo passo sugerido e um resumo de prazos e estudo. Conforme você usa o app, ele vai se preenchendo.",
+        "tip": "Abra o Cockpit sempre que entrar no app."
+      },
+      "today": {
+        "title": "Bloco: Resumo do dia",
+        "body": "Foco de hoje e da semana em relação à sua meta, sequência de dias estudando e quantas cartas há para revisar hoje.",
+        "tip": "As metas saem das preferências do Deep Work, no seu Perfil."
+      },
+      "deadlines": {
+        "title": "Bloco: Prazos",
+        "body": "Tarefas, provas e entregas atrasadas e dos próximos 7 dias, em ordem de data.",
+        "tip": "Cadastre as datas na The Stack e este bloco se monta sozinho."
+      },
+      "start": {
+        "title": "Bloco: Primeiros passos",
+        "body": "Uma lista curta para configurar o app: semestre, matéria, tarefa e primeira sessão de foco, cada um com o seu botão.",
+        "tip": "Siga de cima para baixo: as matérias ficam dentro do semestre."
+      },
+      "week": {
+        "title": "Bloco: Últimas semanas",
+        "body": "Um mapa de quadrados com o seu foco nas últimas 12 semanas. Ele é alimentado pelas sessões de estudo, então começa vazio.",
+        "tip": "Faça uma sessão de Deep Work para acender o primeiro quadrado."
+      },
+      "stack": {
+        "what": {
+          "title": "The Stack",
+          "body": "Suas matérias, tarefas, provas e entregas num só lugar, organizadas por semestre.",
+          "tip": "Comece criando o semestre e uma matéria."
+        },
+        "screen": {
+          "title": "The Stack: como usar",
+          "body": "É aqui que você organiza o que precisa fazer. O que você cadastra alimenta o Cockpit.",
+          "tip": "Use o quadro nas semanas de prova para ver o que está em andamento.",
+          "items": {
+            "views": {
+              "k": "Quadro ou lista",
+              "v": "colunas A fazer, Em andamento e Feita, ou uma lista agrupada por prazo."
+            },
+            "subjects": {
+              "k": "Filtro por matéria",
+              "v": "mostra uma matéria de cada vez."
+            },
+            "types": {
+              "k": "Tipo",
+              "v": "prova, trabalho, leitura, projeto, lista ou outro."
+            },
+            "due": {
+              "k": "Prazo",
+              "v": "define a ordem e o que aparece nos Prazos do Cockpit."
+            }
+          }
+        }
+      },
+      "schedule": {
+        "what": {
+          "title": "Horários",
+          "body": "A grade semanal das suas aulas, ligada às matérias do semestre.",
+          "tip": "Cadastre as aulas da sua semana."
+        },
+        "screen": {
+          "title": "Horários: como usar",
+          "body": "Monte a semana uma vez: as aulas se repetem até o fim do semestre.",
+          "tip": "Se o horário mudar, edite só a aula afetada.",
+          "items": {
+            "grid": {
+              "k": "Grade ou lista",
+              "v": "cada aula com dia, horário, sala e a cor da matéria."
+            },
+            "today": {
+              "k": "Hoje",
+              "v": "a aula de agora e a próxima, também no Cockpit."
+            },
+            "conflicts": {
+              "k": "Conflitos",
+              "v": "o app avisa quando duas aulas se sobrepõem, sem impedir."
+            },
+            "export": {
+              "k": "Exportar (PDF)",
+              "v": "imprima ou salve a grade."
+            }
+          }
+        }
+      },
+      "deepWork": {
+        "what": {
+          "title": "Deep Work",
+          "body": "Um cronômetro de foco que registra suas sessões e mostra a sua constância.",
+          "tip": "Comece com uma sessão curta de 25 minutos."
+        },
+        "screen": {
+          "title": "Deep Work: como usar",
+          "body": "Escolha a matéria, inicie e deixe o resto de lado até terminar.",
+          "tip": "Sessões curtas e frequentes rendem mais que uma maratona.",
+          "items": {
+            "subject": {
+              "k": "Matéria e tarefa",
+              "v": "escolha a matéria antes de começar; a tarefa é opcional."
+            },
+            "modes": {
+              "k": "Pomodoro ou Flow",
+              "v": "blocos com pausas ou tempo corrido."
+            },
+            "finish": {
+              "k": "Ao concluir",
+              "v": "anote o que fez e avalie o foco, se quiser."
+            },
+            "history": {
+              "k": "Constância",
+              "v": "sequência, meta semanal, horas por matéria e heatmap."
+            }
+          }
+        }
+      },
+      "flashcards": {
+        "what": {
+          "title": "Flashcards",
+          "body": "Decks de cartas para revisar e fixar o conteúdo. Você cria as suas.",
+          "tip": "Crie um deck para a matéria que mais pesa agora.",
+          "bodyAi": "Decks de cartas para revisar e fixar o conteúdo. Você cria as suas, e a IA ajuda a partir do seu material."
+        },
+        "screen": {
+          "title": "Flashcards: como usar",
+          "body": "Cada deck guarda as cartas de um assunto. A revisão é o que fixa o conteúdo.",
+          "tip": "Revise um pouco todo dia em vez de tudo na véspera.",
+          "items": {
+            "decks": {
+              "k": "Decks",
+              "v": "um por matéria ou assunto."
+            },
+            "review": {
+              "k": "Revisão",
+              "v": "mostre a resposta e marque Errei, Difícil, Bom ou Fácil; o app agenda a próxima."
+            },
+            "csv": {
+              "k": "CSV",
+              "v": "importe e exporte as cartas de um deck."
+            },
+            "ai": {
+              "k": "Criar com IA",
+              "v": "envie PDF, slides ou documento e revise o que foi gerado. Há um limite de uso por mês."
+            },
+            "quiz": {
+              "k": "Questionários e plano de estudo",
+              "v": "pratique com questões e, conforme o seu plano, monte um roteiro até a prova."
+            }
+          }
+        }
+      },
+      "notebooks": {
+        "what": {
+          "title": "Cadernos",
+          "body": "Anotações em Markdown, separadas por matéria, com ligações entre notas. Tudo fica salvo na sua conta.",
+          "tip": "Escreva a primeira nota da aula de hoje."
+        },
+        "screen": {
+          "title": "Cadernos: como usar",
+          "body": "Cada matéria funciona como uma pasta de notas.",
+          "tip": "Ligue as notas entre si e o assunto fica mais fácil de achar.",
+          "items": {
+            "editor": {
+              "k": "Editor",
+              "v": "escreva, visualize e marque com #tags; salva sozinho."
+            },
+            "links": {
+              "k": "Ligações",
+              "v": "use [[título]] para conectar notas."
+            },
+            "export": {
+              "k": "Exportar",
+              "v": "salve uma nota em PDF ou .md."
+            },
+            "ai": {
+              "k": "IA nesta nota",
+              "v": "peça resumo, flashcards ou questionário da nota."
+            }
+          }
+        }
+      },
+      "grades": {
+        "what": {
+          "title": "Grade Predictor",
+          "body": "Descubra a nota que falta para passar, a partir das notas que você já tem.",
+          "tip": "Cadastre as avaliações da matéria que mais preocupa."
+        },
+        "screen": {
+          "title": "Grade Predictor: como usar",
+          "body": "Preencha o que já aconteceu e a conta do que falta é feita para você.",
+          "tip": "Teste valores no simulador: nada é salvo.",
+          "items": {
+            "rules": {
+              "k": "Regra de cálculo",
+              "v": "média ponderada, aritmética ou soma de pontos."
+            },
+            "needed": {
+              "k": "Nota que falta",
+              "v": "quanto tirar nas avaliações sem nota para passar."
+            },
+            "whatIf": {
+              "k": "E se…",
+              "v": "simule notas e veja o resultado."
+            },
+            "absences": {
+              "k": "Faltas e CR",
+              "v": "acompanhe o limite de faltas e o coeficiente."
+            }
+          }
+        }
+      },
+      "roadmaps": {
+        "what": {
+          "title": "Roadmaps",
+          "body": "Trilhas de estudo por curso, para ver o caminho do começo ao fim. As atuais são exemplos.",
+          "tip": "Abra um exemplo para ver como funciona."
+        },
+        "screen": {
+          "title": "Roadmaps: como usar",
+          "body": "Siga uma trilha e marque o que já estudou.",
+          "tip": "Se o mapa ficar apertado, use a lista.",
+          "items": {
+            "views": {
+              "k": "Mapa ou lista",
+              "v": "duas formas de ver a mesma trilha."
+            },
+            "progress": {
+              "k": "Progresso",
+              "v": "marque cada tópico como a fazer, em andamento ou concluído."
+            },
+            "goal": {
+              "k": "Meta semanal",
+              "v": "mostra a conclusão estimada."
+            },
+            "topic": {
+              "k": "Tópico atual",
+              "v": "crie tarefa ou flashcard, ou inicie o foco a partir dele."
+            }
+          }
+        }
+      },
+      "rooms": {
+        "what": {
+          "title": "Salas de estudo",
+          "body": "Estude junto com outras pessoas, vendo quem está ativo. Não há chat.",
+          "tip": "Crie uma sala ou entre com um código que um colega mandou."
+        },
+        "screen": {
+          "title": "Salas de estudo: como usar",
+          "body": "Entre numa sala e comece a contar o seu tempo.",
+          "tip": "Numa sala privada, passe o código só para quem vai estudar com você.",
+          "items": {
+            "join": {
+              "k": "Criar ou entrar",
+              "v": "sala privada (só com código) ou pública (aparece na busca)."
+            },
+            "timer": {
+              "k": "Cronômetro",
+              "v": "Pomodoro compartilhado ou tempo corrido; as horas contam no Deep Work."
+            },
+            "ranking": {
+              "k": "Ranking e reações",
+              "v": "compare o tempo e mande reações prontas."
+            },
+            "safety": {
+              "k": "Segurança",
+              "v": "use um apelido; dá para bloquear e denunciar."
+            }
+          }
+        }
+      }
+    }
   }
 }

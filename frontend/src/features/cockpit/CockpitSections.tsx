@@ -34,6 +34,7 @@ export function SummaryCards({ data }: { data: CockpitData }) {
   const goalMin = Math.round(focus.dailyGoalSeconds / 60);
   return (
     <section
+      data-tour="cockpit-today"
       aria-label={t('cockpit.summary.label')}
       className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
     >
@@ -120,6 +121,7 @@ export function DeadlinesCard({ data, onNewTask }: { data: CockpitData; onNewTas
   const empty = overdue.length === 0 && upcoming.length === 0;
   return (
     <Card
+      data-tour="cockpit-deadlines"
       title={t('cockpit.deadlines.title')}
       aria-label={t('cockpit.deadlines.title')}
       actions={
@@ -384,6 +386,7 @@ export function MiniHeatmapCard({ data }: { data: CockpitData }) {
   const total = data.heatmap.days.reduce((sum, d) => sum + d.seconds, 0);
   return (
     <Card
+      data-tour="cockpit-week"
       title={t('cockpit.heatmap.title')}
       aria-label={t('cockpit.heatmap.title')}
       actions={
@@ -426,6 +429,7 @@ export function OnboardingCard({
   const next = steps.find((s) => !s.done)?.key;
   return (
     <Card
+      data-tour="cockpit-start"
       title={t('cockpit.onboarding.title')}
       eyebrow={t('cockpit.onboarding.progress', { done, total: steps.length })}
       aria-label={t('cockpit.onboarding.title')}

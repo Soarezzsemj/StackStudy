@@ -1,6 +1,7 @@
 package com.stackstudy.account;
 
 import com.stackstudy.account.dto.AccountRequests;
+import com.stackstudy.account.dto.AccountResponses.OnboardingTour;
 import com.stackstudy.account.dto.AccountResponses.Preferences;
 import com.stackstudy.account.dto.AccountResponses.SessionView;
 import com.stackstudy.auth.AuthService;
@@ -53,6 +54,19 @@ public class AccountController {
   @Operation(summary = "Update the profile (display name, course, institution, bio, avatar)")
   public UserResponse updateProfile(@Valid @RequestBody AccountRequests.Profile request) {
     return account.updateProfile(request);
+  }
+
+  @GetMapping("/onboarding-tour")
+  @Operation(summary = "Status of my first-access guided tour")
+  public OnboardingTour onboardingTour() {
+    return account.onboardingTour();
+  }
+
+  @PutMapping("/onboarding-tour")
+  @Operation(summary = "Finish the guided tour (COMPLETED or SKIPPED; COMPLETED is never undone)")
+  public OnboardingTour finishOnboardingTour(
+      @Valid @RequestBody AccountRequests.OnboardingTour request) {
+    return account.finishOnboardingTour(request);
   }
 
   @GetMapping("/preferences")

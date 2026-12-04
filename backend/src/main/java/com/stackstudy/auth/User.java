@@ -3,6 +3,8 @@ package com.stackstudy.auth;
 import com.stackstudy.common.persistence.BaseEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
 import java.time.Instant;
 
@@ -89,6 +91,11 @@ public class User extends BaseEntity {
   @Column(name = "email_verified_at")
   private Instant emailVerifiedAt;
 
+  /** Tour guiado do primeiro acesso (Fase 28). Contas novas começam em PENDING. */
+  @Enumerated(EnumType.STRING)
+  @Column(name = "onboarding_tour_status", nullable = false, length = 10)
+  private OnboardingTourStatus onboardingTourStatus = OnboardingTourStatus.PENDING;
+
   public static final String ROLE_USER = "USER";
   public static final String ROLE_ADMIN = "ADMIN";
 
@@ -153,6 +160,17 @@ public class User extends BaseEntity {
   public void markEmailVerified(Instant at) {
     this.emailVerificationRequired = false;
     this.emailVerifiedAt = at;
+  }
+
+  public OnboardingTourStatus getOnboardingTourStatus() {
+    return onboardingTourStatus;
+  }
+
+  /** Fim do tour. Quem já concluiu continua COMPLETED: refazer e pular não apaga o histórico. */
+  public void finishOnboardingTour(OnboardingTourStatus status) {
+    if (onboardingTourStatus != OnboardingTourStatus.COMPLETED) {
+      onboardingTourStatus = status;
+    }
   }
 
   public String getNickname() {

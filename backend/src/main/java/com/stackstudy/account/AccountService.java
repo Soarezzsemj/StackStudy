@@ -1,10 +1,12 @@
 package com.stackstudy.account;
 
 import com.stackstudy.account.dto.AccountRequests;
+import com.stackstudy.account.dto.AccountResponses;
 import com.stackstudy.account.dto.AccountResponses.SessionView;
 import com.stackstudy.auth.ActiveSessionCache;
 import com.stackstudy.auth.AuthService;
 import com.stackstudy.auth.AuthSessionRepository;
+import com.stackstudy.auth.OnboardingTourStatus;
 import com.stackstudy.auth.PasswordPolicy;
 import com.stackstudy.auth.User;
 import com.stackstudy.auth.UserRepository;
@@ -89,6 +91,22 @@ public class AccountService {
             ? null
             : SubjectColors.normalize(r.avatarColor()));
     return auth.toResponse(user);
+  }
+
+  @Transactional(readOnly = true)
+  public AccountResponses.OnboardingTour onboardingTour() {
+    return new AccountResponses.OnboardingTour(user().getOnboardingTourStatus());
+  }
+
+  /** Grava o fim do tour (Fase 28). COMPLETED nunca volta atrás; PENDING não se escolhe. */
+  @Transactional
+  public AccountResponses.OnboardingTour finishOnboardingTour(AccountRequests.OnboardingTour r) {
+    if (r.status() == OnboardingTourStatus.PENDING) {
+      throw ApiException.invalidField("status", "must be COMPLETED or SKIPPED");
+    }
+    User user = user();
+    user.finishOnboardingTour(r.status());
+    return new AccountResponses.OnboardingTour(user.getOnboardingTourStatus());
   }
 
   /** Novo e-mail (normalizado). Exige a senha atual; e-mail de outra conta = 409. */

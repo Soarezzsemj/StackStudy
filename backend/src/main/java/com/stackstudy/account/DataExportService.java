@@ -39,7 +39,7 @@ public class DataExportService {
             + " avatar_color, role, last_seen_at, nickname, study_area, focus_rhythm,"
             + " deadline_reminders, rooms_visible, terms_version, privacy_version, consent_at,"
             + " age_confirmed, age_confirmed_min, email_verified_at, password_hash IS NOT NULL AS"
-            + " has_password, created_at, updated_at FROM users WHERE id = ?");
+            + " has_password, onboarding_tour_status, created_at, updated_at FROM users WHERE id = ?");
     QUERIES.put(
         "sessions",
         "SELECT id, user_agent, created_at, last_used_at, expires_at, revoked_at"

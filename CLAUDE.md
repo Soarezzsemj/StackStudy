@@ -42,6 +42,7 @@ Cockpit para estudantes de qualquer curso (posicionamento neutro, ver Decisão 2
 | 21 | Login e cadastro com Google: OIDC + PKCE no servidor, identidade pelo `sub` (`auth_identities`), conta com senha só vincula com a senha, cadastro com 18+ e aceite, vincular/desvincular no Perfil, senha opcional | ✅ |
 | 22 | Planos (Grátis, Estudante, Pro) e assinatura com Stripe: catálogo configurável, Checkout hospedado, webhook como fonte de verdade, trocar/cancelar/retomar, carência, dados só leitura na queda, Portal do Cliente | ✅ |
 | 23 | Termos e Privacidade 2026-11-30 (IA, cadernos, Google, Stripe, operadores e transferência internacional; minuta com pendências marcadas), novo aceite obrigatório, histórico de aceites, trava de build e de boot | ✅ |
+| 28 | Tour guiado do primeiro acesso (depois dos Termos): estado na conta, destaque por `data-tour`, painel no celular, "Refazer tour" em Perfil › Ajuda | ✅ |
 | 26 | Responsividade (QA em produção): página sem rolagem horizontal, diálogos com rodapé fixo, barra lateral/gaveta roláveis, "Mover para" em portal, campos de 16 px, alvos de 44 px, fonte sem data: URI; auditoria com Playwright | ✅ |
 
 ## Estrutura
@@ -133,6 +134,9 @@ features/billing/ PlansPage (/plano no app; PublicPlansPage = /planos), PlanCard
 features/admin/ AdminStatusPage (403 antes de qualquer consulta para quem não é ADMIN),
                 AdminSections, AdminCharts (Recharts, só neste chunk), ForbiddenPage, queries.ts
                 (60 s, pausa com a aba escondida); lógica pura em adminLogic.ts (variação, CSV)
+features/tour/   Fase 28: TourGate (no AppShell; carrega o resto sob demanda), OnboardingTour (boas-vindas,
+                fim, aviso), TourBalloon (destaque, foco, teclado); lógica pura em tourSteps.ts e
+                tourPosition.ts; stores/tourStore.ts
 features/cockpit/ CockpitPage, NextStepCard (hero), CockpitSections (resumo, prazos, radar,
                 prova, mini heatmap, primeiros passos, ações rápidas), CockpitSkeleton, WeakTopicsCard
                 (Fase 20, só com `aiEnabled`); lógica
@@ -966,6 +970,21 @@ Regras para telas novas:
   do celular foca ao abrir, prende o Tab e devolve o foco no Esc.
 - **Fontes nunca embutidas** (`assetsInlineLimit` com `FONT_FILE` no `vite.config.ts`): a CSP é
   `font-src 'self'`.
+
+## Tour guiado (Fase 28)
+
+- **Estado (V23)**: `users.onboarding_tour_status` (PENDING | COMPLETED | SKIPPED); contas anteriores
+  à migration = COMPLETED, novas = PENDING. Vem no perfil (`UserResponse.onboardingTourStatus`);
+  `GET/PUT /api/me/onboarding-tour` (só COMPLETED ou SKIPPED; **COMPLETED nunca volta atrás**).
+  Exportado no "profile"; sai com a conta.
+- **Quando abre** (`TourGate`): PENDING ou "Refazer tour" (Perfil › Ajuda), só em `/`, dentro do
+  `AppShell` (logo depois do aceite dos Termos). Não navega entre telas nem clica em nada.
+- **Passos** (`tourSteps.ts`): Cockpit (menu + 4 blocos) e, para cada item do menu, "O que é" e "Na
+  tela". Destaque por `data-tour="..."` (`nav-<slug>`, `cockpit-{today,deadlines,start,week}`);
+  elemento ausente = passo pulado. Itens de IA só com `user.aiEnabled`. Textos em `tour.*`.
+- **Conta nova**: enquanto o tour está aberto o Cockpit mostra também os blocos vazios.
+- **Tela nova no menu**: acrescentar a seção em `SECTIONS` e os textos nos dois idiomas.
+- Celular (< 768 px): painel no pé da tela; passo de menu abre a gaveta.
 
 ## Salas de estudo (Fase 10)
 

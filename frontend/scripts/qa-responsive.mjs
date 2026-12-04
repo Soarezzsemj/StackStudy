@@ -80,6 +80,8 @@ async function login(context) {
 async function seed(context) {
   const token = await login(context);
   const call = (m, p, d) => api(context.request, token, m, p, d);
+  // O tour guiado do primeiro acesso (Fase 28) cobriria as telas medidas.
+  await call('PUT', '/me/onboarding-tour', { status: 'SKIPPED' });
   const legal = await call('GET', '/me/legal');
   if (legal.required) {
     await call('POST', '/me/legal/accept', {

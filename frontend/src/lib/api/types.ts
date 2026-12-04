@@ -1,3 +1,5 @@
+export type OnboardingTourStatus = 'PENDING' | 'COMPLETED' | 'SKIPPED';
+
 export interface User {
   id: string;
   name: string;
@@ -25,6 +27,8 @@ export interface User {
   hasPassword?: boolean;
   /** Fase 23: precisa aceitar a versão vigente dos Termos e da Política para continuar. */
   legalUpdateRequired?: boolean;
+  /** Fase 28: tour do primeiro acesso (PENDING abre o tour no Cockpit). */
+  onboardingTourStatus?: OnboardingTourStatus;
 }
 
 export interface AuthResponse {

@@ -53,6 +53,40 @@
 }
 
 @layer components {
+  /* Tour guiado: o destaque é um recorte; a sombra enorme escurece todo o resto. */
+  .tour-spotlight {
+    pointer-events: none;
+    border-radius: var(--radius-inner);
+    box-shadow:
+      0 0 0 2px var(--action),
+      0 0 0 9px var(--tour-halo),
+      0 0 0 200vmax var(--tour-scrim);
+    transition:
+      top 160ms ease,
+      left 160ms ease,
+      width 160ms ease,
+      height 160ms ease;
+  }
+
+  .tour-scrim {
+    background: var(--tour-scrim);
+  }
+
+  [data-tour] {
+    scroll-margin: 12px;
+  }
+
+  /* Celular: espaço para rolar o destaque acima do painel do tour. */
+  body[data-tour-sheet] [data-sidebar-scroll],
+  body[data-tour-sheet] main {
+    padding-bottom: var(--tour-sheet-height);
+  }
+
+  /* Na gaveta, o destaque para abaixo do botão de fechar. */
+  body[data-tour-sheet] [data-sidebar-scroll] [data-tour] {
+    scroll-margin-top: 4.5rem;
+  }
+
   /* Tipografia */
   .page-title {
     font-size: clamp(2.5rem, 6vw, var(--text-page-title));

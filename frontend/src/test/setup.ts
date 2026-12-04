@@ -8,6 +8,7 @@ import { useNetworkStore } from '@/stores/networkStore';
 import { useStackStore } from '@/stores/stackStore';
 import { useDeepWorkStore } from '@/stores/deepWorkStore';
 import { useRoomStore } from '@/stores/roomStore';
+import { useTourStore } from '@/stores/tourStore';
 import { DEFAULT_FILTERS } from '@/features/stack/filters';
 import { __resetClientForTests } from '@/lib/api/client';
 import { __resetWakeForTests } from '@/lib/api/wake';
@@ -129,6 +130,7 @@ afterEach(() => {
     topic: null,
   });
   localStorage.clear();
+  useTourStore.getState().reset();
   useNetworkStore.setState({ slowRequests: 0 });
   useRoomStore.setState({ session: null, offsetMs: 0, receivedAt: 0 });
   useStackStore.setState({

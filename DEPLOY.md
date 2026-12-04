@@ -1025,6 +1025,14 @@ Consequências e o que fazer:
   origem para o cookie: mudança de código), ou upload direto para um armazenamento de objetos com URL
   assinada. Os dois ficam para uma fase própria.
 
+## 20. Tour guiado do primeiro acesso (Fase 28)
+
+Sem variável nova. A migration `V23` acrescenta `users.onboarding_tour_status`: as contas que já
+existem entram como `COMPLETED` (não veem o tour) e as novas como `PENDING`. Para conferir depois do
+deploy: crie uma conta nova (o tour abre no Cockpit) e entre numa conta antiga (não abre; dá para
+refazer em Perfil › Ajuda). Publique o backend antes do frontend (o rewrite da Vercel já cobre
+`/api/me/onboarding-tour`).
+
 ## O que fazer se…
 
 **O primeiro acesso demora muito (cold start).**

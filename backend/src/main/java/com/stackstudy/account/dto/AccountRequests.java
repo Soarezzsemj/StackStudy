@@ -1,5 +1,6 @@
 package com.stackstudy.account.dto;
 
+import com.stackstudy.auth.OnboardingTourStatus;
 import com.stackstudy.grade.GradingRule;
 import com.stackstudy.subject.SubjectColors;
 import jakarta.validation.constraints.DecimalMax;
@@ -9,6 +10,7 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
@@ -30,6 +32,9 @@ public final class AccountRequests {
               flags = Pattern.Flag.CASE_INSENSITIVE,
               message = "must be one of the palette colors")
           String avatarColor) {}
+
+  /** Fim do tour guiado: COMPLETED ou SKIPPED (PENDING é recusado no service). */
+  public record OnboardingTour(@NotNull OnboardingTourStatus status) {}
 
   /**
    * Preferências: só os campos enviados mudam (null = mantém). Os padrões das outras fases ficam

@@ -5,6 +5,7 @@ import { LoadingState, PageTitle } from '@/components/ui';
 import { AiUsageCard } from '@/features/ai/AiUsageCard';
 import { useAuthStore } from '@/stores/authStore';
 import { AccountSection } from './AccountSection';
+import { HelpSection } from './HelpSection';
 import { PreferencesSection } from './PreferencesSection';
 import { PrivacySection } from './PrivacySection';
 import { ProfileSection } from './ProfileSection';
@@ -14,6 +15,7 @@ const SECTIONS = [
   { id: 'preferencias', key: 'profile.preferences.title' },
   { id: 'conta', key: 'profile.account.title' },
   { id: 'privacidade', key: 'profile.privacy.title' },
+  { id: 'ajuda', key: 'profile.help.title' },
 ] as const;
 
 /** Seção da IA: só aparece com a IA ligada para a conta (Fase 18). */
@@ -61,6 +63,7 @@ export function ProfilePage() {
             <AccountSection key={`account-${user.id}`} user={user} />
             {user.aiEnabled && <AiUsageCard />}
             <PrivacySection user={user} />
+            <HelpSection />
           </div>
         </div>
       )}

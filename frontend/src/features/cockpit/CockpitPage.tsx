@@ -6,6 +6,7 @@ import { useActiveSession } from '@/features/deepwork/queries';
 import { useNow } from '@/lib/useNow';
 import { useAuthStore } from '@/stores/authStore';
 import { useStackStore } from '@/stores/stackStore';
+import { useTourStore } from '@/stores/tourStore';
 import { CockpitSkeleton } from './CockpitSkeleton';
 import {
   DeadlinesCard,
@@ -33,6 +34,8 @@ export function CockpitPage() {
   const openDialog = useStackStore((s) => s.openDialog);
   const cockpit = useCockpit();
   const { data: active } = useActiveSession();
+  // Durante o tour guiado, a conta nova também vê os blocos (vazios) que o tour explica.
+  const touring = useTourStore((s) => s.active);
   // Atualiza a saudação e os "em N dias" de minuto em minuto.
   const now = new Date(useNow(true, 60_000));
 
@@ -89,7 +92,16 @@ export function CockpitPage() {
           />
           {isBrandNew(cockpit.data) ? (
             // Sem semestre/matéria: o checklist no lugar de cartões zerados.
-            <OnboardingCard data={cockpit.data} onStep={setup} />
+            <>
+              <OnboardingCard data={cockpit.data} onStep={setup} />
+              {touring && (
+                <>
+                  <SummaryCards data={cockpit.data} />
+                  <DeadlinesCard data={cockpit.data} onNewTask={newTask} />
+                  <MiniHeatmapCard data={cockpit.data} />
+                </>
+              )}
+            </>
           ) : (
             <>
               <SummaryCards data={cockpit.data} />
