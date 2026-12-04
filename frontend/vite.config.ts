@@ -5,6 +5,9 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath, URL } from 'node:url';
 import { legalBuildGuard } from './src/content/legal/legalBuildGuard';
 
+/** Arquivos de fonte: servidos como arquivo do próprio domínio, nunca embutidos. */
+export const FONT_FILE = /\.(woff2?|ttf|otf|eot)$/i;
+
 export default defineConfig(({ mode }) => {
   const env = { ...loadEnv(mode, process.cwd(), ''), ...process.env };
   const apiTarget = env.VITE_API_PROXY_TARGET || 'http://localhost:8080';
@@ -13,6 +16,9 @@ export default defineConfig(({ mode }) => {
     // APP_ENV=production: o build falha se os Termos ou a Política tiverem campos pendentes.
     plugins: [react(), legalBuildGuard(env, (file) => readFileSync(file, 'utf-8'))],
     build: {
+      // Fontes nunca viram data: URI no CSS (o Vite embute arquivos < 4 KB, como o subconjunto
+      // cyrillic-ext da Manrope): a CSP de produção tem font-src 'self' e bloqueava (Fase 26).
+      assetsInlineLimit: (file: string) => (FONT_FILE.test(file) ? false : undefined),
       rollupOptions: {
         output: {
           // Bibliotecas em arquivos próprios: mudam pouco, então ficam no cache do navegador entre

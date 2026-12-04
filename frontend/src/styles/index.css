@@ -247,7 +247,7 @@
     background: var(--surface-raised);
     padding: 0 1.125rem;
     color: var(--text);
-    font-size: var(--text-base);
+    font-size: var(--text-input);
   }
 
   .input-lg {
@@ -331,10 +331,44 @@
     cursor: not-allowed;
   }
 
+  /*
+   * Diálogo (Fase 26): nunca passa da altura visível; o corpo rola e o rodapé com as ações fica
+   * sempre à vista. dvh acompanha a barra do navegador no celular (vh fica como reserva).
+   */
+  .dialog-panel {
+    max-height: calc(100vh - 2rem);
+    max-height: calc(100dvh - 2rem);
+  }
+
+  @media (min-width: 640px) {
+    .dialog-panel {
+      max-height: calc(90vh - 1rem);
+      max-height: calc(90dvh - 1rem);
+    }
+  }
+
+  /* Link solto (fora de uma frase): área de toque de 44px sem mudar o texto */
+  .link-target {
+    display: inline-flex;
+    min-width: 44px;
+    min-height: 44px;
+    align-items: center;
+  }
+
   /* Documentos legais: título menor que o das telas (são longos) */
   .legal-title {
     font-size: clamp(2rem, 5vw, 44px);
   }
+}
+
+/*
+ * Texto só para leitor de tela (Fase 26): o .sr-only do Tailwind é absoluto e fica na posição
+ * estática; dentro de um contêiner que rola na horizontal (quadro da The Stack) ele escapava do
+ * recorte e alargava a página. Preso à esquerda do bloco que o contém, nunca cria rolagem.
+ * Quando vira visível (not-sr-only), a posição é static e o left não vale.
+ */
+.sr-only {
+  left: 0;
 }
 
 /* Impressão: só o texto, preto no branco, sem cabeçalho, rodapé, índice nem botões */

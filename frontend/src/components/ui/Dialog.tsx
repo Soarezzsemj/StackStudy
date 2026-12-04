@@ -19,7 +19,8 @@ const FOCUSABLE =
 
 /**
  * Diálogo modal acessível: foco vai para o primeiro campo, Tab fica preso dentro, Esc fecha e o
- * foco volta para quem abriu.
+ * foco volta para quem abriu. Nunca passa da altura visível (Fase 26): cabeçalho e rodapé ficam
+ * fixos e só o corpo rola, então Salvar e Cancelar estão sempre à vista.
  */
 export function Dialog({ title, onClose, children, footer, className }: DialogProps) {
   const { t } = useTranslation();
@@ -64,7 +65,7 @@ export function Dialog({ title, onClose, children, footer, className }: DialogPr
   }, []);
 
   return createPortal(
-    <div className="fixed inset-0 z-40 flex items-start justify-center overflow-y-auto p-4 sm:pt-[10vh]">
+    <div className="fixed inset-0 z-40 flex items-start justify-center p-4 sm:pt-[8vh]">
       <button
         type="button"
         tabIndex={-1}
@@ -77,9 +78,12 @@ export function Dialog({ title, onClose, children, footer, className }: DialogPr
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className={cn('card card-hero relative z-10 w-full max-w-xl p-6 shadow-dialog', className)}
+        className={cn(
+          'card card-hero dialog-panel relative z-10 flex w-full max-w-xl flex-col shadow-dialog',
+          className,
+        )}
       >
-        <header className="mb-5 flex items-start justify-between gap-4">
+        <header className="flex shrink-0 items-start justify-between gap-4 px-6 pb-4 pt-6">
           <h2 id={titleId} className="card-title">
             {title}
           </h2>
@@ -93,8 +97,14 @@ export function Dialog({ title, onClose, children, footer, className }: DialogPr
             <Icon name="close" />
           </Button>
         </header>
-        {children}
-        {footer && <footer className="mt-6 flex flex-wrap justify-end gap-3">{footer}</footer>}
+        <div data-dialog-body="" className="min-h-0 flex-1 overflow-y-auto px-6 pb-6 pt-1">
+          {children}
+        </div>
+        {footer && (
+          <footer className="flex shrink-0 flex-wrap justify-end gap-3 border-t border-border px-6 py-4">
+            {footer}
+          </footer>
+        )}
       </div>
     </div>,
     document.body,

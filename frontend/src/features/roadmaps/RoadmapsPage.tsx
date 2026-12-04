@@ -99,7 +99,7 @@ function RoadmapView({ slug }: { slug: string }) {
                 aria-pressed={view === v}
                 onClick={() => setView(v)}
                 className={cn(
-                  'inline-flex min-h-9 items-center gap-2 rounded-pill px-4 text-sm font-semibold',
+                  'inline-flex min-h-11 items-center gap-2 rounded-pill px-4 text-sm font-semibold',
                   view === v ? 'bg-action text-action-ink' : 'text-text-secondary hover:text-text',
                 )}
               >

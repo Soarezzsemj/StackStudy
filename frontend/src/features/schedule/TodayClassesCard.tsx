@@ -31,7 +31,10 @@ export function TodayClassesCard({ today }: { today: ScheduleToday | undefined }
       aria-label={t('schedule.cockpit.title')}
       title={t('schedule.cockpit.title')}
       actions={
-        <Link to="/schedule" className="text-sm font-semibold text-action hover:underline">
+        <Link
+          to="/schedule"
+          className="link-target text-sm font-semibold text-action hover:underline"
+        >
           {t('schedule.cockpit.open')}
         </Link>
       }

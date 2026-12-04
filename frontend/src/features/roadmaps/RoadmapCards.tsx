@@ -66,15 +66,17 @@ export function SummaryCard({ detail }: { detail: RoadmapDetail }) {
       eyebrow={detail.area}
       aria-label={t('roadmaps.summary.label', { title: detail.title })}
     >
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="min-w-0 flex-1">
-          <h2 className="card-title m-0">{detail.title}</h2>
-          <p className="mt-1 text-sm text-text-on-space">{detail.description}</p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {detail.sample && <Chip tone="warning">{t('roadmaps.sample')}</Chip>}
-          {detail.following?.primary && <Chip tone="action">{t('roadmaps.primary')}</Chip>}
-        </div>
+      {/* Título com a largura do cartão; os selos ficam numa linha própria, abaixo (Fase 26: ao
+          lado, eles espremiam o título no celular). */}
+      <div>
+        <h2 className="card-title m-0 break-words">{detail.title}</h2>
+        {(detail.sample || detail.following?.primary) && (
+          <div data-roadmap-badges="" className="mt-2 flex flex-wrap gap-2">
+            {detail.sample && <Chip tone="warning">{t('roadmaps.sample')}</Chip>}
+            {detail.following?.primary && <Chip tone="action">{t('roadmaps.primary')}</Chip>}
+          </div>
+        )}
+        <p className="mt-2 text-sm text-text-on-space">{detail.description}</p>
       </div>
 
       {detail.following ? (

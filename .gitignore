@@ -26,3 +26,6 @@ frontend/coverage/
 frontend/.vite/
 *.tsbuildinfo
 npm-debug.log*
+
+#QA reports
+qa-reports/

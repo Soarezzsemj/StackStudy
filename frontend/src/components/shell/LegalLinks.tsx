@@ -4,7 +4,8 @@ import { LEGAL_DOCUMENTS } from '@/content/legal/documents';
 import { cn } from '@/lib/cn';
 import { CONTACT_EMAIL } from '@/lib/site';
 
-const linkClass = 'text-text-muted underline-offset-4 hover:text-text hover:underline';
+// link-target: 44px de altura para o toque, o texto continua do mesmo tamanho (Fase 26).
+const linkClass = 'link-target text-text-muted underline-offset-4 hover:text-text hover:underline';
 
 /**
  * Termos, Privacidade e Contato (rodapé do login/cadastro, das páginas públicas, do app e do
@@ -13,10 +14,7 @@ const linkClass = 'text-text-muted underline-offset-4 hover:text-text hover:unde
 export function LegalLinks({ className, label }: { className?: string; label?: string }) {
   const { t } = useTranslation();
   return (
-    <nav
-      aria-label={label ?? t('legal.nav')}
-      className={cn('flex flex-wrap gap-x-4 gap-y-1', className)}
-    >
+    <nav aria-label={label ?? t('legal.nav')} className={cn('flex flex-wrap gap-x-4', className)}>
       <Link to={LEGAL_DOCUMENTS.terms.path} className={linkClass}>
         {t('legal.terms.short')}
       </Link>

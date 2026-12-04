@@ -1,17 +1,20 @@
 import {
   useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
   type DragEvent,
   type KeyboardEvent,
 } from 'react';
+import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { Button, Chip, ErrorState, Icon, LoadingState } from '@/components/ui';
 import { errorMessage } from '@/features/auth/errorMessage';
 import type { Subject, Task, TaskStatus } from '@/lib/api/stack';
 import { cn } from '@/lib/cn';
+import { placeMenu, type MenuPlacement } from '@/lib/popover';
 import { useStackStore } from '@/stores/stackStore';
 import {
   BOARD_COLUMNS,
@@ -207,7 +210,10 @@ export function TaskBoard({
         tabIndex={-1}
         role="region"
         aria-label={t('stack.board.title')}
-        className="flex min-w-0 snap-x snap-mandatory gap-4 overflow-x-auto pb-2 lg:snap-none"
+        // O quadro rola por dentro (com encaixe por coluna); a página não. `relative` prende os
+        // textos de leitor de tela das colunas escondidas dentro do recorte (Fase 26).
+        data-board-scroller=""
+        className="relative flex min-w-0 max-w-full snap-x snap-mandatory scroll-px-1 gap-4 overflow-x-auto overscroll-x-contain pb-2 lg:snap-none"
       >
         {columns.map((status) => (
           <BoardColumn
@@ -299,7 +305,8 @@ function BoardColumn({
       onDragOver={onDragOver}
       onDrop={onDrop}
       className={cn(
-        'flex w-[85%] shrink-0 snap-start flex-col gap-3 rounded-card border border-border bg-surface p-3 transition-colors sm:w-80 lg:w-auto lg:min-w-[14rem] lg:flex-1',
+        // Abaixo do lg sempre aparece um pedaço da coluna seguinte (pista de que o quadro rola).
+        'relative flex w-[85%] shrink-0 snap-start flex-col gap-3 rounded-card border border-border bg-surface p-3 transition-colors sm:w-[44%] lg:w-auto lg:min-w-[13rem] lg:flex-1',
         drop && 'border-action/50',
       )}
     >
@@ -588,12 +595,17 @@ interface MoveMenuProps {
   onMove: (task: Task, how: KeyboardMove) => void;
 }
 
-/** Menu "Mover para" (alternativa ao arrastar no teclado, no leitor de tela e no celular). */
+/**
+ * Menu "Mover para" (alternativa ao arrastar no teclado, no leitor de tela e no celular). Vai num
+ * portal com posição fixa (Fase 26): a coluna rola e cortaria o menu; perto do fim da tela ele abre
+ * para cima. Rolar ou redimensionar reposiciona.
+ */
 function MoveMenu({ task, status, columns, ids, open, onOpenChange, onMove }: MoveMenuProps) {
   const { t } = useTranslation();
   const menuId = useId();
   const button = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLUListElement>(null);
+  const [position, setPosition] = useState<MenuPlacement | null>(null);
 
   const options: { key: KeyboardMove; label: string }[] = [
     ...columns
@@ -607,9 +619,42 @@ function MoveMenu({ task, status, columns, ids, open, onOpenChange, onMove }: Mo
     { key: 'down' as const, label: t('stack.board.moveDown') },
   ].filter((o) => keyboardTarget(ids, columns, task.id, o.key) !== null);
 
+  // Mede antes de pintar: o menu aparece já no lugar certo (sem piscar embaixo e pular para cima).
+  useLayoutEffect(() => {
+    if (!open) {
+      setPosition(null);
+      return;
+    }
+    function place() {
+      const anchor = button.current?.getBoundingClientRect();
+      const list = menu.current;
+      if (!anchor || !list) return;
+      setPosition(
+        placeMenu(
+          anchor,
+          { width: list.offsetWidth, height: list.scrollHeight },
+          { width: window.innerWidth, height: window.innerHeight },
+        ),
+      );
+    }
+    place();
+    window.addEventListener('resize', place);
+    window.addEventListener('scroll', place, true);
+    return () => {
+      window.removeEventListener('resize', place);
+      window.removeEventListener('scroll', place, true);
+    };
+  }, [open]);
+
+  // Foco no primeiro item só depois de posicionado (escondido, o foco não entra).
+  const placed = position !== null;
+  useEffect(() => {
+    if (!open || !placed || menu.current?.contains(document.activeElement)) return;
+    menu.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus({ preventScroll: true });
+  }, [open, placed]);
+
   useEffect(() => {
     if (!open) return;
-    menu.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
     function onPointerDown(e: PointerEvent) {
       const target = e.target as Node;
       if (!menu.current?.contains(target) && !button.current?.contains(target)) {
@@ -642,12 +687,15 @@ function MoveMenu({ task, status, columns, ids, open, onOpenChange, onMove }: Mo
       e.preventDefault();
       items[e.key === 'Home' ? 0 : items.length - 1]?.focus();
     } else if (e.key === 'Tab') {
-      onOpenChange(false);
+      // O menu fica no fim do <body>: o Tab sairia da página. Fecha e volta ao botão do cartão,
+      // de onde o próximo Tab segue a ordem normal.
+      e.preventDefault();
+      close();
     }
   }
 
   return (
-    <div className="relative shrink-0">
+    <div className="shrink-0">
       <Button
         ref={button}
         variant="ghost"
@@ -661,33 +709,43 @@ function MoveMenu({ task, status, columns, ids, open, onOpenChange, onMove }: Mo
       >
         <Icon name="menu" size={18} />
       </Button>
-      {open && (
-        <ul
-          ref={menu}
-          id={menuId}
-          role="menu"
-          aria-label={t('stack.board.moveTo')}
-          onKeyDown={onMenuKeyDown}
-          className="card absolute right-0 top-full z-20 m-0 mt-1 flex w-56 list-none flex-col gap-1 p-1 shadow-dialog"
-        >
-          {options.map((o) => (
-            <li key={o.key} role="none">
-              <button
-                type="button"
-                role="menuitem"
-                tabIndex={-1}
-                onClick={() => {
-                  onOpenChange(false);
-                  onMove(task, o.key);
-                }}
-                className="flex min-h-11 w-full items-center rounded-small px-3 text-left text-sm text-text hover:bg-surface-raised focus-visible:bg-surface-raised"
-              >
-                {o.label}
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+      {open &&
+        createPortal(
+          <ul
+            ref={menu}
+            id={menuId}
+            role="menu"
+            aria-label={t('stack.board.moveTo')}
+            data-placement={position?.placement ?? 'bottom'}
+            onKeyDown={onMenuKeyDown}
+            style={{
+              top: position?.top,
+              bottom: position?.bottom,
+              left: position?.left,
+              maxHeight: position?.maxHeight,
+              visibility: position ? undefined : 'hidden',
+            }}
+            className="card fixed z-50 m-0 flex w-56 list-none flex-col gap-1 overflow-y-auto p-1 shadow-dialog"
+          >
+            {options.map((o) => (
+              <li key={o.key} role="none">
+                <button
+                  type="button"
+                  role="menuitem"
+                  tabIndex={-1}
+                  onClick={() => {
+                    onOpenChange(false);
+                    onMove(task, o.key);
+                  }}
+                  className="flex min-h-11 w-full items-center rounded-small px-3 text-left text-sm text-text hover:bg-surface-raised focus-visible:bg-surface-raised"
+                >
+                  {o.label}
+                </button>
+              </li>
+            ))}
+          </ul>,
+          document.body,
+        )}
     </div>
   );
 }

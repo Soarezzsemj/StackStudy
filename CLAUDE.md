@@ -42,6 +42,7 @@ Cockpit para estudantes de qualquer curso (posicionamento neutro, ver Decisão 2
 | 21 | Login e cadastro com Google: OIDC + PKCE no servidor, identidade pelo `sub` (`auth_identities`), conta com senha só vincula com a senha, cadastro com 18+ e aceite, vincular/desvincular no Perfil, senha opcional | ✅ |
 | 22 | Planos (Grátis, Estudante, Pro) e assinatura com Stripe: catálogo configurável, Checkout hospedado, webhook como fonte de verdade, trocar/cancelar/retomar, carência, dados só leitura na queda, Portal do Cliente | ✅ |
 | 23 | Termos e Privacidade 2026-11-30 (IA, cadernos, Google, Stripe, operadores e transferência internacional; minuta com pendências marcadas), novo aceite obrigatório, histórico de aceites, trava de build e de boot | ✅ |
+| 26 | Responsividade (QA em produção): página sem rolagem horizontal, diálogos com rodapé fixo, barra lateral/gaveta roláveis, "Mover para" em portal, campos de 16 px, alvos de 44 px, fonte sem data: URI; auditoria com Playwright | ✅ |
 
 ## Estrutura
 
@@ -193,6 +194,8 @@ cd frontend
 npm run dev | build | test | lint | format | format:check | typecheck
 # Node ≥ 25 local (o CI usa 22): o localStorage nativo do Node esconde o do jsdom e quebra os testes.
 NODE_OPTIONS=--no-experimental-webstorage npm test
+# Auditoria de responsividade (Fase 26; backend com SEED_DEMO=true e o app na porta 5173)
+QA_CSP=1 node scripts/qa-responsive.mjs saida.json   # ver docs/qa-responsividade.md
 ```
 
 ## Convenções
@@ -944,6 +947,26 @@ se houver qualquer `[...]` nos dois `.md` (`[NOME COMPLETO]`, `[CPF/CNPJ]`, `[CI
 `[PLACEHOLDER: ...]`). **Recursos novos**: `LegalVersionGuard` impede o boot com IA, cobrança ou
 Google ligados e versões anteriores a `2026-11-30`. Pontos para o advogado: `docs/revisao-juridica.md`.
 
+## Responsividade (Fase 26)
+
+Medida antes/depois em `docs/qa-responsividade.md` (`frontend/scripts/qa-responsive.mjs`, Playwright
+só como devDependency, com `isMobile`/`hasTouch` abaixo de 1024 px e a CSP do `vercel.json`).
+Regras para telas novas:
+
+- **Rolagem horizontal só por dentro** de um contêiner (`overflow-x-auto min-w-0 max-w-full`, e
+  `relative` se tiver texto `sr-only` dentro); grades com trilha `minmax(0,1fr)`, nunca `auto`.
+  `.sr-only` tem `left: 0` (absoluto sem ancestral posicionado alargava o documento).
+- **Diálogos**: use o `footer` do `<Dialog>` para as ações; o painel tem altura máxima em `dvh`, o
+  corpo rola e o rodapé fica fixo.
+- **Menus soltos** (popover) em portal com `position: fixed` e `placeMenu` (`lib/popover.ts`): abre
+  para cima sem espaço embaixo. Tab fecha e devolve o foco ao botão.
+- **Campos** com `--text-input` (16 px; o iOS dá zoom abaixo disso). **Links soltos** com
+  `.link-target` (44x44 sem mudar o texto); links no meio de frase ficam como estão (exceção da WCAG).
+- **Barra lateral**: a coluna inteira rola; a seção de matérias não encolhe (`min-h-[9rem]`). A gaveta
+  do celular foca ao abrir, prende o Tab e devolve o foco no Esc.
+- **Fontes nunca embutidas** (`assetsInlineLimit` com `FONT_FILE` no `vite.config.ts`): a CSP é
+  `font-src 'self'`.
+
 ## Salas de estudo (Fase 10)
 
 Estudar junto, vendo quem está ativo, **sem chat livre** (nem imagem, vídeo ou nome: só o apelido da
@@ -1520,3 +1543,14 @@ Passo a passo em `DEPLOY.md`. Resumo da arquitetura:
     aceitar, mas a exportação continua acessível (direito do titular não depende do aceite).
 160. **Trava de build no Vite, não só no teste**: o plugin falha o `vite build` com `APP_ENV=production`
     (a Vercel não roda os testes); o teste da Fase 13 continua como segunda linha.
+161. **`.sr-only` com `left: 0`** em vez de corrigir cada contêiner: o texto oculto absoluto sem
+    ancestral posicionado alargava o documento (623 px em 360 no quadro). Preso à esquerda do bloco
+    que o contém, não cria rolagem; com `not-sr-only` a posição volta a static e nada muda.
+162. **Campos com 16 px em todas as larguras** (não só abaixo de 768): o iPad também dá zoom, e 1 px
+    a mais no desktop não muda o layout.
+163. **Barra lateral inteira rolável** (em vez de só o miolo com rodapé fixo): em 1366x768 o rodapé
+    fixo deixaria pouco espaço para navegação e matérias; rolando tudo, nada fica por baixo de nada.
+164. **Colunas do quadro com pedaço da seguinte + scroll-snap**, sem abas de coluna: o pedaço visível
+    é a pista no toque e o Tab já leva às outras colunas; abas seriam uma segunda navegação.
+165. **Playwright só como ferramenta de medida** (script, não suíte no CI): precisa de backend com
+    dados e navegador; os testes de componente guardam a estrutura que o script mede.

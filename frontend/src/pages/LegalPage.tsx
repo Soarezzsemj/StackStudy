@@ -134,7 +134,7 @@ export function LegalPage({ kind }: { kind: LegalKind }) {
           <h2 id="legal-toc" className="label mb-3 text-text-secondary">
             {t('legal.toc')}
           </h2>
-          <ol className="flex flex-col gap-2 text-sm">
+          <ol className="grid gap-x-6 text-sm md:grid-cols-2">
             {sections.map((s) => (
               <li key={s.id}>
                 <a
@@ -147,7 +147,7 @@ export function LegalPage({ kind }: { kind: LegalKind }) {
                     el?.scrollIntoView?.();
                     el?.focus({ preventScroll: true });
                   }}
-                  className="text-text-secondary underline-offset-4 hover:text-text hover:underline"
+                  className="link-target text-text-secondary underline-offset-4 hover:text-text hover:underline"
                 >
                   {s.text}
                 </a>

@@ -1,4 +1,4 @@
-import { Suspense, useEffect } from 'react';
+import { Suspense, useEffect, useRef } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Button, Icon } from '@/components/ui';
@@ -12,6 +12,9 @@ import { RoomEngine } from '@/features/rooms/RoomEngine';
 import { RouteFallback } from './RouteFallback';
 import { useMediaQuery } from '@/lib/useMediaQuery';
 
+const FOCUSABLE =
+  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
 // Mesma faixa do Tailwind: md (768px) até antes do lg (1024px).
 const TABLET_QUERY = '(min-width: 768px) and (max-width: 1023.98px)';
 
@@ -21,14 +24,43 @@ export function AppShell() {
   const setMobileNavOpen = useUiStore((s) => s.setMobileNavOpen);
   const { pathname } = useLocation();
   const isTablet = useMediaQuery(TABLET_QUERY);
+  const drawerRef = useRef<HTMLElement>(null);
 
-  // Fecha o menu mobile ao navegar e ao apertar Esc.
+  // Fecha o menu mobile ao navegar.
   useEffect(() => setMobileNavOpen(false), [pathname, setMobileNavOpen]);
+
+  // Gaveta aberta: o foco entra nela, Tab fica dentro, Esc fecha e o foco volta para quem abriu
+  // (o botão de menu do topo).
   useEffect(() => {
     if (!mobileNavOpen) return;
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setMobileNavOpen(false);
+    const opener = document.activeElement as HTMLElement | null;
+    const drawer = drawerRef.current;
+    drawer?.querySelector<HTMLElement>(FOCUSABLE)?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setMobileNavOpen(false);
+        return;
+      }
+      if (e.key !== 'Tab' || !drawer) return;
+      const items = Array.from(drawer.querySelectorAll<HTMLElement>(FOCUSABLE));
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (!first || !last) return;
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      // Só devolve se o foco ficou sem dono (a gaveta saiu da tela) ou ainda estava nela.
+      const active = document.activeElement;
+      if (!active || active === document.body || drawer?.contains(active)) opener?.focus?.();
+    };
   }, [mobileNavOpen, setMobileNavOpen]);
 
   return (
@@ -64,6 +96,7 @@ export function AppShell() {
               onClick={() => setMobileNavOpen(false)}
             />
             <aside
+              ref={drawerRef}
               aria-modal="true"
               role="dialog"
               aria-label={t('nav.label')}

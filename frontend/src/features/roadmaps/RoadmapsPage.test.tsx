@@ -452,3 +452,26 @@ describe('lógica do mapa', () => {
     expect(defaultSlug([])).toBeUndefined();
   });
 });
+
+// Fase 26: em 360 px os selos ao lado espremiam o título (cada palavra numa linha).
+describe('Roadmaps: título e selos', () => {
+  it('the badges sit on their own line below the title, which spans the card', async () => {
+    setup('/roadmaps/ciencia-da-computacao', {
+      'GET /api/roadmaps/ciencia-da-computacao': () =>
+        jsonResponse(200, {
+          ...detail,
+          sample: true,
+          following: { ...detail.following, primary: true },
+        }),
+    });
+    const summary = await screen.findByRole('region', { name: 'Resumo de Ciência da Computação' });
+    const title = within(summary).getByRole('heading', { level: 2, name: 'Ciência da Computação' });
+    const badges = title.nextElementSibling as HTMLElement;
+    expect(badges).toHaveAttribute('data-roadmap-badges');
+    expect(within(badges).getByText('Exemplo')).toBeInTheDocument();
+    expect(within(badges).getByText('Principal')).toBeInTheDocument();
+    // O título não divide uma linha flex com os selos.
+    expect(title.parentElement).not.toHaveClass('flex');
+    expect(title).not.toContainElement(within(badges).getByText('Exemplo'));
+  });
+});

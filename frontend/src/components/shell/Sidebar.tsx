@@ -45,11 +45,11 @@ export function Sidebar({
 
   if (compact) {
     return (
-      <div className="flex h-full flex-col items-center gap-6 px-2 py-5">
-        <span aria-hidden="true" className="text-xl font-bold">
+      <div className="flex h-full flex-col items-center gap-6 overflow-y-auto px-2 py-5">
+        <span aria-hidden="true" className="shrink-0 text-xl font-bold">
           s<span className="text-action">.</span>
         </span>
-        <nav aria-label={t('nav.label')}>
+        <nav aria-label={t('nav.label')} className="shrink-0">
           <ul className="m-0 flex list-none flex-col items-center gap-1 p-0">
             {items.map((item) => (
               <li key={item.to}>
@@ -78,7 +78,7 @@ export function Sidebar({
           to={PROFILE_ITEM.to}
           title={user?.name}
           aria-label={t('shell.openProfile', { name: user?.name ?? '' })}
-          className="mt-auto flex h-11 w-11 items-center justify-center rounded-pill hover:bg-surface"
+          className="mt-auto flex h-11 w-11 shrink-0 items-center justify-center rounded-pill hover:bg-surface"
         >
           <Avatar name={user?.name} color={user?.avatarColor} />
         </NavLink>
@@ -86,8 +86,10 @@ export function Sidebar({
     );
   }
 
+  // Tela baixa (1366x768, gaveta do celular): a barra inteira rola em vez de espremer as matérias
+  // ou passar por baixo da barra de status (Fase 26).
   return (
-    <div className="flex h-full flex-col gap-8 px-4 py-5">
+    <div data-sidebar-scroll="" className="flex h-full flex-col gap-8 overflow-y-auto px-4 py-5">
       <div className="px-2">
         <Wordmark />
       </div>
@@ -135,7 +137,7 @@ export function Sidebar({
               onClick={() => pickLanguage(lang)}
               aria-pressed={i18n.language === lang}
               className={cn(
-                'label min-h-11 rounded-pill px-3',
+                'label min-h-11 min-w-11 rounded-pill px-3',
                 i18n.language === lang ? 'text-action' : 'text-text-muted hover:text-text',
               )}
             >

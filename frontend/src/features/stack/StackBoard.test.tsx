@@ -345,3 +345,69 @@ async function waitForColumn(status: TaskStatus) {
   await waitFor(() => column(status));
   return column(status);
 }
+
+// Fase 26: responsividade do quadro (o layout real é medido pelo scripts/qa-responsive.mjs).
+describe('The Stack: quadro em telas estreitas', () => {
+  it('the board scrolls inside its own container and never widens the page', async () => {
+    setup();
+    await screen.findByText('Prova prática');
+    const board = screen.getByRole('region', { name: 'Quadro de tarefas' });
+    // Rola por dentro, com encaixe; `relative` prende os textos de leitor de tela das colunas.
+    for (const c of ['overflow-x-auto', 'min-w-0', 'max-w-full', 'relative', 'snap-x']) {
+      expect(board).toHaveClass(c);
+    }
+    // As colunas também contêm o que é absoluto, e mostram um pedaço da seguinte.
+    for (const status of ['TODO', 'DOING', 'DONE'] as const) {
+      expect(column(status)).toHaveClass('relative', 'snap-start', 'shrink-0', 'w-[85%]');
+    }
+    // A grade da página nunca cresce pelo conteúdo (trilha mínima 0).
+    expect(board.closest('.grid')).toHaveClass('grid-cols-[minmax(0,1fr)]');
+  });
+
+  it('"Mover para" goes to a portal and opens upward when the card is at the bottom', async () => {
+    const original = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'scrollHeight');
+    Object.defineProperty(HTMLElement.prototype, 'scrollHeight', {
+      configurable: true,
+      get(this: HTMLElement) {
+        return this.getAttribute('role') === 'menu' ? 200 : 0;
+      },
+    });
+    try {
+      setup();
+      const button = await screen.findByRole('button', { name: 'Mover "Fichamento"' });
+      // Cartão no fim da tela: só 20 px abaixo do botão.
+      const bottom = window.innerHeight - 20;
+      button.getBoundingClientRect = () =>
+        ({ top: bottom - 44, bottom, left: 200, right: 244, width: 44, height: 44 }) as DOMRect;
+      await userEvent.click(button);
+
+      const menu = await screen.findByRole('menu', { name: 'Mover para' });
+      expect(menu.parentElement).toBe(document.body);
+      expect(column('TODO')).not.toContainElement(menu);
+      expect(menu).toHaveAttribute('data-placement', 'top');
+      expect(menu.style.bottom).toBe(`${window.innerHeight - (bottom - 44) + 4}px`);
+      await waitFor(() => expect(within(menu).getAllByRole('menuitem')[0]).toHaveFocus());
+      expect(within(menu).getByRole('menuitem', { name: 'Mover para Feita' })).toBeVisible();
+
+      // Tab não sai para o fim da página: fecha e volta ao botão do cartão.
+      await userEvent.tab();
+      expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+      expect(button).toHaveFocus();
+    } finally {
+      if (original) Object.defineProperty(HTMLElement.prototype, 'scrollHeight', original);
+    }
+  });
+
+  it('with room below, the menu opens downward', async () => {
+    setup();
+    const button = await screen.findByRole('button', { name: 'Mover "Fichamento"' });
+    button.getBoundingClientRect = () =>
+      ({ top: 100, bottom: 144, left: 200, right: 244, width: 44, height: 44 }) as DOMRect;
+    await userEvent.click(button);
+    const menu = await screen.findByRole('menu', { name: 'Mover para' });
+    expect(menu).toHaveAttribute('data-placement', 'bottom');
+    expect(menu.style.top).toBe('148px');
+    await userEvent.keyboard('{Escape}');
+    expect(button).toHaveFocus();
+  });
+});

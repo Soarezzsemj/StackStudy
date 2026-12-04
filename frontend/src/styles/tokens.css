@@ -70,6 +70,8 @@
   --text-xs: 12px;
   --text-sm: 13px;
   --text-base: 15px;
+  /* Campos de formulário: 16px ou mais (abaixo disso o iOS dá zoom ao focar o campo) */
+  --text-input: 16px;
   --text-lg: 17px;
   --text-card-title: 20px;
   --text-auth-title: 40px;

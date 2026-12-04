@@ -345,7 +345,7 @@ export function RoadmapCard({ data }: { data: CockpitData }) {
       actions={
         <Link
           to={`/roadmaps/${r.slug}`}
-          className="text-sm font-semibold text-action hover:underline"
+          className="link-target text-sm font-semibold text-action hover:underline"
         >
           {t('cockpit.roadmap.open')}
         </Link>

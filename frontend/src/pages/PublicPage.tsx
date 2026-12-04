@@ -11,13 +11,17 @@ export function PublicPage() {
   const authenticated = useAuthStore((s) => s.status === 'authenticated');
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="flex items-center justify-between gap-4 border-b border-border px-4 py-4 lg:px-10">
-        <Link to={authenticated ? '/' : '/login'} aria-label={t('legal.backHome')}>
+      <header className="flex items-center justify-between gap-4 border-b border-border px-4 py-2 lg:px-10">
+        <Link
+          to={authenticated ? '/' : '/login'}
+          aria-label={t('legal.backHome')}
+          className="link-target"
+        >
           <Wordmark className="text-xl" />
         </Link>
         <Link
           to={authenticated ? '/' : '/login'}
-          className="text-sm text-text-secondary hover:text-text"
+          className="link-target text-sm text-text-secondary hover:text-text"
         >
           {authenticated ? t('legal.backToApp') : t('legal.backToLogin')}
         </Link>

@@ -292,7 +292,7 @@ export function PublicRoomsCard() {
                 {r.member ? (
                   <Link
                     to={`/rooms/${r.id}`}
-                    className="text-sm font-semibold text-action hover:underline"
+                    className="link-target text-sm font-semibold text-action hover:underline"
                   >
                     {t('rooms.public.open')}
                   </Link>

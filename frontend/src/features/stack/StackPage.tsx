@@ -249,14 +249,14 @@ function StackLayout({
   );
   if (view === 'list') {
     return (
-      <div className="grid items-start gap-6 lg:grid-cols-[272px_minmax(0,1fr)]">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[272px_minmax(0,1fr)]">
         {panel}
         {tasks}
       </div>
     );
   }
   return (
-    <div className="grid items-start gap-6 2xl:grid-cols-[272px_minmax(0,1fr)]">
+    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 2xl:grid-cols-[272px_minmax(0,1fr)]">
       {tasks}
       <div className="min-w-0 2xl:col-start-1 2xl:row-start-1">{panel}</div>
     </div>

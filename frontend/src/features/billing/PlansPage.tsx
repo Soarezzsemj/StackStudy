@@ -92,7 +92,10 @@ function PlansContent({ catalog, sub }: { catalog: Catalog; sub: Subscription })
           })}
           percent={usagePercent(sub.usage.storageUsed, sub.usage.storageLimit)}
         />
-        <Link to="/plano/assinatura" className="text-sm font-semibold text-action hover:underline">
+        <Link
+          to="/plano/assinatura"
+          className="link-target text-sm font-semibold text-action hover:underline"
+        >
           {t('billing.manageLink')}
         </Link>
       </section>

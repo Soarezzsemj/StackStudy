@@ -297,3 +297,25 @@ describe('ReviewPage', () => {
     expect(screen.getByText('Pergunta c1')).toBeInTheDocument();
   });
 });
+
+// Fase 26: nome do deck em até duas linhas (antes cortava com reticências em 768 px), cartão sem
+// passar da borda em 360 px e "Editar deck" com 44x44.
+describe('FlashcardsPage: cartão do deck', () => {
+  it('long deck names wrap to two lines and the edit button keeps 44x44', async () => {
+    const long = {
+      ...anatomy,
+      id: 'd9',
+      name: 'Cálculo II: Integrais duplas e mudança de variáveis',
+    };
+    setup({ 'GET /api/flashcards/decks': () => jsonResponse(200, [long]) });
+    const deck = await screen.findByRole('article', { name: long.name });
+    const title = within(deck).getByRole('heading', { level: 2, name: long.name });
+    expect(title).toHaveClass('line-clamp-2', 'break-words');
+    expect(title).not.toHaveClass('truncate');
+    expect(title).toHaveAttribute('title', long.name);
+    expect(deck).toHaveClass('min-w-0', 'max-w-full');
+    expect(deck.parentElement).toHaveClass('grid-cols-[minmax(0,1fr)]');
+    const edit = within(deck).getByRole('button', { name: `Editar deck ${long.name}` });
+    expect(edit).toHaveClass('w-11', 'shrink-0');
+  });
+});

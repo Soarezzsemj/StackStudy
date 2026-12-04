@@ -116,7 +116,10 @@ export function FlashcardsPage() {
               }
             />
           ) : (
-            <section aria-label={t('flashcards.decks.title')} className="grid gap-4 md:grid-cols-2">
+            <section
+              aria-label={t('flashcards.decks.title')}
+              className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-2"
+            >
               {list.map((deck) => (
                 <DeckCard key={deck.id} deck={deck} />
               ))}
@@ -141,10 +144,15 @@ function DeckCard({ deck }: { deck: Deck }) {
   const today = deck.newToday + deck.dueToday;
 
   return (
-    <Card as="article" aria-labelledby={titleId} className="flex flex-col gap-4 p-5">
+    <Card
+      as="article"
+      aria-labelledby={titleId}
+      className="flex min-w-0 max-w-full flex-col gap-4 p-5"
+    >
       <header className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h2 id={titleId} className="card-title truncate">
+        <div className="min-w-0 flex-1">
+          {/* Até duas linhas (o nome inteiro fica no aria-label dos botões). */}
+          <h2 id={titleId} title={deck.name} className="card-title line-clamp-2 break-words">
             {deck.name}
           </h2>
           {subject ? (
@@ -158,6 +166,7 @@ function DeckCard({ deck }: { deck: Deck }) {
         <Button
           variant="ghost"
           iconOnly
+          className="shrink-0"
           aria-label={t('flashcards.decks.editNamed', { name: deck.name })}
           onClick={() => openDialog({ kind: 'deck', deckId: deck.id })}
         >

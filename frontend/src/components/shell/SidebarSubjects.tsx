@@ -42,7 +42,13 @@ export function SidebarSubjects({
     <section
       aria-labelledby={compact ? undefined : 'sidebar-subjects'}
       aria-label={compact ? heading : undefined}
-      className="flex min-h-0 flex-1 flex-col"
+      // Altura do conteúdo (até o máximo da lista), nunca menos que uma fileira e meia de
+      // quadradinhos: a barra lateral rola quando falta espaço, a lista não some (Fase 26).
+      className={cn(
+        'flex shrink-0 flex-col',
+        !compact && 'grow',
+        !compact && subjects.length > 0 && 'min-h-[9rem]',
+      )}
     >
       {!compact && (
         <h2 id="sidebar-subjects" className="label mb-2 px-3 font-medium text-text-muted">
@@ -61,7 +67,7 @@ export function SidebarSubjects({
             className={cn(
               'm-0 list-none overflow-y-auto p-0',
               compact
-                ? 'flex max-h-[50vh] flex-col items-center gap-1'
+                ? 'flex max-h-[30vh] flex-col items-center gap-1'
                 : 'grid max-h-[min(22rem,42vh)] grid-cols-2 gap-2 px-1 py-1',
             )}
           >
