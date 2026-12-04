@@ -11,7 +11,7 @@ Ao criar uma conta ou usar o StackStudy, você concorda com estes Termos de Uso.
 
 ## 1. Quem somos
 
-O StackStudy é um serviço de organização de estudos mantido por [NOME COMPLETO], inscrito no CPF/CNPJ [CPF/CNPJ], com sede em [CIDADE/UF], Brasil. Nesta página, "nós" e "StackStudy" se referem a esse responsável.
+O StackStudy é um serviço de organização de estudos mantido por Carlos Eduardo Soares Souza Santos, inscrito no CPF/CNPJ CPF 069.734.066-03, com sede em Brasília/DF, Brasil. Nesta página, "nós" e "StackStudy" se referem a esse responsável.
 
 Contato: stackstudy.app@gmail.com.
 
@@ -73,7 +73,7 @@ Você pode enviar material de estudo (por exemplo, slides, apostilas ou textos d
 
 O arquivo enviado não é guardado: ele é lido, usado para a geração e descartado. Fica guardado apenas o que você aprovar e salvar (flashcards e questões). Não publicamos nem compartilhamos o material nem o que for gerado a partir dele com outras pessoas.
 
-[PLACEHOLDER: revisar com advogado a responsabilidade por direitos autorais do material enviado e a política de remoção mediante notificação.]
+**Material enviado por você.** Ao enviar um arquivo (como PDF ou slides), você declara que tem o direito de usá-lo para esse fim e que o envio não viola direitos autorais nem direitos de terceiros. O material continua sendo seu: o StackStudy não se torna dono dele e o usa apenas para prestar o serviço que você pediu, como gerar flashcards e questões. Se você acreditar que um material enviado por outra pessoa viola os seus direitos, escreva para stackstudy.app@gmail.com indicando o material e como comprovar que ele é seu. Analisamos o pedido e, quando cabível, removemos o material em até 5 dias úteis. Podemos suspender a conta de quem envia material de forma reiterada sem ter o direito de usá-lo.
 
 ## 10. Inteligência artificial
 
@@ -106,8 +106,8 @@ O StackStudy tem um plano gratuito e pode oferecer planos pagos (por exemplo, Es
 - **Cancelamento:** você pode cancelar a qualquer momento em Minha assinatura. O plano continua até o fim do período já pago e não renova. Não há reembolso automático do período em andamento, exceto nos casos do direito de arrependimento ou previstos em lei.
 - **Pagamento não confirmado:** se uma cobrança falhar, o plano continua por um prazo de carência mostrado na tela. Depois disso, a conta volta ao plano gratuito.
 - **Volta ao plano gratuito:** nenhum dado é apagado. O que passar dos limites do plano gratuito fica disponível somente para leitura e exportação, e volta a ser editável se você assinar novamente.
-- **Direito de arrependimento:** [PLACEHOLDER: texto do direito de arrependimento de 7 dias (art. 49 do CDC) para contratação pela internet: prazo, como pedir e forma de devolução do valor.]
-- **Reembolso:** [PLACEHOLDER: política de reembolso fora do prazo de arrependimento, inclusive em caso de falha do serviço.]
+- **Direito de arrependimento:** se você contratou um plano pago pela internet, pode desistir em até 7 (sete) dias corridos a partir da contratação, conforme o art. 49 do Código de Defesa do Consumidor. Para isso, escreva para stackstudy.app@gmail.com informando o e-mail da sua conta. Devolvemos o valor integral que você pagou, pelo mesmo meio de pagamento usado na compra. O estorno é feito por nós, e o prazo para aparecer na sua fatura depende da operadora do cartão. Ao desistir, o plano pago é encerrado e a conta volta para o plano grátis.
+- **Cancelamento e reembolso após os 7 dias:** você pode cancelar o plano a qualquer momento em Gerenciar assinatura. O cancelamento vale a partir do fim do período já pago: você continua com o plano até lá e não há nova cobrança. Passado o prazo de arrependimento, não devolvemos o valor proporcional do período em curso. Se o serviço ficar indisponível por falha nossa, de forma que você não consiga usar o plano pago, você pode pedir em stackstudy.app@gmail.com a devolução proporcional ao tempo afetado ou um crédito equivalente, e respondemos o pedido em até 10 dias úteis.
 
 Os valores podem mudar. Mudanças de preço não afetam o período já pago.
 
@@ -137,7 +137,7 @@ Podemos atualizar estes Termos. Quando a mudança for relevante, avisaremos no a
 
 ## 19. Lei aplicável e foro
 
-Estes Termos seguem a lei brasileira. Para questões de consumo, fica eleito o foro do domicílio do usuário. Para as demais, o foro da comarca de [CIDADE/UF].
+Estes Termos seguem a lei brasileira. Para questões de consumo, fica eleito o foro do domicílio do usuário. Para as demais, o foro da comarca de Brasília/DF.
 
 ## 20. Contato
 

@@ -199,15 +199,12 @@ describe('trava de produção dos documentos legais (Fase 23)', () => {
     ).not.toThrow();
   });
 
-  it('os arquivos publicados hoje têm só pendências conhecidas', () => {
+  it('os arquivos publicados não têm nenhuma pendência entre colchetes', () => {
     const pending = legalPending({
       termos: LEGAL_DOCUMENTS.terms.source,
       privacidade: LEGAL_DOCUMENTS.privacy.source,
     });
-    expect(pending.length).toBeGreaterThan(0);
-    for (const p of pending) {
-      expect(p).toMatch(/\[(NOME COMPLETO|CPF\/CNPJ|CIDADE\/UF|PLACEHOLDER: [^\]]+)\]$/);
-    }
+    expect(pending).toEqual([]);
   });
 
   it('os dois textos trazem o registro de mudanças e os temas novos', () => {

@@ -11,7 +11,7 @@ Esta Política explica quais dados pessoais o StackStudy coleta, por que, com qu
 
 ## 1. Quem é o responsável pelos seus dados
 
-O controlador é [NOME COMPLETO], inscrito no CPF/CNPJ [CPF/CNPJ], com sede em [CIDADE/UF], Brasil.
+O controlador é Carlos Eduardo Soares Souza Santos, inscrito no CPF/CNPJ CPF 069.734.066-03, com sede em Brasília/DF, Brasil.
 
 Canal do encarregado pelo tratamento de dados pessoais e para exercer seus direitos: stackstudy.app@gmail.com.
 
@@ -19,22 +19,20 @@ Canal do encarregado pelo tratamento de dados pessoais e para exercer seus direi
 
 | Dado | Para que usamos | Base legal |
 | --- | --- | --- |
-| E-mail e senha (a senha é guardada apenas em forma de hash, nunca em texto) | Criar e proteger sua conta, fazer login | Execução de contrato |
+| E-mail e senha (a senha é guardada apenas em forma de hash, nunca em texto) | Criar e proteger sua conta, fazer login | Execução de contrato (art. 7º, V, LGPD) |
 | Nome, apelido, área, curso, período e instituição (opcional) | Personalizar o painel e sugerir roadmaps | Execução de contrato |
-| Matérias, tarefas, horários, notas, faltas, sessões de foco, flashcards, questões, planos de estudo e progresso em roadmaps | Fornecer as funções do aplicativo | Execução de contrato |
-| Texto dos cadernos (notas, tags e ligações entre notas) | Guardar, buscar e exportar suas notas | Execução de contrato |
-| Conteúdo enviado à inteligência artificial (material de estudo ou texto de uma nota) e o resultado gerado | Gerar resumos, flashcards, questões e planos de estudo que você pedir | Consentimento |
+| Matérias, tarefas, horários, notas, faltas, sessões de foco, flashcards, questões, planos de estudo e progresso em roadmaps | Fornecer as funções do aplicativo | Execução de contrato (art. 7º, V) |
+| Texto dos cadernos (notas, tags e ligações entre notas) | Guardar, buscar e exportar suas notas | Execução de contrato (art. 7º, V) |
+| Conteúdo enviado à inteligência artificial (material de estudo ou texto de uma nota) e o resultado gerado | Gerar resumos, flashcards, questões e planos de estudo que você pedir | Execução de contrato (art. 7º, V), com consentimento obtido no momento do envio (art. 7º, I). Você pode retirar o consentimento deixando de usar o recurso |
 | Uso da inteligência artificial (quantidade de gerações, tipo, data, modelo usado e tokens, sem o conteúdo) e registro do consentimento | Controlar os limites do plano, proteger o serviço e comprovar o consentimento | Execução de contrato e exercício regular de direitos |
-| Dados da conta Google (identificador da conta, e-mail e nome), se você usar o login com Google | Criar a conta ou entrar sem senha | Execução de contrato |
-| Dados de assinatura (plano, periodicidade, situação, datas de renovação e os identificadores de cliente e assinatura no Stripe) | Cobrar o plano escolhido e liberar os recursos dele | Execução de contrato e cumprimento de obrigação legal |
+| Dados da conta Google (identificador da conta, e-mail e nome), se você usar o login com Google | Criar a conta ou entrar sem senha | Execução de contrato (art. 7º, V, LGPD) |
+| Dados de assinatura (plano, periodicidade, situação, datas de renovação e os identificadores de cliente e assinatura no Stripe) | Cobrar o plano escolhido e liberar os recursos dele | Execução de contrato (art. 7º, V) e cumprimento de obrigação legal ou regulatória (art. 7º, II), para registros fiscais e de pagamento |
 | Preferências (metas, ritmo de foco, lembretes, visibilidade nas salas) | Aplicar suas escolhas | Execução de contrato |
 | Dados de participação em salas de estudo (apelido, estado de estudo, tempo, matéria exibida somente se você permitir) | Mostrar quem está estudando e o ranking da sala | Consentimento |
 | Foto de perfil (opcional, quando essa função estiver disponível) | Exibir no seu perfil | Consentimento |
 | Versão dos Termos e da Política aceitos, data e hora de cada aceite e a confirmação de idade | Comprovar o aceite | Cumprimento de obrigação legal e exercício regular de direitos |
 | Data da última atividade, dias de atividade e contagem de erros técnicos (sem conteúdo de requisições) | Operar, proteger e melhorar o serviço, com métricas agregadas | Legítimo interesse |
-| Registro de acessos administrativos ao painel de status | Segurança e auditoria | Legítimo interesse |
-
-[PLACEHOLDER: confirmar com advogado a base legal de cada linha, em especial a do conteúdo enviado à inteligência artificial (consentimento ou execução de contrato) e a dos dados de cobrança.]
+| Registro de acessos administrativos ao painel de status | Segurança e auditoria | Legítimo interesse (art. 7º, IX) |
 
 Não coletamos dados sensíveis de propósito. Evite inserir dados sensíveis (como saúde, religião, política ou origem) em campos de texto livre, nas notas e no material enviado à inteligência artificial.
 
@@ -52,7 +50,7 @@ A inteligência artificial só funciona para quem a tem disponível e depois de 
 - **A IA pode errar:** confira o resultado antes de usar.
 - **Revogação:** você pode revogar o consentimento a qualquer momento em Perfil, Uso de IA. Depois disso, nenhum conteúdo novo é enviado ao provedor. O que você já salvou (flashcards, questões, planos) continua na sua conta, e o histórico do aceite e da revogação fica registrado. O conteúdo enviado antes da revogação segue os termos do provedor.
 
-[PLACEHOLDER: confirmar com advogado a descrição do uso de dados no nível gratuito e no nível pago do provedor, com base nos termos vigentes do Google na data da publicação, e o prazo de retenção do provedor.]
+**Uso de inteligência artificial (Google Gemini).** Quando você usa um recurso de IA, o conteúdo que você envia (como trechos de PDF, anotações e pedidos) é transmitido ao Google para gerar a resposta. No **plano grátis**, o StackStudy usa o nível gratuito da API do Google, e, segundo os termos do Google, o conteúdo enviado e as respostas geradas podem ser usados pelo Google para fornecer, melhorar e desenvolver seus produtos e tecnologias, e revisores humanos podem ler e anotar trechos depois de desvinculados da sua conta. Por isso, não envie dados pessoais sensíveis, de terceiros ou sigilosos nesse plano. Nos **planos pagos (Estudante e Pro)**, usamos o nível pago da API e, segundo os termos do Google, o conteúdo enviado e as respostas não são usados para melhorar os produtos do Google. O Google registra esses dados por um período limitado, que os termos não especificam, apenas para detectar abuso, garantir a segurança e cumprir obrigações legais. As informações acima seguem os termos do Google vigentes em 23 de março de 2026, disponíveis em ai.google.dev/gemini-api/terms, e podem mudar.
 
 ## 4. Cadernos e material de estudo
 
@@ -72,7 +70,7 @@ Os pagamentos das assinaturas são processados pelo Stripe, que atua como operad
 
 Guardamos apenas o necessário para a assinatura: plano, periodicidade, situação, datas de renovação e os identificadores de cliente e de assinatura no Stripe. Faturas e recibos ficam no Stripe e podem ser vistos pelo Portal do Cliente.
 
-[PLACEHOLDER: confirmar com contador e advogado quais dados de cobrança precisam ser guardados por obrigação legal ou fiscal, por quanto tempo e por quem (nós ou o Stripe), inclusive após a exclusão da conta.]
+**Dados de cobrança.** Os pagamentos são processados pelo Stripe. Os dados do cartão ficam com o Stripe, que os trata como controlador independente e os mantém pelo tempo exigido pela legislação financeira aplicável a ele. O StackStudy não armazena o número do seu cartão: guardamos apenas identificadores de cliente, assinatura e fatura, valor, data e status do plano. Quando você exclui a conta, apagamos seus dados pessoais, mas mantemos esses registros de cobrança por 5 (cinco) anos contados do pagamento, para cumprir obrigações fiscais e legais, e depois os apagamos.
 
 ## 7. Quem pode ver seus dados
 
@@ -94,7 +92,7 @@ Usamos empresas que nos prestam serviços (operadores), que só podem tratar os 
 | Google (login), se você usar o login com Google | Autenticação | Identificador, e-mail e nome da conta Google | Estados Unidos e outros países onde o Google opera |
 | Stripe, se você assinar um plano | Processamento de pagamentos | Dados de cobrança e de pagamento informados ao Stripe | Estados Unidos, Irlanda e outros países onde o Stripe opera |
 
-[PLACEHOLDER: confirmar as regiões contratadas de cada provedor e o mecanismo de transferência internacional adotado (por exemplo, cláusulas-padrão aprovadas pela ANPD).]
+**Transferência internacional de dados.** Para operar o StackStudy, usamos provedores de infraestrutura e de serviços (hospedagem, banco de dados, inteligência artificial e pagamentos) que tratam dados nos Estados Unidos e em outros países onde operam. Essas transferências são feitas com base nas cláusulas-padrão contratuais aprovadas pela ANPD (Resolução CD/ANPD nº 19/2024), ou em outro mecanismo previsto no art. 33 da LGPD. Você pode pedir, em stackstudy.app@gmail.com, informações sobre essas transferências e a íntegra das cláusulas aplicáveis.
 
 Como esses provedores podem armazenar e processar dados fora do Brasil, a transferência internacional é feita com as garantias previstas na LGPD, como cláusulas contratuais e o uso de provedores que adotam padrões de segurança reconhecidos.
 
