@@ -13,42 +13,41 @@ test.describe('Flashcards e IA simulada', () => {
     await expect(page.locator('main')).toBeVisible();
 
     // Criar deck
-    await page.getByRole('button', { name: /novo deck/i }).click();
+    await page.getByRole('button', { name: /^novo deck/i }).click();
     const deckDialog = page.getByRole('dialog');
     await expect(deckDialog).toBeVisible();
-    await deckDialog.locator('input').first().fill(deckName);
-    await deckDialog.getByRole('button', { name: /salvar|criar/i }).click();
+    await deckDialog.getByLabel(/nome/i).first().fill(deckName);
+    await deckDialog.getByRole('button', { name: /^salvar|^criar/i }).click();
     await expect(deckDialog).toBeHidden();
     await expect(page.getByText(deckName).first()).toBeVisible();
 
-    // Abrir deck e criar cartão
-    await page.getByText(deckName).first().click();
-    await expect(page).toHaveURL(/\/flashcards\/decks\//);
-
-    await page.getByRole('button', { name: /nova carta|novo cartão/i }).click();
+    // Criar carta no deck novo (botão "Nova carta em <deck>")
+    await page.getByRole('button', { name: `Nova carta em ${deckName}` }).click();
     const cardDialog = page.getByRole('dialog');
     await expect(cardDialog).toBeVisible();
-    const textareas = cardDialog.locator('textarea, input[type="text"]');
-    await textareas.nth(0).fill(`e2e-frente-${stamp}`);
-    await textareas.nth(1).fill(`e2e-verso-${stamp}`);
-    await cardDialog.getByRole('button', { name: /salvar|criar/i }).click();
+    await cardDialog.getByLabel('Frente').fill(`e2e-frente-${stamp}`);
+    await cardDialog.getByLabel('Verso').fill(`e2e-verso-${stamp}`);
+    await cardDialog.getByRole('button', { name: /^salvar$/i }).click();
     await expect(cardDialog).toBeHidden();
 
-    // Estudar cartão na revisão
+    // Abre a página do deck
+    await page
+      .getByRole('link', { name: `Ver cartas de ${deckName}`, exact: false })
+      .first()
+      .click();
+    await expect(page).toHaveURL(/\/flashcards\/decks\//);
+
+    // Estudar uma carta na revisão (fila simulada)
     await page.goto('/flashcards/review');
-    await expect(page.locator('main')).toBeVisible();
-    const showBtn = page.getByRole('button', { name: /mostrar resposta|virar/i }).first();
-    await showBtn.click();
-    await page.getByRole('button', { name: /bom|fácil|difícil|de novo/i }).first().click();
+    await page.getByRole('button', { name: /mostrar resposta/i }).click();
+    await page.getByRole('button', { name: /bom/i }).first().click();
 
     consoleCollector.assertNoErrors();
   });
 
   test('geração por IA: sucesso, AI_BUSY e AI_UNAVAILABLE', async ({ page }) => {
     const consoleCollector = collectConsole(page, {
-      allowedResponses: [
-        { method: 'POST', pathname: '/api/ai/material/analyze', status: 503 },
-      ],
+      allowedResponses: [{ method: 'POST', pathname: '/api/ai/material/analyze', status: 503 }],
     });
     const mock = await setupMockApi(page, { authenticated: true, aiMode: 'success' });
 
@@ -64,22 +63,20 @@ test.describe('Flashcards e IA simulada', () => {
 
     // Caso 1: AI_BUSY
     mock.setAiMode('AI_BUSY');
-    await page.getByRole('button', { name: /ler material|analisar/i }).click();
-    await expect(page.locator('[role="alert"], main')).toContainText(/cheia|ocupada|tente novamente/i);
+    await page.getByRole('button', { name: /^ler material/i }).click();
+    await expect(page.getByText(/A IA está cheia agora/).first()).toBeVisible();
 
     // Caso 2: AI_UNAVAILABLE
     mock.setAiMode('AI_UNAVAILABLE');
-    await page.getByRole('button', { name: /ler material|analisar/i }).click();
-    await expect(page.locator('[role="alert"], main')).toContainText(/indisponível/i);
+    await page.getByRole('button', { name: /^ler material/i }).click();
+    await expect(page.getByText(/A IA está indisponível agora/).first()).toBeVisible();
 
     // Caso 3: Sucesso
     mock.setAiMode('success');
-    await page.getByRole('button', { name: /ler material|analisar/i }).click();
+    await page.getByRole('button', { name: /^ler material/i }).click();
     await expect(page.getByText(/Árvores AVL/i).first()).toBeVisible();
     await page.getByRole('button', { name: /gerar/i }).first().click();
-    await expect(
-      page.getByText(/balanceamento de uma árvore AVL/i).first(),
-    ).toBeVisible();
+    await expect(page.getByText(/balanceamento de uma árvore AVL/i).first()).toBeVisible();
 
     consoleCollector.assertNoErrors();
   });

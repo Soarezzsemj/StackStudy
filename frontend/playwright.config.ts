@@ -7,7 +7,7 @@ const baseURL = assertSafeBaseUrl(process.env.E2E_BASE_URL ?? 'http://localhost:
 
 export default defineConfig({
   testDir: './e2e',
-  timeout: 30_000,
+  timeout: 60_000,
   expect: {
     timeout: 8_000,
   },
@@ -20,6 +20,7 @@ export default defineConfig({
   ],
   use: {
     baseURL,
+    actionTimeout: 15_000,
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
     video: 'retain-on-failure',

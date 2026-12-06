@@ -11,14 +11,17 @@ test.describe('Módulos principais', () => {
 
     await page.goto('/notebooks');
     await expect(page.locator('main')).toBeVisible();
-    await expect(page.getByText('Resumo de Grafos').first()).toBeVisible();
+    await expect(page.locator('main').getByText('Resumo de Grafos').first()).toBeVisible();
 
-    const newNoteBtn = page.getByRole('button', { name: /nova nota/i }).first();
-    await newNoteBtn.click();
-    const titleInput = page.locator('input[placeholder*="título" i], input[aria-label*="título" i]').first();
-    if (await titleInput.isVisible().catch(() => false)) {
-      await titleInput.fill(noteTitle);
-    }
+    // Nova nota: abre o editor; título e texto aceitam digitação
+    await page.getByRole('button', { name: /^nota$/i }).click();
+    const titleInput = page.getByLabel('Título da nota');
+    await expect(titleInput).toBeVisible();
+    await titleInput.fill(noteTitle);
+    await page.getByLabel('Texto da nota (Markdown)').fill(`# ${noteTitle}
+
+Corpo e2e #e2e`);
+    await expect(titleInput).toHaveValue(noteTitle);
 
     consoleCollector.assertNoErrors();
   });
@@ -29,7 +32,12 @@ test.describe('Módulos principais', () => {
 
     await page.goto('/grades');
     await expect(page.locator('main')).toBeVisible();
-    await expect(page.getByText(/Algoritmos e Estruturas de Dados/i).first()).toBeVisible();
+    await expect(
+      page
+        .locator('main')
+        .getByText(/Algoritmos e Estruturas de Dados/i)
+        .first(),
+    ).toBeVisible();
 
     consoleCollector.assertNoErrors();
   });
@@ -40,9 +48,17 @@ test.describe('Módulos principais', () => {
 
     await page.goto('/roadmaps');
     await expect(page.locator('main')).toBeVisible();
-    await expect(page.getByText(/Ciência da Computação/i).first()).toBeVisible();
+    await expect(
+      page
+        .locator('main')
+        .getByText(/Ciência da Computação/i)
+        .first(),
+    ).toBeVisible();
 
-    await page.getByText(/Ciência da Computação/i).first().click();
+    await page
+      .getByRole('link', { name: /Ciência da Computação/i })
+      .first()
+      .click();
     await expect(page).toHaveURL(/\/roadmaps\/ciencia-da-computacao/);
 
     consoleCollector.assertNoErrors();
@@ -54,9 +70,14 @@ test.describe('Módulos principais', () => {
 
     await page.goto('/rooms');
     await expect(page.locator('main')).toBeVisible();
-    await expect(page.getByText(/Foco Noturno/i).first()).toBeVisible();
+    await expect(
+      page
+        .locator('main')
+        .getByText(/Foco Noturno/i)
+        .first(),
+    ).toBeVisible();
 
-    const createBtn = page.getByRole('button', { name: /criar sala|nova sala/i }).first();
+    const createBtn = page.getByRole('button', { name: /^criar sala/i }).first();
     await createBtn.click();
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible();
@@ -72,7 +93,12 @@ test.describe('Módulos principais', () => {
 
     await page.goto('/profile');
     await expect(page.locator('main')).toBeVisible();
-    await expect(page.getByText(/Estudante E2E/i).first()).toBeVisible();
+    await expect(
+      page
+        .locator('main')
+        .getByText(/Estudante E2E/i)
+        .first(),
+    ).toBeVisible();
 
     consoleCollector.assertNoErrors();
   });

@@ -1,10 +1,8 @@
+import { randomUUID } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-const BLOCKED_PRODUCTION_HOSTS = new Set([
-  'stack-study.vercel.app',
-  'stackstudy.onrender.com',
-]);
+const BLOCKED_PRODUCTION_HOSTS = new Set(['stack-study.vercel.app', 'stackstudy.onrender.com']);
 
 /**
  * Carrega variáveis de `frontend/.env.e2e` se o arquivo existir, sem sobrescrever
@@ -50,9 +48,7 @@ export function assertSafeBaseUrl(rawUrl: string): string {
   const host = parsed.hostname.toLowerCase();
 
   if (BLOCKED_PRODUCTION_HOSTS.has(host)) {
-    throw new Error(
-      `[E2E SECURITY] Execução bloqueada: host de produção "${host}" é proibido.`,
-    );
+    throw new Error(`[E2E SECURITY] Execução bloqueada: host de produção "${host}" é proibido.`);
   }
 
   const isLocal = host === 'localhost' || host === '127.0.0.1';
@@ -71,10 +67,13 @@ export function assertSafeBaseUrl(rawUrl: string): string {
   );
 }
 
+/** Senha descartável gerada na hora: com a API simulada qualquer valor serve, e nada fica em arquivo. */
+const MOCK_PASSWORD = `mock-${randomUUID()}`;
+
 /** Retorna credenciais de teste para Fase A/B sem expor valores reais no código. */
 export function getE2eCredentials(): { email: string; password: string } {
   return {
     email: process.env.E2E_USER || 'e2e-mock@localhost.local',
-    password: process.env.E2E_PASSWORD || 'e2e-mock-only-password',
+    password: process.env.E2E_PASSWORD || MOCK_PASSWORD,
   };
 }

@@ -21,46 +21,37 @@ test.describe('The Stack (Kanban)', () => {
     await subjectDialog.locator('input').first().fill(subjectName);
     await subjectDialog.getByRole('button', { name: /salvar|criar/i }).click();
     await expect(subjectDialog).toBeHidden();
-    await expect(page.getByText(subjectName).first()).toBeVisible();
+    await expect(page.locator('main').getByText(subjectName).first()).toBeVisible();
 
-    // Criar tarefa
-    await page.getByRole('button', { name: /nova tarefa/i }).click();
-    const taskDialog = page.getByRole('dialog');
+    // Criar tarefa pelo atalho N (abre o diálogo "Nova tarefa")
+    await page.locator('main').click({ position: { x: 5, y: 5 } });
+    await page.keyboard.press('n');
+    const taskDialog = page.getByRole('dialog', { name: /nova tarefa/i });
     await expect(taskDialog).toBeVisible();
-    await taskDialog.locator('input').first().fill(taskTitle);
-    await taskDialog.getByRole('button', { name: /salvar|criar/i }).click();
+    await taskDialog.getByLabel('Título').fill(taskTitle);
+    await taskDialog.getByRole('button', { name: /^salvar|^criar|^adicionar/i }).click();
     await expect(taskDialog).toBeHidden();
-    await expect(page.getByText(taskTitle).first()).toBeVisible();
+    const card = page.getByRole('button', { name: new RegExp(`^Editar "?${taskTitle}`) }).first();
+    await expect(page.locator('main').getByText(taskTitle).first()).toBeVisible();
 
     // Editar tarefa clicando no cartão
-    await page.getByText(taskTitle).first().click();
-    const editDialog = page.getByRole('dialog');
+    await page.locator('main').getByText(taskTitle).first().click();
+    const editDialog = page.getByRole('dialog', { name: /editar tarefa/i });
     await expect(editDialog).toBeVisible();
-    const titleInput = editDialog.locator('input').first();
-    await titleInput.fill(editedTitle);
-    await editDialog.getByRole('button', { name: /salvar/i }).click();
+    await editDialog.getByLabel('Título').fill(editedTitle);
+    await editDialog.getByRole('button', { name: /^salvar/i }).click();
     await expect(editDialog).toBeHidden();
-    await expect(page.getByText(editedTitle).first()).toBeVisible();
+    await expect(page.locator('main').getByText(editedTitle).first()).toBeVisible();
+    void card;
 
-    // Mover entre colunas (menu "Mover para" -> Em andamento -> Feita)
-    const moveBtn = page
-      .getByRole('button', { name: new RegExp(`mover.*${editedTitle}|mover`, 'i') })
-      .first();
-    if (await moveBtn.isVisible().catch(() => false)) {
-      await moveBtn.click();
-      await page.getByRole('menuitem', { name: /em andamento/i }).click();
-      await moveBtn.click();
-      await page.getByRole('menuitem', { name: /feita|concluída/i }).click();
-    } else {
-      // Fallback: concluir diretamente pelo diálogo de edição
-      await page.getByText(editedTitle).first().click();
-      const dlg = page.getByRole('dialog');
-      const statusSelect = dlg.locator('select').nth(1);
-      if (await statusSelect.isVisible().catch(() => false)) {
-        await statusSelect.selectOption('DONE');
-      }
-      await dlg.getByRole('button', { name: /salvar/i }).click();
-    }
+    // Mover entre colunas pelo menu "Mover para": Em andamento, depois Feita
+    const columns = page.getByRole('heading', { level: 3 });
+    await expect(columns.first()).toBeVisible();
+    await page.getByRole('button', { name: `Mover "${editedTitle}"` }).click();
+    await page.getByRole('menuitem', { name: /mover para em andamento/i }).click();
+    await page.getByRole('button', { name: `Mover "${editedTitle}"` }).click();
+    await page.getByRole('menuitem', { name: /mover para feita/i }).click();
+    await expect(page.locator('main').getByText(editedTitle).first()).toBeVisible();
 
     consoleCollector.assertNoErrors();
   });

@@ -9,13 +9,16 @@ Você (humano) diz ao Maestro: "rode a tarefa N". O Maestro marca a tarefa como 
 - Falha do QA bloqueia a tarefa. O Maestro devolve UMA vez ao Implementador com o relatório do QA; o que sobrar vai para "Dúvidas para o humano".
 - O QA não corrige código do app: ele reporta (rota, tela, passos, screenshot, severidade).
 
+## Fluxo de aprovação (definido pelo humano em 2026-12-06)
+1. Implementador faz a tarefa. 2. Codex revisa o git diff. 3. Codex roda a suíte LOCAL (Playwright com API simulada + Vitest): tem que estar verde. 4. Maestro entrega o resumo ao humano. 5. SÓ o humano lê o diff, aprova, commita e dá push (o deploy vai para produção). 6. Depois do deploy: rodada manual de QA em produção (conta de QA da nota do canvas, não destrutiva). 7. Codex entrega a nota PASSOU / NÃO PASSOU; se falhar, o Maestro abre tarefa de correção e o ciclo volta ao teste local.
+
 Legenda de status: A FAZER | EM ANDAMENTO (agente) | PRONTO PARA REVISÃO | REVISADO | BLOQUEADO (motivo)
 
 ## Fila (nesta ordem; uma de cada vez)
 
 | # | Tarefa | Agente | Status | Depende de | Notas |
 |---|---|---|---|---|---|
-| 1 | **QA com Playwright: suíte completa (PRIORIDADE)** | QA | BLOQUEADO (cota) | base pronta | Fase A incompleta (ver Dúvidas); Fase B (backend local) depois |
+| 1 | **QA com Playwright: suíte completa (PRIORIDADE)** | Implementador (com Codex rodando a suíte) | PRONTO PARA REVISÃO | base pronta | Fase A completa: 110 passaram, 0 falharam, 31 ignorados (fixme das Fases 27/29/30) nos 5 viewports; relatório em `docs/agents/relatorios/qa/2026-12-06.md`. Fase B (backend local) segue pendente, só quando o humano pedir. Codex: rodar `npx playwright test` e `npm test` e revisar o diff |
 | 2 | Corrigir CI do front (npm audit) | Implementador | A FAZER | — | Inclui as 11 vulnerabilidades (3 críticas); QA valida depois |
 | 3 | Retry do Gemini em 503/429 e log do status HTTP | Implementador | A FAZER | — | QA valida com a API simulada |
 | 4 | Fase 27: Questionários como área própria | Implementador | A FAZER | 1, 2 | QA escreve o teste do fluxo de questionários |
@@ -30,17 +33,19 @@ Já concluídas: Fases 24, 25, 26, 28, textos legais e a base do Playwright (con
 ## Dúvidas para o humano
 (agentes escrevem aqui em vez de supor)
 
-- **Tarefa 1 parou por cota do QA** (aviso do Antigravity: volta em cerca de 166 h, contadas de 2026-12-05). Quem termina: o Implementador, o Codex, ou esperar o QA? A regra de prioridade segura as tarefas 2 a 6 até a suíte passar.
-- Estado parcial (não revisado): specs, helpers, `relatorio.mjs`, `e2e.yml`, `mapa.md` e scripts no `package.json` existem. O último `results.json` só tem `setup` e `smoke` (2 passaram); não há registro de execução dos outros specs.
-- Falta: `frontend/.env.e2e.example`, o relatório datado em `docs/agents/relatorios/qa/`, rodar a suíte e o Vitest, e conferir os critérios de aceite.
-- Defeito visto: `frontend/e2e/.auth/user.json` NÃO está ignorado pelo git (o padrão `e2e/.auth/` no `.gitignore` da raiz não alcança `frontend/`). Hoje o arquivo só guarda o idioma. Corrigir antes de qualquer commit.
-- `AGENTS.md` limita o Antigravity a somente leitura e não descreve o QA: registrar o papel.
+- **Tarefa 1, revisão do Codex (2026-12-06, corrigida)**: Playwright 110 ok / 0 falhas / 31 ignorados; Vitest 526/526; guardas de produção, `.auth`, `.env.e2e`, versões e senha ok. Único achado (baixa): `.env.e2e.example` tinha `E2E_BASE_URL` preenchida (critério: sem valores). QUADRO.md não é achado (dentro de docs/agents). Devolvido UMA vez ao Implementador; corrigido. Reconferência do Codex: PASSOU (desktop-1366: 26 ok/0 falhas/3 ignorados; Vitest 526/526; sem diff em frontend/src ou backend).
+
+- **Decisão do humano (2026-12-06)**: o QA agora é o Codex; a cota do Antigravity não conta mais. O Implementador termina o que falta da tarefa 1 (`frontend/.env.e2e.example`, relatório datado em `docs/agents/relatorios/qa/` e o resto incompleto); o Codex roda a suíte e o Vitest e revisa o diff. Tarefas 2 e 3 esperam a 1 (regra de prioridade).
+- Estado parcial (não revisado): specs, helpers, `relatorio.mjs`, `e2e.yml`, `mapa.md` e scripts no `package.json` existem. O último `results.json` só tinha `setup` e `smoke` (2 passaram).
+- `frontend/e2e/.auth/user.json`: conferido em 2026-12-06, NÃO está no git (`git ls-files` vazio) e está ignorado por `frontend/.gitignore` (`e2e/.auth/`). Nada a corrigir; só confirmar de novo no fim.
+- Incluído na tarefa 1: fixar versões exatas (sem `^`) de `@types/node`, `@playwright/test` e `@axe-core/playwright` no `package.json`. Observação: `npm ls` mostrou só `@types/node@22.10.2` instalado; pode faltar `npm install` no `frontend`.
+- `AGENTS.md` cita Antigravity/QA/Radar; vale a nota EQUIPE STACKSTUDY (Codex = Revisor + QA). Atualizar o AGENTS.md fica para o humano decidir.
 
 ---
 
 # TAREFA 1: QA com Playwright, suíte completa (PRIORIDADE NÚMERO 1)
 
-Agente: QA. Pode escrever em `frontend/e2e/`, `frontend/playwright.config.ts`, `frontend/package.json` (só scripts e devDependencies de teste), `.gitignore`, `.github/workflows/e2e.yml` e `docs/agents/relatorios/qa/`. NÃO altera código do app.
+Agente: Implementador (o Codex roda a suíte e o Vitest e revisa). Pode escrever em `frontend/e2e/`, `frontend/playwright.config.ts`, `frontend/package.json` (só scripts e devDependencies de teste), `.gitignore`, `.github/workflows/e2e.yml` e `docs/agents/relatorios/qa/`. NÃO altera código do app.
 
 ```
 Leia primeiro o CLAUDE.md, o AGENTS.md e o DEPLOY.md. TAREFA PRIORITÁRIA: montar a suíte de QA ponta a ponta do StackStudy com Playwright, para a gente pegar quebras de fluxo, responsividade, acessibilidade e erros de console ANTES do usuário. A base já existe: `frontend/playwright.config.ts` (testDir './e2e'), Chromium instalado e `e2e/smoke.spec.ts` passando. O Vitest já ignora a pasta e2e.
@@ -101,6 +106,8 @@ ESCOPO
 
 6) CI (pronto e DESLIGADO)
 - Crie `.github/workflows/e2e.yml` só com gatilho `workflow_dispatch` (manual), que instala, sobe o app e roda a suíte desktop com API simulada. NÃO ligue gatilho de pull request ainda; isso fica para quando a suíte estiver estável.
+
+EXTRA (decisão do humano): fixe versões exatas, sem `^`, de `@types/node`, `@playwright/test` e `@axe-core/playwright` no package.json (e atualize o lockfile). Confirme com `git ls-files` que `frontend/e2e/.auth/` não está versionado.
 
 CRITÉRIOS DE ACEITE
 - `npx playwright test` passa de dentro de `frontend` com o app local, sem tocar em produção; a trava de baseURL aborta se apontarem para produção (teste isso).

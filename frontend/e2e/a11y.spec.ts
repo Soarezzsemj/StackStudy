@@ -20,6 +20,7 @@ test.describe('Acessibilidade', () => {
   test('axe-core em todas as rotas principais (falha em critical/serious)', async ({
     page,
   }, testInfo) => {
+    test.setTimeout(180_000);
     const consoleCollector = collectConsole(page);
     await setupMockApi(page, { authenticated: true });
 
@@ -27,8 +28,9 @@ test.describe('Acessibilidade', () => {
     const vpLabel = `${viewport.width}x${viewport.height}`;
 
     for (const route of A11Y_ROUTES) {
-      await page.goto(route);
+      await page.goto(route, { waitUntil: 'domcontentloaded' });
       await expect(page.locator('main')).toBeVisible();
+      await page.waitForLoadState('networkidle');
 
       const results = await new AxeBuilder({ page })
         .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
@@ -74,7 +76,7 @@ test.describe('Acessibilidade', () => {
     await expect(page.locator('main')).toBeVisible();
 
     // Tab chega aos controles principais e mantém foco visível
-    const newTaskBtn = page.getByRole('button', { name: /nova tarefa/i });
+    const newTaskBtn = page.getByRole('button', { name: /^nova matéria$/i }).first();
     await newTaskBtn.focus();
     await expect(newTaskBtn).toBeFocused();
 

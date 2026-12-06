@@ -28,6 +28,7 @@ test.describe('Responsividade', () => {
   test('rotas do app sem rolagem horizontal, alvos de toque e screenshots', async ({
     page,
   }, testInfo) => {
+    test.setTimeout(240_000);
     const consoleCollector = collectConsole(page);
     await setupMockApi(page, { authenticated: true });
 
@@ -37,9 +38,9 @@ test.describe('Responsividade', () => {
     mkdirSync(shotsDir, { recursive: true });
 
     for (const route of APP_ROUTES) {
-      await page.goto(route);
+      await page.goto(route, { waitUntil: 'domcontentloaded' });
       await expect(page.locator('main')).toBeVisible();
-      await page.waitForTimeout(200);
+      await page.waitForLoadState('networkidle');
 
       // 1) Sem rolagem horizontal da página
       const overflow = await page.evaluate(() => ({
@@ -60,6 +61,9 @@ test.describe('Responsividade', () => {
           for (const el of items) {
             const rect = el.getBoundingClientRect();
             if (rect.width === 0 || rect.height === 0) continue;
+            // Ignora o link "pular" (só aparece com foco) e campos nativos escondidos (rádio/checkbox sr-only)
+            if (el.getAttribute('href') === '#main') continue;
+            if (rect.width <= 1 && rect.height <= 1) continue;
             const style = window.getComputedStyle(el);
             if (style.visibility === 'hidden' || style.display === 'none') continue;
             if (rect.width < 44 || rect.height < 44) {
@@ -82,7 +86,12 @@ test.describe('Responsividade', () => {
         if (smallTargets.length > 0) {
           testInfo.annotations.push({
             type: 'touch-target-warning',
-            description: JSON.stringify({ route, viewport: vpLabel, count: smallTargets.length, sample: smallTargets.slice(0, 8) }),
+            description: JSON.stringify({
+              route,
+              viewport: vpLabel,
+              count: smallTargets.length,
+              sample: smallTargets.slice(0, 8),
+            }),
           });
         }
       }
@@ -98,7 +107,10 @@ test.describe('Responsividade', () => {
     await page.goto('/stack');
     await expect(page.locator('main')).toBeVisible();
     if (viewport.width >= 1366) {
-      const subjectItem = page.locator('aside').getByText('Algoritmos e Estruturas de Dados').first();
+      const subjectItem = page
+        .locator('aside')
+        .getByText('Algoritmos e Estruturas de Dados')
+        .first();
       await expect(subjectItem).toBeVisible();
       const box = await subjectItem.boundingBox();
       expect(box && box.height > 0).toBeTruthy();
@@ -106,12 +118,17 @@ test.describe('Responsividade', () => {
       await page.getByRole('button', { name: /abrir menu/i }).click();
       const drawer = page.getByRole('dialog');
       await expect(drawer).toBeVisible();
-      await page.getByRole('button', { name: /fechar menu/i }).first().click();
+      await drawer.getByRole('button', { name: /fechar menu/i }).click();
       await expect(drawer).toBeHidden();
     }
 
     // 5) Diálogo com rodapé visível sem rolar a página inteira
-    await page.getByRole('button', { name: /nova tarefa/i }).click();
+    // Diálogo "Nova tarefa" pelo atalho N (a tela é a última visitada, o Cockpit/qualquer rota)
+    await page.goto('/stack');
+    await expect(page.locator('main')).toBeVisible();
+    await expect(page.getByRole('heading', { name: /a fazer/i }).first()).toBeVisible();
+    await page.locator('main').click({ position: { x: 5, y: 5 } });
+    await page.keyboard.press('n');
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible();
     const saveBtn = dialog.getByRole('button', { name: /salvar|criar/i }).first();

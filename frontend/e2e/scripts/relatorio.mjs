@@ -24,7 +24,12 @@ const a11yWarnings = [];
 
 function inferSeverity(title, message) {
   const txt = `${title} ${message}`.toLowerCase();
-  if (txt.includes('critical') || txt.includes('pageerror') || txt.includes('http 5') || txt.includes('autentica')) {
+  if (
+    txt.includes('critical') ||
+    txt.includes('pageerror') ||
+    txt.includes('http 5') ||
+    txt.includes('autentica')
+  ) {
     return 'crítica';
   }
   if (txt.includes('serious') || txt.includes('rolagem horizontal') || txt.includes('http 4')) {
@@ -52,7 +57,9 @@ function walkSuites(suite, parentTitles = []) {
           .split('\n')
           .slice(0, 6)
           .join(' ');
-        const shot = (lastResult?.attachments ?? []).find((a) => a.contentType?.startsWith('image/'));
+        const shot = (lastResult?.attachments ?? []).find((a) =>
+          a.contentType?.startsWith('image/'),
+        );
         failures.push({
           suite: titles.join(' › '),
           spec: spec.title,
@@ -144,31 +151,41 @@ if (a11yWarnings.length === 0) {
     if (!groupedA11y.has(key)) groupedA11y.set(key, w);
   }
   for (const w of groupedA11y.values()) {
-    lines.push(`- \`${w.route}\` [${w.viewport}] — **${w.id}** (${w.impact}): ${w.help} (${w.nodes} nó(s))`);
+    lines.push(
+      `- \`${w.route}\` [${w.viewport}] — **${w.id}** (${w.impact}): ${w.help} (${w.nodes} nó(s))`,
+    );
   }
 }
 
 lines.push(
   '',
-  '## 5. `data-testid` sugeridos para estabilizar seletores',
-  '- `stack-subject-create-btn` / `stack-task-create-btn` — botões de criação no The Stack',
-  '- `stack-task-card-<id>` e `stack-task-move-btn` — cartão e menu "Mover para" no quadro kanban',
-  '- `deepwork-start-btn`, `deepwork-pause-btn`, `deepwork-complete-btn` — controles do timer Deep Work',
-  '- `flashcards-deck-card` / `flashcards-review-show-btn` — cards de deck e botão de virar carta',
-  '- `profile-language-select` — seletor de idioma nas preferências do Perfil',
+  '## 5. data-testid sugeridos (só onde role/label não bastam)',
+  '- deepwork-subject-select: o rótulo "Matéria" também existe na barra lateral, então getByLabel("Matéria") é ambíguo.',
+  '- stack-add-task-button: a tela de tarefas só abre o diálogo "Nova tarefa" pelo atalho N ou pelo Ctrl K; os botões "+ Tarefa" das colunas abrem a criação rápida.',
+  '- schedule-add-class-form: painel "Adicionar aula" (os dias têm aria-label por extenso, "terça", e texto visível curto, "Ter").',
   '',
   '## 6. O que ficou sem cobertura (Fase A)',
-  '- Persistência real no Postgres, migrations Flyway, cookies `HttpOnly` reais e rate limiting (requer Fase B com backend local).',
-  '- Fases futuras marcadas como `test.fixme`: Questionários standalone (Fase 27), Sino de notificações (Fase 29) e Timer global persistente (Fase 30).',
-  '- Upload binário real e extração PDF/PPTX/DOCX no servidor.',
+  '- Persistência real no Postgres, migrations Flyway, cookies HttpOnly reais e rate limiting (requer Fase B com backend local).',
+  '- Fases futuras marcadas como test.fixme: Questionários standalone (Fase 27), Sino de notificações (Fase 29) e Timer global persistente (Fase 30).',
+  '- Upload binário real e extração PDF/PPTX/DOCX no servidor (a IA é sempre simulada).',
+  '- Fidelidade da API simulada: os formatos de resposta seguem os tipos de frontend/src/lib/api; se o backend mudar um DTO, o mock precisa mudar junto.',
   '',
   '## 7. Ações priorizadas para o Implementador (máx. 5)',
-  '1. Garantir área mínima de toque (>= 44x44 px) nos controles secundários listados na seção 3 em viewports mobile (360px/390px).',
-  '2. Corrigir eventuais avisos `moderate`/`minor` do axe-core listados na seção 4 para elevar conformidade WCAG AA.',
-  '3. Adicionar os `data-testid` sugeridos nos fluxos críticos (The Stack, Deep Work, Flashcards e Perfil).',
-  '4. Preparar ambiente Docker/Postgres descartável para liberar a execução da Fase B contra backend real.',
-  '',
 );
+const actions = [];
+if (failures.length > 0)
+  actions.push('Corrigir as falhas da seção 2, da mais grave para a menos grave.');
+if (touchWarnings.length > 0)
+  actions.push(
+    'Garantir área mínima de toque (>= 44x44 px) nos controles listados na seção 3 em viewports mobile.',
+  );
+if (a11yWarnings.length > 0)
+  actions.push('Corrigir os avisos moderate/minor do axe-core listados na seção 4.');
+actions.push(
+  'Preparar um Postgres descartável (Docker) para liberar a Fase B contra o backend real.',
+);
+actions.slice(0, 5).forEach((text, i) => lines.push(i + 1 + '. ' + text));
+lines.push('');
 
 mkdirSync(dirname(outPath), { recursive: true });
 writeFileSync(outPath, lines.join('\n'), 'utf-8');

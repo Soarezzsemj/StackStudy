@@ -183,6 +183,55 @@ export async function setupMockApi(page: Page, options: MockApiOptions = {}) {
     aiConsentAccepted: true,
   };
 
+  /** Status de consentimento de IA no formato de AiConsentStatus. */
+  const consentStatus = () => ({
+    version: '0.1',
+    accepted: state.aiConsentAccepted,
+    acceptedVersion: state.aiConsentAccepted ? '0.1' : undefined,
+    acceptedAt: state.aiConsentAccepted ? '2026-12-01T10:00:00Z' : undefined,
+  });
+
+  /** Detalhe de sala no formato de RoomDetail (lib/api/rooms.ts). */
+  const roomDetail = (r: Record<string, unknown>) => {
+    const now = new Date().toISOString();
+    return {
+      id: r.id,
+      name: r.name,
+      visibility: r.visibility,
+      owner: r.role === 'OWNER',
+      inviteCode: r.role === 'OWNER' ? 'E2E123456789' : undefined,
+      memberCount: r.memberCount,
+      maxMembers: r.maxMembers,
+      weeklyGoalHours: r.weeklyGoalHours,
+      weekSeconds: 3600,
+      defaultMode: r.defaultMode,
+      pomodoro: {
+        focusMinutes: 25,
+        shortBreakMinutes: 5,
+        longBreakMinutes: 15,
+        longBreakEvery: 4,
+        cycleStartedAt: now,
+      },
+      phase: { phase: 'FOCUS', cycle: 1, of: 4, startedAt: now, endsAt: now },
+      me: {
+        nickname: 'e2e',
+        role: r.role,
+        showSubject: false,
+        hideFromRanking: false,
+        muted: false,
+      },
+      myStats: { todaySeconds: 0, weekSeconds: 0, longestSeconds: 0 },
+      timing: {
+        heartbeatSeconds: 30,
+        absentAfterSeconds: 120,
+        saveEveryMinutes: 30,
+        confirmEveryMinutes: 60,
+        confirmGraceMinutes: 5,
+      },
+      serverTime: now,
+    };
+  };
+
   let idSeq = 100;
   const nextId = (prefix: string) => `${prefix}-${++idSeq}`;
 
@@ -251,17 +300,53 @@ export async function setupMockApi(page: Page, options: MockApiOptions = {}) {
       // Demais rotas exigem autenticação (exceto planos públicos)
       if (method === 'GET' && path === '/api/billing/plans') {
         return json(route, 200, {
-          billingEnabled: false,
+          billingAvailable: false,
+          provisional: true,
+          currency: 'BRL',
+          gracePeriodDays: 7,
           plans: [
             {
-              code: 'FREE',
-              name: 'Grátis',
-              monthlyPriceCents: 0,
-              annualPriceCents: 0,
-              aiMonthlyUnits: 10,
-              features: ['The Stack', 'Deep Work', 'Flashcards'],
+              plan: 'FREE',
+              monthlyCents: 0,
+              yearlyCents: 0,
+              aiGenerations: 10,
+              maxFileBytes: 5242880,
+              maxPages: 50,
+              storageBytes: 52428800,
+              historyDays: 30,
+              studyPlan: 'NONE',
+              aiModel: 'Padrão',
+              earlyAccess: false,
+            },
+            {
+              plan: 'STUDENT',
+              monthlyCents: 1990,
+              yearlyCents: 19900,
+              aiGenerations: 50,
+              maxFileBytes: 5242880,
+              maxPages: 50,
+              storageBytes: 52428800,
+              historyDays: 0,
+              studyPlan: 'SIMPLE',
+              aiModel: 'Padrão',
+              earlyAccess: false,
+            },
+            {
+              plan: 'PRO',
+              monthlyCents: 3990,
+              yearlyCents: 39900,
+              aiGenerations: 150,
+              maxFileBytes: 5242880,
+              maxPages: 50,
+              storageBytes: 52428800,
+              historyDays: 0,
+              studyPlan: 'FULL',
+              aiModel: 'Avançado',
+              earlyAccess: true,
             },
           ],
+          withdrawalText: 'Texto de arrependimento simulado para QA.',
+          refundText: 'Texto de reembolso simulado para QA.',
         });
       }
 
@@ -334,7 +419,10 @@ export async function setupMockApi(page: Page, options: MockApiOptions = {}) {
           timeZone: 'America/Sao_Paulo',
           today: '2026-12-05',
           focus: {
-            todaySeconds: state.sessions.reduce((acc, s) => acc + Number(s.durationSeconds ?? 0), 0),
+            todaySeconds: state.sessions.reduce(
+              (acc, s) => acc + Number(s.durationSeconds ?? 0),
+              0,
+            ),
             weekSeconds: state.sessions.reduce((acc, s) => acc + Number(s.durationSeconds ?? 0), 0),
             dailyGoalSeconds: 7200,
             weeklyGoalSeconds: 50400,
@@ -504,43 +592,50 @@ export async function setupMockApi(page: Page, options: MockApiOptions = {}) {
         }
       }
 
-      // Deep Work
+      // Deep Work (formato = StudySession de lib/api/deepwork.ts)
       if (method === 'GET' && path === '/api/deepwork/sessions/active') {
-        return state.activeSession ? json(route, 200, state.activeSession) : json(route, 204);
+        if (!state.activeSession) return json(route, 204);
+        return json(route, 200, { ...state.activeSession, serverTime: new Date().toISOString() });
       }
       if (method === 'POST' && path === '/api/deepwork/sessions') {
         state.activeSession = {
           id: nextId('dw'),
           mode: String(body.mode ?? 'POMODORO'),
-          status: 'RUNNING',
-          subjectId: body.subjectId ? String(body.subjectId) : undefined,
+          source: 'TIMER',
+          active: true,
+          subjectId: body.subjectId ? String(body.subjectId) : state.subjects[0]?.id,
+          plannedMinutes: body.plannedMinutes ? Number(body.plannedMinutes) : 25,
           startedAt: new Date().toISOString(),
-          elapsedSeconds: 0,
-          plannedSeconds: Number(body.plannedSeconds ?? 1500),
           pausedSeconds: 0,
+          effectiveSeconds: 0,
         };
-        return json(route, 201, state.activeSession);
+        return json(route, 201, { ...state.activeSession, serverTime: new Date().toISOString() });
       }
-      const dwActionMatch = path.match(/^\/api\/deepwork\/sessions\/([^/]+)\/(pause|resume|complete|cancel)$/);
+      const dwActionMatch = path.match(
+        /^\/api\/deepwork\/sessions\/([^/]+)\/(pause|resume|complete|cancel)$/,
+      );
       if (dwActionMatch && method === 'POST') {
-        const [, , action] = dwActionMatch;
-        if (!state.activeSession) return json(route, 404, { code: 'NOT_FOUND', message: 'No active session' });
+        const action = dwActionMatch[2];
+        if (!state.activeSession)
+          return json(route, 404, { code: 'NOT_FOUND', message: 'No active session' });
+        const serverTime = new Date().toISOString();
         if (action === 'pause') {
-          state.activeSession.status = 'PAUSED';
-          return json(route, 200, state.activeSession);
+          state.activeSession.pausedAt = serverTime;
+          return json(route, 200, { ...state.activeSession, serverTime });
         }
         if (action === 'resume') {
-          state.activeSession.status = 'RUNNING';
-          return json(route, 200, state.activeSession);
+          delete state.activeSession.pausedAt;
+          return json(route, 200, { ...state.activeSession, serverTime });
         }
         if (action === 'complete') {
           const completed = {
             ...state.activeSession,
-            status: 'COMPLETED',
-            endedAt: new Date().toISOString(),
-            durationSeconds: 1500,
-            elapsedSeconds: 1500,
-            focusScore: body.focusScore ?? 4,
+            active: false,
+            endedAt: serverTime,
+            effectiveSeconds: 1500,
+            note: body.note ? String(body.note) : undefined,
+            focusRating: body.focusRating ?? 4,
+            serverTime,
           };
           state.sessions.unshift(completed);
           state.activeSession = null;
@@ -561,28 +656,38 @@ export async function setupMockApi(page: Page, options: MockApiOptions = {}) {
       }
       if (method === 'GET' && path === '/api/deepwork/settings') {
         return json(route, 200, {
-          pomodoroFocusMinutes: 25,
-          pomodoroShortBreakMinutes: 5,
-          pomodoroLongBreakMinutes: 15,
+          focusMinutes: 25,
+          shortBreakMinutes: 5,
+          longBreakMinutes: 15,
           longBreakEvery: 4,
-          dailyGoalMinutes: 120,
-          weeklyGoalHours: 14,
-          autoStartBreak: false,
+          weeklyGoalMinutes: 600,
+          soundEnabled: false,
+          notificationsEnabled: false,
         });
       }
       if (method === 'GET' && path === '/api/deepwork/heatmap') {
-        return json(route, 200, { from: '2026-09-01', to: '2026-12-05', days: [] });
+        return json(route, 200, {
+          from: '2026-09-01',
+          to: '2026-12-05',
+          timeZone: 'America/Sao_Paulo',
+          days: [],
+        });
       }
       if (method === 'GET' && path === '/api/deepwork/stats') {
         const total = state.sessions.reduce((acc, s) => acc + Number(s.durationSeconds ?? 0), 0);
         return json(route, 200, {
+          timeZone: 'America/Sao_Paulo',
+          today: '2026-12-05',
           todaySeconds: total,
           weekSeconds: total,
           monthSeconds: total,
-          totalSeconds: total,
-          totalSessions: state.sessions.length,
+          last30DaysSeconds: total,
+          dailyAverageSeconds: Math.floor(total / 30),
           currentStreak: state.sessions.length > 0 ? 1 : 0,
           longestStreak: state.sessions.length > 0 ? 1 : 0,
+          weeklyGoalSeconds: 36000,
+          weekBySubject: [],
+          monthBySubject: [],
         });
       }
 
@@ -639,7 +744,7 @@ export async function setupMockApi(page: Page, options: MockApiOptions = {}) {
         }
         return json(route, 201, card);
       }
-      if (method === 'GET' && path === '/api/flashcards/review-queue') {
+      if (method === 'GET' && path === '/api/flashcards/queue') {
         const deckId = url.searchParams.get('deckId');
         const cards = deckId ? state.cards.filter((c) => c.deckId === deckId) : state.cards;
         return json(route, 200, {
@@ -664,14 +769,13 @@ export async function setupMockApi(page: Page, options: MockApiOptions = {}) {
         return json(route, 200, {
           today: '2026-12-05',
           timeZone: 'America/Sao_Paulo',
-          reviewedToday: 0,
-          newReviewedToday: 0,
-          totalCards: state.cards.length,
-          matureCards: 0,
-          learningCards: 0,
           newCards: state.cards.length,
-          retentionRate: 100,
-          dailyReviews: [],
+          learningCards: 0,
+          matureCards: 0,
+          reviews30d: 0,
+          correct30d: 0,
+          reviewsByDay: [],
+          forecast: [],
         });
       }
       if (method === 'GET' && path === '/api/flashcards/settings') {
@@ -681,16 +785,18 @@ export async function setupMockApi(page: Page, options: MockApiOptions = {}) {
       // IA (Flashcards / Material / Uso / Consentimento)
       if (method === 'GET' && path === '/api/ai/usage') {
         return json(route, 200, {
+          enabled: true,
+          available: aiMode !== 'AI_UNAVAILABLE',
+          unavailableReason: aiMode === 'AI_UNAVAILABLE' ? 'UNAVAILABLE' : undefined,
           plan: 'FREE',
           used: 1,
           limit: 10,
           remaining: 9,
+          periodStart: '2026-12-01',
           renewsAt: '2027-01-01T00:00:00Z',
-          periodStart: '2026-12-01T00:00:00Z',
-          periodEnd: '2027-01-01T00:00:00Z',
-          consentRequired: !state.aiConsentAccepted,
-          consentVersion: '0.1',
-          unavailableReason: aiMode === 'AI_UNAVAILABLE' ? 'UNAVAILABLE' : undefined,
+          timeZone: 'America/Sao_Paulo',
+          costs: { FLASHCARDS: 1, QUIZ: 1, NOTE_SUMMARY: 1, STUDY_PLAN: 3 },
+          consent: consentStatus(),
         });
       }
       if (method === 'GET' && path === '/api/ai/material/config') {
@@ -752,14 +858,15 @@ export async function setupMockApi(page: Page, options: MockApiOptions = {}) {
       }
       if (method === 'GET' && path === '/api/ai/consent') {
         return json(route, 200, {
-          accepted: state.aiConsentAccepted,
           version: '0.1',
           text: 'Termo de consentimento de IA simulado para QA.',
+          draft: false,
+          status: consentStatus(),
         });
       }
       if (method === 'POST' && path === '/api/ai/consent') {
         state.aiConsentAccepted = true;
-        return json(route, 200, { accepted: true, version: '0.1' });
+        return json(route, 200, consentStatus());
       }
       if (method === 'POST' && path === '/api/ai/flashcards') {
         if (aiMode === 'AI_BUSY') {
@@ -782,7 +889,7 @@ export async function setupMockApi(page: Page, options: MockApiOptions = {}) {
         return json(route, 200, emptyPage(20));
       }
       if (method === 'GET' && path === '/api/ai/quiz/weak-topics') {
-        return json(route, 200, []);
+        return json(route, 200, { minAnswers: 8, hasAnswers: false, items: [] });
       }
 
       // Cadernos (Notes)
@@ -973,18 +1080,39 @@ export async function setupMockApi(page: Page, options: MockApiOptions = {}) {
       }
 
       // Salas de estudo
-      if (method === 'GET' && path === '/api/rooms') {
+      if (method === 'GET' && path === '/api/rooms/mine') {
         return json(route, 200, state.rooms);
       }
       if (method === 'GET' && path === '/api/rooms/public') {
-        return json(route, 200, {
-          items: state.rooms.map((r) => ({ ...r, member: true, full: false })),
-          page: 0,
-          size: 20,
-          totalElements: state.rooms.length,
-          totalPages: 1,
-          hasNext: false,
-        });
+        return json(
+          route,
+          200,
+          state.rooms.map((r) => ({ ...r, member: true, full: false })),
+        );
+      }
+      const roomSubMatch = path.match(/^\/api\/rooms\/([^/]+)(?:\/(presence|ranking))?$/);
+      if (
+        roomSubMatch &&
+        method === 'GET' &&
+        roomSubMatch[1] !== 'mine' &&
+        roomSubMatch[1] !== 'public'
+      ) {
+        const found = state.rooms.find((r) => r.id === roomSubMatch[1]);
+        if (!found) return json(route, 404, { code: 'NOT_FOUND', message: 'Room not found' });
+        const now = new Date().toISOString();
+        if (roomSubMatch[2] === 'presence') {
+          return json(route, 200, {
+            studyingNow: 0,
+            phase: { phase: 'FOCUS', cycle: 1, of: 4, startedAt: now, endsAt: now },
+            members: [],
+            reactions: [],
+            serverTime: now,
+          });
+        }
+        if (roomSubMatch[2] === 'ranking') {
+          return json(route, 200, { period: 'today', mode: 'POMODORO', entries: [] });
+        }
+        return json(route, 200, roomDetail(found));
       }
       if (method === 'POST' && path === '/api/rooms') {
         const room = {
@@ -999,12 +1127,7 @@ export async function setupMockApi(page: Page, options: MockApiOptions = {}) {
           weeklyGoalHours: 10,
         };
         state.rooms.unshift(room);
-        return json(route, 201, {
-          ...room,
-          inviteCode: 'E2E123',
-          members: [],
-          presence: { members: [] },
-        });
+        return json(route, 201, roomDetail(room));
       }
       if (method === 'GET' && path === '/api/users/blocks') {
         return json(route, 200, []);
@@ -1013,10 +1136,22 @@ export async function setupMockApi(page: Page, options: MockApiOptions = {}) {
       // Billing subscription
       if (method === 'GET' && path === '/api/billing/subscription') {
         return json(route, 200, {
-          plan: 'FREE',
-          status: 'ACTIVE',
-          cancelAtPeriodEnd: false,
           billingEnabled: false,
+          billingAvailable: false,
+          plan: 'FREE',
+          state: 'FREE',
+          priceCents: 0,
+          currency: 'BRL',
+          cancelAtPeriodEnd: false,
+          usage: {
+            aiUsed: 1,
+            aiLimit: 10,
+            aiRenewsAt: '2027-01-01T00:00:00Z',
+            storageUsed: 1024,
+            storageLimit: 52428800,
+          },
+          readOnly: { notes: false, studyPlans: 0 },
+          onFree: { notes: false, studyPlans: 0 },
         });
       }
 

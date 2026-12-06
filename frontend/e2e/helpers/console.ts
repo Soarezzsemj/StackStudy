@@ -46,10 +46,7 @@ function isAllowedResponse(
  * Registra erros de console, exceções não tratadas, falhas de rede e respostas HTTP >= 400.
  * Nunca registra cookies, tokens ou corpo das respostas.
  */
-export function collectConsole(
-  page: Page,
-  options: CollectConsoleOptions = {},
-): ConsoleCollector {
+export function collectConsole(page: Page, options: CollectConsoleOptions = {}): ConsoleCollector {
   const errors: string[] = [];
   const httpErrors: string[] = [];
 

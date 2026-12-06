@@ -3,30 +3,39 @@ import { collectConsole } from './helpers/console';
 import { setupMockApi } from './helpers/mockApi';
 
 test.describe('Deep Work', () => {
-  test('inicia sessão, pausa, retoma, encerra e registra no histórico', async ({ page }) => {
+  test('inicia sessão, pausa, retoma, conclui e registra no histórico', async ({ page }) => {
     const consoleCollector = collectConsole(page);
     await setupMockApi(page, { authenticated: true });
+    const note = `e2e-commit-${Date.now()}`;
 
     await page.goto('/deep-work');
-    await expect(page.locator('main')).toBeVisible();
+    await expect(page.getByRole('heading', { name: /deep work/i }).first()).toBeVisible();
 
-    // Iniciar sessão
-    await page.getByRole('button', { name: /iniciar|começar/i }).first().click();
-    await expect(page.getByRole('button', { name: /pausar/i }).first()).toBeVisible();
+    // O relógio nunca pode mostrar NaN (regressão de formato de resposta)
+    await expect(page.getByText(/NaN/)).toHaveCount(0);
 
-    // Pausar
-    await page.getByRole('button', { name: /pausar/i }).first().click();
-    await expect(page.getByRole('button', { name: /retomar/i }).first()).toBeVisible();
+    // Escolhe a matéria e inicia
+    await page.locator('main select').first().selectOption({ index: 1 });
+    await page.getByRole('button', { name: /iniciar foco/i }).click();
+    await expect(page.getByRole('button', { name: /^pausar/i })).toBeVisible();
 
-    // Encerrar / Concluir
-    await page.getByRole('button', { name: /encerrar|concluir/i }).first().click();
-    const finishDialog = page.getByRole('dialog');
-    if (await finishDialog.isVisible().catch(() => false)) {
-      await finishDialog.getByRole('button', { name: /concluir|salvar|confirmar/i }).first().click();
-    }
+    // Pausa e retoma
+    await page.getByRole('button', { name: /^pausar/i }).click();
+    await expect(page.getByRole('button', { name: /^retomar/i })).toBeVisible();
+    await page.getByRole('button', { name: /^retomar/i }).click();
+    await expect(page.getByRole('button', { name: /^pausar/i })).toBeVisible();
 
-    // Sessão volta ao estado inicial e histórico é atualizado
-    await expect(page.getByRole('button', { name: /iniciar|começar/i }).first()).toBeVisible();
+    // Conclui pelo diálogo, com a commit message
+    await page.getByRole('button', { name: /^concluir/i }).click();
+    const dialog = page.getByRole('dialog', { name: /concluir sessão/i });
+    await expect(dialog).toBeVisible();
+    await dialog.getByLabel(/commit message/i).fill(note);
+    await dialog.getByRole('button', { name: /^concluir/i }).click();
+    await expect(dialog).toBeHidden();
+
+    // Volta ao estado inicial e a sessão aparece no histórico
+    await expect(page.getByRole('button', { name: /iniciar foco/i })).toBeVisible();
+    await expect(page.getByText(note).first()).toBeVisible();
 
     consoleCollector.assertNoErrors();
   });
