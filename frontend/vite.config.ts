@@ -4,6 +4,7 @@ import react from '@vitejs/plugin-react';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath, URL } from 'node:url';
 import { legalBuildGuard } from './src/content/legal/legalBuildGuard';
+import { configDefaults } from 'vitest/config';
 
 /** Arquivos de fonte: servidos como arquivo do próprio domínio, nunca embutidos. */
 export const FONT_FILE = /\.(woff2?|ttf|otf|eot)$/i;
@@ -45,6 +46,7 @@ export default defineConfig(({ mode }) => {
       },
     },
     test: {
+      exclude: [...configDefaults.exclude, 'e2e/**'],
       environment: 'jsdom',
       globals: true,
       setupFiles: ['./src/test/setup.ts'],

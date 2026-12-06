@@ -17,6 +17,7 @@
     "vite.config.ts",
     "tailwind.config.ts",
     "src/content/legal/legalBuildGuard.ts",
-    "src/content/legal/legalMarkdown.ts"
+    "src/content/legal/legalMarkdown.ts",
+    "playwright.config.ts"
   ]
 }

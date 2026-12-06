@@ -45,6 +45,8 @@ Cockpit para estudantes de qualquer curso (posicionamento neutro, ver Decisão 2
 | 28 | Tour guiado do primeiro acesso (depois dos Termos): estado na conta, destaque por `data-tour`, painel no celular, "Refazer tour" em Perfil › Ajuda | ✅ |
 | 26 | Responsividade (QA em produção): página sem rolagem horizontal, diálogos com rodapé fixo, barra lateral/gaveta roláveis, "Mover para" em portal, campos de 16 px, alvos de 44 px, fonte sem data: URI; auditoria com Playwright | ✅ |
 
+# Leia e siga o arquivo @AGENTS.md, path: StackStudy\AGENTS.md
+
 ## Estrutura
 
 ```

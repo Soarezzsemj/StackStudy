@@ -12,7 +12,13 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "e2e": "playwright test",
+    "e2e:desktop": "playwright test --project=desktop-1366",
+    "e2e:mobile": "playwright test --project=mobile-360 --project=mobile-390",
+    "e2e:ui": "playwright test --ui",
+    "e2e:report": "playwright show-report",
+    "e2e:relatorio": "node e2e/scripts/relatorio.mjs"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "5.1.1",
@@ -27,12 +33,14 @@
     "zustand": "5.0.2"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@eslint/js": "9.39.5",
+    "@playwright/test": "^1.65.2",
     "@testing-library/dom": "10.4.0",
     "@testing-library/jest-dom": "6.6.3",
     "@testing-library/react": "16.1.0",
     "@testing-library/user-event": "14.5.2",
-    "@types/node": "22.10.2",
+    "@types/node": "^22.10.2",
     "@types/react": "18.3.18",
     "@types/react-dom": "18.3.5",
     "@vitejs/plugin-react": "4.3.4",
