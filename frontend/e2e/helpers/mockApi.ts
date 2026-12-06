@@ -39,6 +39,43 @@ export async function setupMockApi(page: Page, options: MockApiOptions = {}) {
   let aiMode: AiMockMode = options.aiMode ?? 'success';
   let legalRequired = options.legalUpdateRequired ?? false;
 
+  // Questionários (Fase 27): questões com a correta conhecida, tentativas com estado.
+  interface QuizQuestionMock {
+    id: string;
+    statement: string;
+    options: { id: string; text: string }[];
+    correctId: string;
+    explanation: string;
+    topic: string;
+  }
+  interface QuizMock {
+    id: string;
+    title: string;
+    subjectId?: string;
+    origin: 'AI' | 'MANUAL';
+    questions: QuizQuestionMock[];
+    createdAt: string;
+  }
+  interface AttemptItemMock {
+    id: string;
+    question: QuizQuestionMock;
+    chosen?: string;
+    flagged: boolean;
+  }
+  interface AttemptMock {
+    id: string;
+    quizId: string;
+    retryOf?: string;
+    items: AttemptItemMock[];
+    createdAt: string;
+    finishedAt?: string;
+    elapsedSeconds: number;
+  }
+  const quizStore = {
+    quizzes: [] as QuizMock[],
+    attempts: [] as AttemptMock[],
+  };
+
   const state = {
     user: {
       id: '00000000-0000-0000-0000-000000000001',
@@ -1153,6 +1190,225 @@ export async function setupMockApi(page: Page, options: MockApiOptions = {}) {
           readOnly: { notes: false, studyPlans: 0 },
           onFree: { notes: false, studyPlans: 0 },
         });
+      }
+
+      // Questionários (Fase 27)
+      if (path.startsWith('/api/quizzes')) {
+        const quizCard = (q: QuizMock) => {
+          const finished = quizStore.attempts
+            .filter((a) => a.quizId === q.id && a.finishedAt)
+            .sort((a, b) => String(b.finishedAt).localeCompare(String(a.finishedAt)))[0];
+          const open = quizStore.attempts.find((a) => a.quizId === q.id && !a.finishedAt);
+          const subject = state.subjects.find((x) => x.id === q.subjectId);
+          return {
+            id: q.id,
+            title: q.title,
+            subjectId: q.subjectId,
+            subjectName: subject?.name,
+            subjectColor: subject?.color,
+            origin: q.origin,
+            questionCount: q.questions.length,
+            createdAt: q.createdAt,
+            lastAttempt: finished
+              ? {
+                  id: finished.id,
+                  finishedAt: finished.finishedAt,
+                  total: finished.items.length,
+                  correct: correctOf(finished),
+                  scorePercent: scoreOf(finished),
+                }
+              : undefined,
+            inProgressAttemptId: open?.id,
+          };
+        };
+        const correctOf = (a: AttemptMock) =>
+          a.items.filter((i) => i.chosen && i.chosen === i.question.correctId).length;
+        const scoreOf = (a: AttemptMock) => Math.round((100 * correctOf(a)) / a.items.length);
+        const attemptView = (a: AttemptMock) => {
+          const finished = !!a.finishedAt;
+          const quiz = quizStore.quizzes.find((q) => q.id === a.quizId);
+          return {
+            id: a.id,
+            retryOf: a.retryOf,
+            quizId: a.quizId,
+            quizTitle: quiz?.title,
+            createdAt: a.createdAt,
+            finishedAt: a.finishedAt,
+            total: a.items.length,
+            answered: a.items.filter((i) => i.chosen).length,
+            correct: correctOf(a),
+            scorePercent: finished ? scoreOf(a) : undefined,
+            elapsedSeconds: a.elapsedSeconds,
+            byTopic: [],
+            items: a.items.map((i, n) => {
+              const shown = !!i.chosen || finished;
+              return {
+                id: i.id,
+                position: n + 1,
+                questionId: i.question.id,
+                statement: i.question.statement,
+                topic: i.question.topic,
+                difficulty: 'MEDIUM',
+                options: i.question.options,
+                answered: !!i.chosen,
+                chosenOptionId: i.chosen,
+                correct: i.chosen ? i.chosen === i.question.correctId : undefined,
+                correctOptionId: shown ? i.question.correctId : undefined,
+                explanation: shown ? i.question.explanation : undefined,
+                reported: false,
+                flagged: i.flagged,
+              };
+            }),
+          };
+        };
+        const newAttempt = (quizId: string, questions: QuizQuestionMock[], retryOf?: string) => {
+          const a: AttemptMock = {
+            id: nextId('att'),
+            quizId,
+            retryOf,
+            createdAt: new Date().toISOString(),
+            elapsedSeconds: 0,
+            items: questions.map((question) => ({
+              id: nextId('item'),
+              question,
+              flagged: false,
+            })),
+          };
+          quizStore.attempts.push(a);
+          return a;
+        };
+        const attemptMatch = path.match(/^\/api\/quizzes\/attempts\/([^/]+)(?:\/([a-z-]+))?$/);
+        if (attemptMatch) {
+          const a = quizStore.attempts.find((x) => x.id === attemptMatch[1]);
+          if (!a) return json(route, 404, { code: 'NOT_FOUND', message: 'Attempt not found' });
+          const action = attemptMatch[2];
+          if (method === 'GET' && !action) return json(route, 200, attemptView(a));
+          if (method === 'POST' && action === 'answers') {
+            const item = a.items.find((i) => i.id === body.itemId);
+            if (!item) return json(route, 404, { code: 'NOT_FOUND', message: 'Item not found' });
+            item.chosen = String(body.optionId);
+            a.elapsedSeconds = Math.max(a.elapsedSeconds, Number(body.elapsedSeconds ?? 0));
+            if (a.items.every((i) => i.chosen)) a.finishedAt = new Date().toISOString();
+            return json(route, 200, attemptView(a));
+          }
+          if (method === 'POST' && action === 'finish') {
+            a.finishedAt = a.finishedAt ?? new Date().toISOString();
+            a.elapsedSeconds = Math.max(a.elapsedSeconds, Number(body.elapsedSeconds ?? 0));
+            return json(route, 200, attemptView(a));
+          }
+          if (method === 'PUT' && action === 'flag') {
+            const item = a.items.find((i) => i.id === body.itemId);
+            if (item) item.flagged = Boolean(body.flagged);
+            return json(route, 200, attemptView(a));
+          }
+          if (method === 'POST' && action === 'retry') {
+            const wrong = a.items.filter((i) => i.chosen && i.chosen !== i.question.correctId);
+            if (wrong.length === 0) {
+              return json(route, 409, { code: 'QUIZ_NOTHING_TO_RETRY', message: 'Nothing' });
+            }
+            const next = newAttempt(
+              a.quizId,
+              wrong.map((i) => i.question),
+              a.id,
+            );
+            return json(route, 201, attemptView(next));
+          }
+          if (method === 'POST' && action === 'flashcards') {
+            return json(route, 201, {
+              deckId: String(body.deckId),
+              created: a.items.filter((i) => i.chosen && i.chosen !== i.question.correctId).length,
+            });
+          }
+        }
+        if (method === 'GET' && path === '/api/quizzes') {
+          return json(route, 200, quizStore.quizzes.map(quizCard));
+        }
+        if (method === 'GET' && path === '/api/quizzes/stats') {
+          const answered = quizStore.attempts.flatMap((a) => a.items).filter((i) => i.chosen);
+          const right = answered.filter((i) => i.chosen === i.question.correctId).length;
+          return json(route, 200, {
+            answeredThisMonth: answered.length,
+            accuracyPercent: answered.length
+              ? Math.round((100 * right) / answered.length)
+              : undefined,
+            toReview: answered.length - right,
+          });
+        }
+        if (method === 'POST' && path === '/api/quizzes') {
+          const raw = (body.questions ?? []) as {
+            statement: string;
+            options: string[];
+            correctIndex: number;
+            explanation?: string;
+            topic?: string;
+          }[];
+          const quiz: QuizMock = {
+            id: nextId('quiz'),
+            title: String(body.title ?? ''),
+            subjectId: body.subjectId ? String(body.subjectId) : undefined,
+            origin: 'MANUAL',
+            createdAt: new Date().toISOString(),
+            questions: raw.map((q) => {
+              const options = q.options.map((text) => ({ id: nextId('opt'), text }));
+              return {
+                id: nextId('q'),
+                statement: q.statement,
+                options,
+                correctId: options[q.correctIndex]!.id,
+                explanation: q.explanation ?? '',
+                topic: q.topic ?? '',
+              };
+            }),
+          };
+          quizStore.quizzes.push(quiz);
+          return json(route, 201, quizCard(quiz));
+        }
+        if (method === 'POST' && path === '/api/quizzes/review-errors') {
+          const wrong = quizStore.attempts
+            .flatMap((a) => a.items)
+            .filter((i) => i.chosen && i.chosen !== i.question.correctId);
+          if (wrong.length === 0) {
+            return json(route, 409, { code: 'QUIZ_NOTHING_TO_RETRY', message: 'Nothing' });
+          }
+          const first = quizStore.attempts.find((a) => a.items.includes(wrong[0]!))!;
+          return json(
+            route,
+            201,
+            attemptView(
+              newAttempt(
+                first.quizId,
+                wrong.map((i) => i.question),
+              ),
+            ),
+          );
+        }
+        const quizMatch = path.match(/^\/api\/quizzes\/([^/]+)(?:\/(attempts))?$/);
+        if (quizMatch && quizMatch[1] !== 'attempts') {
+          const quiz = quizStore.quizzes.find((q) => q.id === quizMatch[1]);
+          if (!quiz) return json(route, 404, { code: 'NOT_FOUND', message: 'Quiz not found' });
+          if (method === 'GET' && !quizMatch[2]) return json(route, 200, quizCard(quiz));
+          if (method === 'GET' && quizMatch[2]) {
+            return json(
+              route,
+              200,
+              quizStore.attempts
+                .filter((a) => a.quizId === quiz.id)
+                .map((a) => ({
+                  id: a.id,
+                  retryOf: a.retryOf,
+                  createdAt: a.createdAt,
+                  finishedAt: a.finishedAt,
+                  total: a.items.length,
+                  answered: a.items.filter((i) => i.chosen).length,
+                  correct: correctOf(a),
+                  scorePercent: a.finishedAt ? scoreOf(a) : undefined,
+                })),
+            );
+          }
+          if (method === 'POST' && quizMatch[2]) {
+            return json(route, 201, attemptView(newAttempt(quiz.id, quiz.questions)));
+          }
+        }
       }
 
       // Fallback para endpoints GET não mapeados evitando 404 falso

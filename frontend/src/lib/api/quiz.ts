@@ -35,8 +35,10 @@ export interface SavedQuestion {
   explanation: string;
   topic: string;
   difficulty: Difficulty;
-  source: QuizSource;
+  /** Ausente na questão escrita à mão. */
+  source?: QuizSource;
   createdAt: string;
+  quizId: string;
 }
 
 /** Item da tentativa: gabarito, explicação e fonte só depois da resposta. */
@@ -56,6 +58,8 @@ export interface QuizItem {
   explanation?: string;
   source?: QuizSource;
   reported: boolean;
+  /** "Marcar para revisar". */
+  flagged: boolean;
 }
 
 export interface TopicScore {
@@ -75,9 +79,18 @@ export interface QuizAttempt {
   scorePercent?: number;
   items: QuizItem[];
   byTopic: TopicScore[];
+  quizId?: string;
+  quizTitle?: string;
+  /** Tempo gasto respondendo (soma entre retomadas). */
+  elapsedSeconds: number;
+  /** Nota (%) da tentativa completa anterior do mesmo questionário. */
+  previousScorePercent?: number;
 }
 
-export type QuizAttemptSummary = Omit<QuizAttempt, 'items' | 'byTopic'>;
+export type QuizAttemptSummary = Omit<
+  QuizAttempt,
+  'items' | 'byTopic' | 'quizId' | 'quizTitle' | 'elapsedSeconds' | 'previousScorePercent'
+>;
 
 export interface TopicStat {
   topic: string;

@@ -100,13 +100,15 @@ afterEach(() => {
 });
 
 describe('Cadernos', () => {
-  it('fica no menu logo depois de Flashcards e mostra as notas por matéria', async () => {
+  it('fica no menu logo depois de Questionários e mostra as notas por matéria', async () => {
     setup({}, '/notebooks');
     const nav = (await screen.findAllByRole('navigation', { name: 'Navegação principal' }))[0]!;
     const links = within(nav)
       .getAllByRole('link')
       .map((l) => l.textContent?.trim());
-    expect(links.indexOf('Cadernos')).toBe(links.indexOf('Flashcards') + 1);
+    // Questionários (Fase 27) fica entre Flashcards e Cadernos.
+    expect(links.indexOf('Questionários')).toBe(links.indexOf('Flashcards') + 1);
+    expect(links.indexOf('Cadernos')).toBe(links.indexOf('Questionários') + 1);
 
     const folders = await screen.findByRole('navigation', { name: 'Notas por matéria' });
     const folder = within(folders).getByRole('region', { name: /Anatomia/ });

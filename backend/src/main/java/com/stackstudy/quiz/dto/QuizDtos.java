@@ -26,6 +26,7 @@ public final class QuizDtos {
   public record SaveQuestionsRequest(
       UUID subjectId,
       @Size(max = 160) String materialName,
+      @Size(max = 160) String title,
       @NotEmpty @Size(max = 50) List<@Valid @NotNull QuestionInput> questions) {}
 
   public record QuestionInput(
@@ -51,9 +52,11 @@ public final class QuizDtos {
       String topic,
       Difficulty difficulty,
       SourceView source,
-      Instant createdAt) {}
+      Instant createdAt,
+      UUID quizId) {}
 
-  public record SourceView(SourceKind kind, int number, String materialName) {}
+  /** Fonte da questão; {@code null} na questão escrita à mão. */
+  public record SourceView(SourceKind kind, Integer number, String materialName) {}
 
   // ---------------------------------------------------------------------------
   // Tentativas
@@ -62,7 +65,8 @@ public final class QuizDtos {
   /** Novo questionário com questões do banco (1 a 50; repetidas contam uma vez). */
   public record CreateAttemptRequest(@NotEmpty @Size(max = 50) List<@NotNull UUID> questionIds) {}
 
-  public record AnswerRequest(@NotNull UUID itemId, @NotNull UUID optionId) {}
+  public record AnswerRequest(
+      @NotNull UUID itemId, @NotNull UUID optionId, @Min(0) @Max(86400) Integer elapsedSeconds) {}
 
   public record FlashcardsFromErrorsRequest(@NotNull UUID deckId) {}
 
@@ -86,7 +90,8 @@ public final class QuizDtos {
       UUID correctOptionId,
       String explanation,
       SourceView source,
-      boolean reported) {}
+      boolean reported,
+      boolean flagged) {}
 
   public record TopicScore(String topic, int answered, int correct) {}
 
@@ -101,7 +106,52 @@ public final class QuizDtos {
       int correct,
       Integer scorePercent,
       List<ItemView> items,
-      List<TopicScore> byTopic) {}
+      List<TopicScore> byTopic,
+      UUID quizId,
+      String quizTitle,
+      int elapsedSeconds,
+      Integer previousScorePercent) {}
+
+  // ---------------------------------------------------------------------------
+  // Questionários (Fase 27)
+  // ---------------------------------------------------------------------------
+
+  /** Questão escrita à mão: tema e explicação opcionais. */
+  public record ManualQuestionInput(
+      @NotBlank @Size(max = 1000) String statement,
+      @NotNull @Size(min = 4, max = 4) List<@NotBlank @Size(max = 500) String> options,
+      @NotNull @Min(0) @Max(3) Integer correctIndex,
+      @Size(max = 1500) String explanation,
+      @Size(max = 80) String topic) {}
+
+  public record CreateQuizRequest(
+      @NotBlank @Size(max = 160) String title,
+      UUID subjectId,
+      @NotEmpty @Size(max = 50) List<@Valid @NotNull ManualQuestionInput> questions) {}
+
+  public record SetFlagRequest(@NotNull UUID itemId, boolean flagged) {}
+
+  public record FinishRequest(@Min(0) @Max(86400) Integer elapsedSeconds) {}
+
+  /** Última tentativa terminada do questionário. */
+  public record LastAttempt(
+      UUID id, Instant finishedAt, int total, int correct, int scorePercent) {}
+
+  /** Cartão da lista; {@code title} nulo = sem título (a tela traduz). */
+  public record QuizCard(
+      UUID id,
+      String title,
+      UUID subjectId,
+      String subjectName,
+      String subjectColor,
+      String origin,
+      int questionCount,
+      Instant createdAt,
+      LastAttempt lastAttempt,
+      UUID inProgressAttemptId) {}
+
+  /** Números do topo da lista; {@code accuracyPercent} nulo = sem respostas no mês. */
+  public record QuizStats(int answeredThisMonth, Integer accuracyPercent, int toReview) {}
 
   /** Linha do histórico. */
   public record AttemptSummary(

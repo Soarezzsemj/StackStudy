@@ -9,6 +9,7 @@ const A11Y_ROUTES = [
   '/schedule',
   '/deep-work',
   '/flashcards',
+  '/quizzes',
   '/notebooks',
   '/grades',
   '/roadmaps',

@@ -42,11 +42,12 @@ export function FlashcardsPage() {
         eyebrow={t('pages.flashcards.eyebrow')}
         actions={
           <>
+            <Link to="/quizzes/new" className={buttonClass('secondary')}>
+              <Icon name="checklist" size={18} />
+              {t('quizzes.shortcut')}
+            </Link>
             {aiEnabled && (
               <>
-                <Link to="/flashcards/quiz" className={buttonClass('secondary')}>
-                  {t('studyAi.quizzes')}
-                </Link>
                 <Link to="/flashcards/plan" className={buttonClass('secondary')}>
                   <Icon name="calendar" size={18} />
                   {t('studyPlan.open')}

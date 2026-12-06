@@ -464,12 +464,20 @@ class AccountIntegrationTest extends IntegrationTest {
             + " VALUES (?, ?, repeat('a', 64), 3, now())",
         aliceId,
         usageId);
+    // Fase 27: a questão pertence a um questionário (apagar a conta leva tudo em cascata).
+    UUID quizId = UUID.randomUUID();
+    jdbc.update(
+        "INSERT INTO quizzes (id, user_id, title, origin) VALUES (?, ?, 'Q', 'AI')",
+        quizId,
+        aliceId);
     UUID questionId = UUID.randomUUID();
     jdbc.update(
-        "INSERT INTO quiz_questions (id, user_id, topic, difficulty, statement, explanation,"
-            + " source_kind, source_number) VALUES (?, ?, 'T', 'BASIC', 'Q', 'E', 'PAGE', 1)",
+        "INSERT INTO quiz_questions (id, user_id, quiz_id, topic, difficulty, statement,"
+            + " explanation, source_kind, source_number)"
+            + " VALUES (?, ?, ?, 'T', 'BASIC', 'Q', 'E', 'PAGE', 1)",
         questionId,
-        aliceId);
+        aliceId,
+        quizId);
     UUID optionId = UUID.randomUUID();
     jdbc.update(
         "INSERT INTO quiz_options (id, question_id, position, text, correct)"
@@ -478,7 +486,10 @@ class AccountIntegrationTest extends IntegrationTest {
         questionId);
     UUID attemptId = UUID.randomUUID();
     jdbc.update(
-        "INSERT INTO quiz_attempts (id, user_id, total) VALUES (?, ?, 1)", attemptId, aliceId);
+        "INSERT INTO quiz_attempts (id, user_id, quiz_id, total) VALUES (?, ?, ?, 1)",
+        attemptId,
+        aliceId,
+        quizId);
     jdbc.update(
         "INSERT INTO quiz_attempt_items (attempt_id, question_id, position, option_order, topic,"
             + " chosen_option_id, correct, answered_at)"
@@ -536,6 +547,7 @@ class AccountIntegrationTest extends IntegrationTest {
             "ai_usage_monthly",
             "ai_consent",
             "ai_material_tickets",
+            "quizzes",
             "quiz_questions",
             "quiz_attempts")) {
       assertThat(
@@ -544,6 +556,23 @@ class AccountIntegrationTest extends IntegrationTest {
           .as(table)
           .isZero();
     }
+    // O questionário e o que depende dele (alternativas, itens da tentativa) saem em cascata.
+    assertThat(
+            jdbc.queryForObject(
+                "SELECT count(*) FROM quiz_options WHERE id = ?", Integer.class, optionId))
+        .as("quiz_options sem órfãos")
+        .isZero();
+    assertThat(
+            jdbc.queryForObject(
+                "SELECT count(*) FROM quiz_attempt_items WHERE attempt_id = ?",
+                Integer.class,
+                attemptId))
+        .as("quiz_attempt_items sem órfãos")
+        .isZero();
+    assertThat(
+            jdbc.queryForObject("SELECT count(*) FROM quizzes WHERE id = ?", Integer.class, quizId))
+        .as("quizzes")
+        .isZero();
     assertThat(
             jdbc.queryForObject(
                 "SELECT count(*) FROM subjects WHERE name = ?",

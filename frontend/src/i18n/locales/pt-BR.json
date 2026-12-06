@@ -30,7 +30,8 @@
     "rooms": "Salas de estudo",
     "schedule": "Horários",
     "notebooks": "Cadernos",
-    "plan": "Plano"
+    "plan": "Plano",
+    "quizzes": "Questionários"
   },
   "shell": {
     "root": "~/stackstudy",
@@ -3017,6 +3018,198 @@
             }
           }
         }
+      },
+      "quizzes": {
+        "what": {
+          "title": "Questionários",
+          "body": "Pratique com questões geradas pela IA a partir do seu material ou escritas por você, e veja onde errou.",
+          "tip": "Escreva três questões sobre a próxima prova."
+        },
+        "screen": {
+          "title": "Questionários: como usar",
+          "body": "Cada questionário guarda as questões e todas as tentativas.",
+          "tip": "Refaça só os erros até acertar.",
+          "items": {
+            "create": {
+              "k": "Criar",
+              "v": "à mão ou, se a IA estiver ligada, a partir de um arquivo."
+            },
+            "play": {
+              "k": "Responder",
+              "v": "uma questão por vez, com a explicação logo depois de confirmar."
+            },
+            "result": {
+              "k": "Resultado",
+              "v": "nota, tempo, desempenho por tema e revisão das questões."
+            }
+          }
+        }
+      }
+    }
+  },
+  "quizzes": {
+    "eyebrow": "Estudo",
+    "title": "Questionários",
+    "description": "Pratique com questões da IA ou escritas por você, veja onde errou e refaça só o que precisa.",
+    "new": "Novo questionário",
+    "reviewErrors_one": "Revisar erros ({{count}})",
+    "reviewErrors_other": "Revisar erros ({{count}})",
+    "shortcut": "Gerar questionário",
+    "statsLabel": "Resumo do mês",
+    "stats": {
+      "answered": "Respondidas no mês",
+      "accuracy": "Acerto médio",
+      "toReview": "Questões para revisar"
+    },
+    "empty": {
+      "title": "Nenhum questionário ainda",
+      "body": "Crie o primeiro com IA, a partir do seu material, ou escreva as questões à mão.",
+      "cta": "Criar o primeiro questionário"
+    },
+    "filter": {
+      "label": "Filtrar por matéria",
+      "all": "Todas"
+    },
+    "untitled": "Questionário sem título",
+    "noSubject": "Sem matéria",
+    "origin": {
+      "AI": "IA",
+      "MANUAL": "Manual"
+    },
+    "card": {
+      "questions_one": "{{count}} questão",
+      "questions_other": "{{count}} questões",
+      "last": "Última tentativa:",
+      "lastLabel": "Última tentativa: {{percent}}% de acerto",
+      "noAttempt": "Ainda sem tentativa",
+      "start": "Começar",
+      "retry": "Tentar de novo",
+      "continue": "Continuar",
+      "result": "Ver resultado"
+    },
+    "detail": {
+      "history": "Tentativas",
+      "inProgress": "Em andamento: {{answered}} de {{total}}",
+      "retryOnly": "Só os erros",
+      "openLabel": "Abrir tentativa de {{date}}"
+    },
+    "play": {
+      "title": "Responder",
+      "elapsedLabel": "Tempo decorrido: {{time}}",
+      "finish": "Finalizar",
+      "leave": "Sair",
+      "leaveTitle": "Sair do questionário?",
+      "leaveBody": "Seu progresso fica salvo e você pode continuar depois.",
+      "leaveConfirm": "Sair",
+      "keepGoing": "Continuar respondendo",
+      "finishTitle": "Finalizar o questionário?",
+      "finishBlank_one": "{{count}} questão ficará em branco.",
+      "finishBlank_other": "{{count}} questões ficarão em branco.",
+      "finishAll": "Todas as questões foram respondidas.",
+      "finishConfirm": "Ver resultado",
+      "progress": "{{current}} / {{total}}",
+      "progressLabel": "{{answered}} de {{total}} questões respondidas",
+      "keys": "Teclas: A a D ou 1 a 4 escolhem, Enter confirma, setas navegam, Esc sai.",
+      "confirm": "Confirmar",
+      "skip": "Pular",
+      "flag": "Marcar para revisar",
+      "unflag": "Desmarcar revisão",
+      "right": "Certo!",
+      "wrong": "Errado",
+      "correctAnswer": "Resposta correta: {{text}}",
+      "explanation": "Explicação",
+      "next": "Próxima",
+      "seeResult": "Ver resultado",
+      "navLabel": "Questões",
+      "navItem": "Questão {{number}}",
+      "state": {
+        "correct": "acertou",
+        "wrong": "errou",
+        "pending": "sem resposta",
+        "flagged": "marcada para revisar"
+      }
+    },
+    "result": {
+      "title": "Resultado",
+      "back": "Voltar aos questionários",
+      "score": "Nota",
+      "correctLabel": "Acertos",
+      "correct": "{{correct}} de {{total}} corretas",
+      "timeLabel": "Tempo",
+      "previousLabel": "Tentativa anterior",
+      "same": "Igual à anterior ({{percent}}%)",
+      "better": "{{points}} pontos acima da anterior ({{percent}}%)",
+      "worse": "{{points}} pontos abaixo da anterior ({{percent}}%)",
+      "redo": "Refazer",
+      "redoWrong_one": "Refazer só os erros ({{count}})",
+      "redoWrong_other": "Refazer só os erros ({{count}})",
+      "byTopic": "Desempenho por tema",
+      "topicRow": "{{correct}} de {{answered}}",
+      "topicLabel": "{{topic}}: {{percent}}% de acerto",
+      "review": "Revisão questão a questão",
+      "questionNumber": "Questão {{number}}",
+      "verdict": {
+        "RIGHT": "ACERTOU",
+        "WRONG": "ERROU",
+        "BLANK": "EM BRANCO"
+      },
+      "yourAnswer": "Sua resposta",
+      "rightAnswer": "Resposta certa",
+      "noAnswer": "Sem resposta",
+      "notFinished": "Esta tentativa ainda não terminou.",
+      "flashcards": {
+        "title": "Criar flashcards dos erros",
+        "hint_one": "Uma carta para a questão que você errou, com a resposta certa e a explicação. Não usa IA.",
+        "hint_other": "Uma carta para cada uma das {{count}} questões que você errou, com a resposta certa e a explicação. Não usa IA.",
+        "noDeck": "Crie um deck em Flashcards para receber as cartas.",
+        "deck": "Deck de destino",
+        "create": "Criar flashcards",
+        "created_one": "{{count}} carta criada.",
+        "created_other": "{{count}} cartas criadas."
+      }
+    },
+    "create": {
+      "title": "Novo questionário",
+      "cancel": "Cancelar",
+      "originLabel": "Origem do questionário",
+      "origin": {
+        "AI": "Do meu material, com IA",
+        "MANUAL": "Escrever à mão"
+      },
+      "subject": "Matéria",
+      "noSubject": "Sem matéria",
+      "errors": {
+        "title": "Dê um título ao questionário.",
+        "fix": "Corrija os campos marcados para salvar.",
+        "statement": "Escreva o enunciado.",
+        "options": "Preencha as 4 alternativas, todas diferentes.",
+        "correct": "Marque a alternativa correta."
+      },
+      "ai": {
+        "title": "Com IA, a partir do material",
+        "body": "Escolha a matéria, a quantidade e a dificuldade. Na próxima tela você envia o arquivo, revisa as questões e salva.",
+        "count": "Quantidade de questões",
+        "difficulty": "Dificuldade",
+        "cost": "Gerar usa {{cost}} geração do seu limite mensal. Restam {{remaining}} de {{limit}}. Se falhar, nada é descontado.",
+        "costNoUsage": "Gerar usa {{cost}} geração do seu limite mensal. Se falhar, nada é descontado.",
+        "continue": "Continuar para o material"
+      },
+      "manual": {
+        "title": "Escrever à mão",
+        "name": "Título",
+        "addQuestion": "Adicionar questão",
+        "save": "Salvar questionário",
+        "questionN": "Questão {{number}}",
+        "moveUp": "Mover a questão {{number}} para cima",
+        "moveDown": "Mover a questão {{number}} para baixo",
+        "remove": "Remover a questão {{number}}",
+        "statement": "Enunciado",
+        "options": "Alternativas (marque a correta)",
+        "markCorrect": "Alternativa {{letter}} é a correta",
+        "optionN": "Alternativa {{letter}}",
+        "explanation": "Explicação",
+        "topic": "Tema",
+        "optional": "Opcional."
       }
     }
   }

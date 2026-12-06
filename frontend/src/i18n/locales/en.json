@@ -30,7 +30,8 @@
     "rooms": "Study rooms",
     "schedule": "Schedule",
     "notebooks": "Notebooks",
-    "plan": "Plan"
+    "plan": "Plan",
+    "quizzes": "Quizzes"
   },
   "shell": {
     "root": "~/stackstudy",
@@ -3017,6 +3018,198 @@
             }
           }
         }
+      },
+      "quizzes": {
+        "what": {
+          "title": "Quizzes",
+          "body": "Practice with AI questions from your material or ones you write, and see where you went wrong.",
+          "tip": "Write three questions about the next exam."
+        },
+        "screen": {
+          "title": "Quizzes: how to use",
+          "body": "Each quiz keeps its questions and every attempt.",
+          "tip": "Redo only the mistakes until you get them right.",
+          "items": {
+            "create": {
+              "k": "Create",
+              "v": "by hand or, when AI is on, from a file."
+            },
+            "play": {
+              "k": "Answer",
+              "v": "one question at a time, with the explanation right after you confirm."
+            },
+            "result": {
+              "k": "Result",
+              "v": "score, time, performance by topic and a review of the questions."
+            }
+          }
+        }
+      }
+    }
+  },
+  "quizzes": {
+    "eyebrow": "Study",
+    "title": "Quizzes",
+    "description": "Practice with AI questions or ones you write, see where you went wrong and redo only what you need.",
+    "new": "New quiz",
+    "reviewErrors_one": "Review mistakes ({{count}})",
+    "reviewErrors_other": "Review mistakes ({{count}})",
+    "shortcut": "Generate quiz",
+    "statsLabel": "This month",
+    "stats": {
+      "answered": "Answered this month",
+      "accuracy": "Average accuracy",
+      "toReview": "Questions to review"
+    },
+    "empty": {
+      "title": "No quizzes yet",
+      "body": "Create the first one with AI from your material, or write the questions by hand.",
+      "cta": "Create the first quiz"
+    },
+    "filter": {
+      "label": "Filter by subject",
+      "all": "All"
+    },
+    "untitled": "Untitled quiz",
+    "noSubject": "No subject",
+    "origin": {
+      "AI": "AI",
+      "MANUAL": "Manual"
+    },
+    "card": {
+      "questions_one": "{{count}} question",
+      "questions_other": "{{count}} questions",
+      "last": "Last attempt:",
+      "lastLabel": "Last attempt: {{percent}}% correct",
+      "noAttempt": "No attempt yet",
+      "start": "Start",
+      "retry": "Try again",
+      "continue": "Continue",
+      "result": "See result"
+    },
+    "detail": {
+      "history": "Attempts",
+      "inProgress": "In progress: {{answered}} of {{total}}",
+      "retryOnly": "Mistakes only",
+      "openLabel": "Open attempt from {{date}}"
+    },
+    "play": {
+      "title": "Answer",
+      "elapsedLabel": "Elapsed time: {{time}}",
+      "finish": "Finish",
+      "leave": "Leave",
+      "leaveTitle": "Leave the quiz?",
+      "leaveBody": "Your progress is saved and you can continue later.",
+      "leaveConfirm": "Leave",
+      "keepGoing": "Keep answering",
+      "finishTitle": "Finish the quiz?",
+      "finishBlank_one": "{{count}} question will stay blank.",
+      "finishBlank_other": "{{count}} questions will stay blank.",
+      "finishAll": "All questions have been answered.",
+      "finishConfirm": "See result",
+      "progress": "{{current}} / {{total}}",
+      "progressLabel": "{{answered}} of {{total}} questions answered",
+      "keys": "Keys: A to D or 1 to 4 choose, Enter confirms, arrows navigate, Esc leaves.",
+      "confirm": "Confirm",
+      "skip": "Skip",
+      "flag": "Mark for review",
+      "unflag": "Unmark review",
+      "right": "Correct!",
+      "wrong": "Wrong",
+      "correctAnswer": "Correct answer: {{text}}",
+      "explanation": "Explanation",
+      "next": "Next",
+      "seeResult": "See result",
+      "navLabel": "Questions",
+      "navItem": "Question {{number}}",
+      "state": {
+        "correct": "correct",
+        "wrong": "wrong",
+        "pending": "unanswered",
+        "flagged": "marked for review"
+      }
+    },
+    "result": {
+      "title": "Result",
+      "back": "Back to quizzes",
+      "score": "Score",
+      "correctLabel": "Correct",
+      "correct": "{{correct}} of {{total}} correct",
+      "timeLabel": "Time",
+      "previousLabel": "Previous attempt",
+      "same": "Same as the previous ({{percent}}%)",
+      "better": "{{points}} points above the previous ({{percent}}%)",
+      "worse": "{{points}} points below the previous ({{percent}}%)",
+      "redo": "Redo",
+      "redoWrong_one": "Redo only the mistakes ({{count}})",
+      "redoWrong_other": "Redo only the mistakes ({{count}})",
+      "byTopic": "Performance by topic",
+      "topicRow": "{{correct}} of {{answered}}",
+      "topicLabel": "{{topic}}: {{percent}}% correct",
+      "review": "Question-by-question review",
+      "questionNumber": "Question {{number}}",
+      "verdict": {
+        "RIGHT": "CORRECT",
+        "WRONG": "WRONG",
+        "BLANK": "BLANK"
+      },
+      "yourAnswer": "Your answer",
+      "rightAnswer": "Right answer",
+      "noAnswer": "No answer",
+      "notFinished": "This attempt is not finished yet.",
+      "flashcards": {
+        "title": "Create flashcards from mistakes",
+        "hint_one": "One card for the question you got wrong, with the right answer and the explanation. No AI used.",
+        "hint_other": "One card for each of the {{count}} questions you got wrong, with the right answer and the explanation. No AI used.",
+        "noDeck": "Create a deck in Flashcards to receive the cards.",
+        "deck": "Destination deck",
+        "create": "Create flashcards",
+        "created_one": "{{count}} card created.",
+        "created_other": "{{count}} cards created."
+      }
+    },
+    "create": {
+      "title": "New quiz",
+      "cancel": "Cancel",
+      "originLabel": "Quiz source",
+      "origin": {
+        "AI": "From my material, with AI",
+        "MANUAL": "Write by hand"
+      },
+      "subject": "Subject",
+      "noSubject": "No subject",
+      "errors": {
+        "title": "Give the quiz a title.",
+        "fix": "Fix the marked fields to save.",
+        "statement": "Write the question.",
+        "options": "Fill in the 4 options, all different.",
+        "correct": "Mark the correct option."
+      },
+      "ai": {
+        "title": "With AI, from your material",
+        "body": "Choose the subject, the number of questions and the difficulty. On the next screen you upload the file, review the questions and save.",
+        "count": "Number of questions",
+        "difficulty": "Difficulty",
+        "cost": "Generating uses {{cost}} generation of your monthly limit. {{remaining}} of {{limit}} left. If it fails, nothing is charged.",
+        "costNoUsage": "Generating uses {{cost}} generation of your monthly limit. If it fails, nothing is charged.",
+        "continue": "Continue to the material"
+      },
+      "manual": {
+        "title": "Write by hand",
+        "name": "Title",
+        "addQuestion": "Add question",
+        "save": "Save quiz",
+        "questionN": "Question {{number}}",
+        "moveUp": "Move question {{number}} up",
+        "moveDown": "Move question {{number}} down",
+        "remove": "Remove question {{number}}",
+        "statement": "Question",
+        "options": "Options (mark the correct one)",
+        "markCorrect": "Option {{letter}} is correct",
+        "optionN": "Option {{letter}}",
+        "explanation": "Explanation",
+        "topic": "Topic",
+        "optional": "Optional."
       }
     }
   }

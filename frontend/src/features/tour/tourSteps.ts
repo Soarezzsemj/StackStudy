@@ -75,6 +75,11 @@ const SECTIONS: Section[] = [
     aiWhat: true,
   },
   {
+    key: 'quizzes',
+    to: '/quizzes',
+    items: [{ id: 'create' }, { id: 'play' }, { id: 'result' }],
+  },
+  {
     key: 'notebooks',
     to: '/notebooks',
     items: [{ id: 'editor' }, { id: 'links' }, { id: 'export' }, { id: 'ai', ai: true }],

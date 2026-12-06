@@ -16,6 +16,7 @@ export const NAV_ITEMS: NavItem[] = [
   { to: '/schedule', labelKey: 'nav.schedule', slug: 'horarios', icon: 'calendar' },
   { to: '/deep-work', labelKey: 'nav.deepWork', slug: 'deep-work', icon: 'deepWork' },
   { to: '/flashcards', labelKey: 'nav.flashcards', slug: 'flashcards', icon: 'flashcards' },
+  { to: '/quizzes', labelKey: 'nav.quizzes', slug: 'questionarios', icon: 'checklist' },
   { to: '/notebooks', labelKey: 'nav.notebooks', slug: 'cadernos', icon: 'notebook' },
   { to: '/grades', labelKey: 'nav.grades', slug: 'grades', icon: 'grades' },
   { to: '/roadmaps', labelKey: 'nav.roadmaps', slug: 'roadmaps', icon: 'roadmap' },

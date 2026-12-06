@@ -3,6 +3,8 @@ package com.stackstudy.quiz;
 import com.stackstudy.ai.AiService;
 import com.stackstudy.common.error.ApiException;
 import com.stackstudy.common.error.ErrorCode;
+import com.stackstudy.common.error.RateLimitedException;
+import com.stackstudy.common.security.RateLimiter;
 import com.stackstudy.common.web.PageResponse;
 import com.stackstudy.flashcard.FlashcardService;
 import com.stackstudy.flashcard.dto.FlashcardRequests;
@@ -12,19 +14,27 @@ import com.stackstudy.quiz.QuizRepository.AttemptCounts;
 import com.stackstudy.quiz.QuizRepository.AttemptRow;
 import com.stackstudy.quiz.QuizRepository.CardsOfTag;
 import com.stackstudy.quiz.QuizRepository.ItemRow;
+import com.stackstudy.quiz.QuizRepository.LastRow;
+import com.stackstudy.quiz.QuizRepository.MonthRow;
 import com.stackstudy.quiz.QuizRepository.NewItem;
 import com.stackstudy.quiz.QuizRepository.NewOption;
 import com.stackstudy.quiz.QuizRepository.OptionRow;
 import com.stackstudy.quiz.QuizRepository.QuestionRow;
+import com.stackstudy.quiz.QuizRepository.QuizRow;
 import com.stackstudy.quiz.QuizRepository.WeakRow;
 import com.stackstudy.quiz.dto.QuizDtos.AnswerRequest;
 import com.stackstudy.quiz.dto.QuizDtos.AttemptSummary;
 import com.stackstudy.quiz.dto.QuizDtos.AttemptView;
+import com.stackstudy.quiz.dto.QuizDtos.CreateQuizRequest;
 import com.stackstudy.quiz.dto.QuizDtos.FlashcardsFromErrorsResponse;
 import com.stackstudy.quiz.dto.QuizDtos.ItemView;
+import com.stackstudy.quiz.dto.QuizDtos.LastAttempt;
+import com.stackstudy.quiz.dto.QuizDtos.ManualQuestionInput;
 import com.stackstudy.quiz.dto.QuizDtos.OptionView;
 import com.stackstudy.quiz.dto.QuizDtos.QuestionInput;
 import com.stackstudy.quiz.dto.QuizDtos.QuestionView;
+import com.stackstudy.quiz.dto.QuizDtos.QuizCard;
+import com.stackstudy.quiz.dto.QuizDtos.QuizStats;
 import com.stackstudy.quiz.dto.QuizDtos.SaveQuestionsRequest;
 import com.stackstudy.quiz.dto.QuizDtos.SourceView;
 import com.stackstudy.quiz.dto.QuizDtos.SubjectTopic;
@@ -36,7 +46,10 @@ import com.stackstudy.quiz.dto.QuizDtos.WeakTopicsResponse;
 import com.stackstudy.subject.SubjectRepository;
 import java.security.SecureRandom;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
@@ -77,6 +90,7 @@ public class QuizService {
   private final SubjectRepository subjects;
   private final FlashcardService flashcards;
   private final QuizProperties properties;
+  private final RateLimiter limiter;
   private final Clock clock;
   // Ordem das alternativas: sorteio imprevisível (quem responde não adivinha a posição).
   private final Random random = new SecureRandom();
@@ -87,12 +101,14 @@ public class QuizService {
       SubjectRepository subjects,
       FlashcardService flashcards,
       QuizProperties properties,
+      RateLimiter limiter,
       Clock clock) {
     this.repo = repo;
     this.ai = ai;
     this.subjects = subjects;
     this.flashcards = flashcards;
     this.properties = properties;
+    this.limiter = limiter;
     this.clock = clock;
   }
 
@@ -102,7 +118,11 @@ public class QuizService {
 
   @Transactional
   public List<QuestionView> saveQuestions(SaveQuestionsRequest request) {
-    UUID userId = ai.requireVisible();
+    return saveQuestionsFor(ai.requireVisible(), request);
+  }
+
+  @Transactional
+  public List<QuestionView> saveQuestionsFor(UUID userId, SaveQuestionsRequest request) {
     if (request.subjectId() != null && !subjects.existsOwned(request.subjectId(), userId)) {
       throw ApiException.notFound("Subject");
     }
@@ -112,6 +132,10 @@ public class QuizService {
     String materialName =
         request.materialName() == null ? null : MaterialText.fileName(request.materialName());
     Instant now = clock.instant();
+    // Cada gravação vira um questionário (título: o dado, senão o nome do material).
+    UUID quizId = UUID.randomUUID();
+    String title = tidyTitle(request.title() != null ? request.title() : materialName);
+    repo.insertQuiz(quizId, userId, request.subjectId(), title, "AI", now);
     List<QuestionView> out = new ArrayList<>();
     for (int i = 0; i < request.questions().size(); i++) {
       QuestionInput in = request.questions().get(i);
@@ -139,12 +163,13 @@ public class QuizService {
               in.sourceNumber(),
               materialName == null || materialName.isEmpty() ? null : materialName,
               null,
-              now);
+              now,
+              quizId);
       List<NewOption> rows = new ArrayList<>();
       for (int p = 0; p < 4; p++) {
         rows.add(new NewOption(UUID.randomUUID(), p, options.get(p), p == in.correctIndex()));
       }
-      repo.insertQuestion(userId, q, rows);
+      repo.insertQuestion(userId, q, rows, i);
       out.add(view(q, rows));
     }
     return out;
@@ -165,7 +190,11 @@ public class QuizService {
 
   @Transactional
   public AttemptView createAttempt(List<UUID> questionIds) {
-    UUID userId = ai.requireVisible();
+    return createAttemptFor(ai.requireVisible(), questionIds);
+  }
+
+  @Transactional
+  public AttemptView createAttemptFor(UUID userId, List<UUID> questionIds) {
     Set<UUID> ids = new LinkedHashSet<>(questionIds);
     if (ids.isEmpty() || ids.size() > MAX_ITEMS) {
       throw ApiException.invalidField("questionIds", "must have 1 to " + MAX_ITEMS + " questions");
@@ -183,7 +212,11 @@ public class QuizService {
   /** "Refazer só as que errei": as mesmas questões erradas, sem IA e sem cota. */
   @Transactional
   public AttemptView retryWrong(UUID attemptId) {
-    UUID userId = ai.requireVisible();
+    return retryWrongFor(ai.requireVisible(), attemptId);
+  }
+
+  @Transactional
+  public AttemptView retryWrongFor(UUID userId, UUID attemptId) {
     AttemptRow attempt = findAttempt(attemptId, userId);
     List<QuestionRow> wrong =
         repo.findItems(attempt.id()).stream()
@@ -210,14 +243,19 @@ public class QuizService {
           new NewItem(UUID.randomUUID(), q.id(), i + 1, order.toArray(new UUID[0]), q.topic()));
     }
     UUID id = UUID.randomUUID();
-    repo.insertAttempt(id, userId, retryOf, items, clock.instant());
-    return load(findAttempt(id, userId));
+    // O questionário da tentativa é o da primeira questão (misturas, como "revisar erros", também).
+    repo.insertAttempt(id, userId, questions.get(0).quizId(), retryOf, items, clock.instant());
+    return load(findAttempt(id, userId), userId);
   }
 
   @Transactional(readOnly = true)
   public AttemptView getAttempt(UUID attemptId) {
-    UUID userId = ai.requireVisible();
-    return load(findAttempt(attemptId, userId));
+    return getAttemptFor(ai.requireVisible(), attemptId);
+  }
+
+  @Transactional(readOnly = true)
+  public AttemptView getAttemptFor(UUID userId, UUID attemptId) {
+    return load(findAttempt(attemptId, userId), userId);
   }
 
   /**
@@ -226,8 +264,15 @@ public class QuizService {
    */
   @Transactional
   public AttemptView answer(UUID attemptId, AnswerRequest request) {
-    UUID userId = ai.requireVisible();
+    return answerFor(ai.requireVisible(), attemptId, request);
+  }
+
+  @Transactional
+  public AttemptView answerFor(UUID userId, UUID attemptId, AnswerRequest request) {
     AttemptRow attempt = findAttempt(attemptId, userId);
+    if (attempt.finishedAt() != null) {
+      throw new ApiException(ErrorCode.QUIZ_ALREADY_ANSWERED, "Attempt already finished");
+    }
     List<ItemRow> items = repo.findItems(attempt.id());
     ItemRow item =
         items.stream()
@@ -249,8 +294,11 @@ public class QuizService {
     if (!repo.answer(item.id(), attempt.id(), chosen.id(), chosen.correct(), now)) {
       throw new ApiException(ErrorCode.QUIZ_ALREADY_ANSWERED, "Question already answered");
     }
+    if (request.elapsedSeconds() != null) {
+      repo.touchElapsed(attempt.id(), request.elapsedSeconds());
+    }
     repo.finishIfDone(attempt.id(), now);
-    return load(findAttempt(attempt.id(), userId));
+    return load(findAttempt(attempt.id(), userId), userId);
   }
 
   @Transactional(readOnly = true)
@@ -269,7 +317,12 @@ public class QuizService {
    */
   @Transactional
   public FlashcardsFromErrorsResponse flashcardsFromErrors(UUID attemptId, UUID deckId) {
-    UUID userId = ai.requireVisible();
+    return flashcardsFromErrorsFor(ai.requireVisible(), attemptId, deckId);
+  }
+
+  @Transactional
+  public FlashcardsFromErrorsResponse flashcardsFromErrorsFor(
+      UUID userId, UUID attemptId, UUID deckId) {
     AttemptRow attempt = findAttempt(attemptId, userId);
     List<ItemRow> wrong =
         repo.findItems(attempt.id()).stream()
@@ -392,6 +445,210 @@ public class QuizService {
   }
 
   // ---------------------------------------------------------------------------
+  // Questionários (Fase 27): tudo do usuário logado, sem exigir IA (o manual não usa IA)
+  // ---------------------------------------------------------------------------
+
+  /** Limite de escritas por minuto e por usuário nas rotas novas (como cadernos e IA). */
+  private void throttle(UUID userId) {
+    RateLimiter.Decision d =
+        limiter.acquire(
+            "quiz-write:" + userId, properties.writesPerMinute(), Duration.ofMinutes(1));
+    if (!d.allowed()) {
+      throw new RateLimitedException(d.retryAfterSeconds());
+    }
+  }
+
+  /** Texto puro: recusa `<` e `>` (como Roadmaps e Salas) e tira controles. */
+  static String plain(String field, String value) {
+    if (value == null) {
+      return null;
+    }
+    if (value.indexOf('<') >= 0 || value.indexOf('>') >= 0) {
+      throw ApiException.invalidField(field, "must be plain text (no HTML)");
+    }
+    return value;
+  }
+
+  /** Questionário escrito à mão: não usa IA nem cota. */
+  @Transactional
+  public QuizCard createManualQuiz(UUID userId, CreateQuizRequest request) {
+    throttle(userId);
+    plain("title", request.title());
+    for (int i = 0; i < request.questions().size(); i++) {
+      ManualQuestionInput q = request.questions().get(i);
+      String at = "questions[" + i + "].";
+      plain(at + "statement", q.statement());
+      plain(at + "explanation", q.explanation());
+      plain(at + "topic", q.topic());
+      for (String o : q.options()) {
+        plain(at + "options", o);
+      }
+    }
+    if (request.subjectId() != null && !subjects.existsOwned(request.subjectId(), userId)) {
+      throw ApiException.notFound("Subject");
+    }
+    if (repo.countQuestions(userId) + request.questions().size() > MAX_QUESTIONS_PER_USER) {
+      throw new ApiException(ErrorCode.QUIZ_LIMIT_REACHED, "Question bank limit reached");
+    }
+    String title = tidyTitle(request.title());
+    if (title == null) {
+      throw ApiException.invalidField("title", "must not be blank");
+    }
+    Instant now = clock.instant();
+    UUID quizId = UUID.randomUUID();
+    List<Object[]> prepared = new ArrayList<>();
+    for (int i = 0; i < request.questions().size(); i++) {
+      ManualQuestionInput in = request.questions().get(i);
+      String statement = MaterialText.tidy(in.statement());
+      List<String> options = in.options().stream().map(o -> MaterialText.tidy(o)).toList();
+      Set<String> keys = new HashSet<>();
+      for (String o : options) {
+        if (o.isEmpty() || !keys.add(MaterialText.key(o))) {
+          throw ApiException.invalidField(
+              "questions[" + i + "].options", "must be 4 distinct options");
+        }
+      }
+      if (statement.isEmpty()) {
+        throw ApiException.invalidField("questions[" + i + "].statement", "must not be blank");
+      }
+      prepared.add(new Object[] {statement, options, in});
+    }
+    repo.insertQuiz(quizId, userId, request.subjectId(), title, "MANUAL", now);
+    for (int i = 0; i < prepared.size(); i++) {
+      Object[] row = prepared.get(i);
+      @SuppressWarnings("unchecked")
+      List<String> options = (List<String>) row[1];
+      ManualQuestionInput in = (ManualQuestionInput) row[2];
+      String topic = in.topic() == null ? "" : MaterialText.normalizeTopic(in.topic());
+      QuestionRow q =
+          new QuestionRow(
+              UUID.randomUUID(),
+              request.subjectId(),
+              (String) row[0],
+              in.explanation() == null ? "" : MaterialText.tidy(in.explanation()),
+              topic,
+              com.stackstudy.material.Difficulty.MEDIUM,
+              null,
+              null,
+              null,
+              null,
+              now,
+              quizId);
+      List<NewOption> rows = new ArrayList<>();
+      for (int p = 0; p < 4; p++) {
+        rows.add(new NewOption(UUID.randomUUID(), p, options.get(p), p == in.correctIndex()));
+      }
+      repo.insertQuestion(userId, q, rows, i);
+    }
+    return getQuiz(userId, quizId);
+  }
+
+  @Transactional(readOnly = true)
+  public List<QuizCard> listQuizzes(UUID userId, UUID subjectId) {
+    List<QuizRow> rows = repo.listQuizzes(userId, subjectId);
+    List<UUID> ids = rows.stream().map(QuizRow::id).toList();
+    Map<UUID, LastRow> last = repo.lastAttempts(userId, ids);
+    Map<UUID, UUID> progress = repo.inProgress(userId, ids);
+    return rows.stream().map(r -> card(r, last.get(r.id()), progress.get(r.id()))).toList();
+  }
+
+  @Transactional(readOnly = true)
+  public QuizCard getQuiz(UUID userId, UUID quizId) {
+    QuizRow row = repo.findQuiz(quizId, userId).orElseThrow(() -> ApiException.notFound("Quiz"));
+    return card(
+        row,
+        repo.lastAttempts(userId, List.of(quizId)).get(quizId),
+        repo.inProgress(userId, List.of(quizId)).get(quizId));
+  }
+
+  @Transactional(readOnly = true)
+  public List<AttemptSummary> quizAttempts(UUID userId, UUID quizId) {
+    repo.findQuiz(quizId, userId).orElseThrow(() -> ApiException.notFound("Quiz"));
+    return repo.attemptsOfQuiz(userId, quizId, 30).stream().map(QuizService::summary).toList();
+  }
+
+  /** Números do topo da lista: o mês é o do fuso informado; sem respostas, sem acerto médio. */
+  @Transactional(readOnly = true)
+  public QuizStats quizStats(UUID userId, ZoneId zone) {
+    LocalDate first = LocalDate.now(clock.withZone(zone)).withDayOfMonth(1);
+    MonthRow month =
+        repo.answersBetween(
+            userId,
+            first.atStartOfDay(zone).toInstant(),
+            first.plusMonths(1).atStartOfDay(zone).toInstant());
+    Integer accuracy = month.answered() == 0 ? null : percent(month.correct(), month.answered());
+    return new QuizStats(month.answered(), accuracy, repo.countWrongQuestions(userId));
+  }
+
+  /** Nova tentativa com todas as questões do questionário (até 50), na ordem dele. */
+  @Transactional
+  public AttemptView startQuizAttempt(UUID userId, UUID quizId) {
+    throttle(userId);
+    repo.findQuiz(quizId, userId).orElseThrow(() -> ApiException.notFound("Quiz"));
+    List<QuestionRow> questions = repo.questionsOfQuiz(userId, quizId);
+    if (questions.isEmpty()) {
+      throw ApiException.notFound("Quiz");
+    }
+    return startAttempt(
+        userId, null, questions.size() > MAX_ITEMS ? questions.subList(0, MAX_ITEMS) : questions);
+  }
+
+  /** "Revisar erros": as questões cuja última resposta foi errada, em uma nova tentativa. */
+  @Transactional
+  public AttemptView reviewErrors(UUID userId) {
+    throttle(userId);
+    List<QuestionRow> wrong = repo.wrongQuestions(userId, MAX_ITEMS);
+    if (wrong.isEmpty()) {
+      throw new ApiException(ErrorCode.QUIZ_NOTHING_TO_RETRY, "No wrong answers to review");
+    }
+    return startAttempt(userId, null, wrong);
+  }
+
+  /** Termina a tentativa mesmo com questões em branco; guarda o tempo. Idempotente. */
+  @Transactional
+  public AttemptView finishAttempt(UUID userId, UUID attemptId, Integer elapsedSeconds) {
+    throttle(userId);
+    AttemptRow attempt = findAttempt(attemptId, userId);
+    if (elapsedSeconds != null && attempt.finishedAt() == null) {
+      repo.touchElapsed(attempt.id(), elapsedSeconds);
+    }
+    repo.finish(attempt.id(), clock.instant());
+    return load(findAttempt(attempt.id(), userId), userId);
+  }
+
+  /** "Marcar para revisar" um item de uma tentativa em andamento. */
+  @Transactional
+  public AttemptView setFlag(UUID userId, UUID attemptId, UUID itemId, boolean flagged) {
+    throttle(userId);
+    AttemptRow attempt = findAttempt(attemptId, userId);
+    if (!repo.setFlag(itemId, attempt.id(), flagged)) {
+      throw ApiException.notFound("Item");
+    }
+    return load(findAttempt(attempt.id(), userId), userId);
+  }
+
+  private static QuizCard card(QuizRow r, LastRow last, UUID inProgress) {
+    return new QuizCard(
+        r.id(),
+        r.title(),
+        r.subjectId(),
+        r.subjectName(),
+        r.subjectColor(),
+        r.origin(),
+        r.questionCount(),
+        r.createdAt(),
+        last == null
+            ? null
+            : new LastAttempt(
+                last.attemptId(),
+                last.finishedAt(),
+                last.total(),
+                last.correct(),
+                percent(last.correct(), last.total())),
+        inProgress);
+  }
+
+  // ---------------------------------------------------------------------------
   // Leitura
   // ---------------------------------------------------------------------------
 
@@ -401,6 +658,11 @@ public class QuizService {
 
   /** Tentativa completa em 3 consultas (tentativa, itens com questões, alternativas). */
   private AttemptView load(AttemptRow attempt) {
+    return load(attempt, null);
+  }
+
+  private AttemptView load(AttemptRow attempt, UUID userIdForPrevious) {
+    boolean finished = attempt.finishedAt() != null;
     List<ItemRow> items = repo.findItems(attempt.id());
     Map<UUID, List<OptionRow>> options =
         repo.findOptions(items.stream().map(i -> i.question().id()).distinct().toList());
@@ -409,19 +671,37 @@ public class QuizService {
     int answered = 0;
     int correct = 0;
     for (ItemRow item : items) {
-      views.add(itemView(item, options.getOrDefault(item.question().id(), List.of())));
+      views.add(itemView(item, options.getOrDefault(item.question().id(), List.of()), finished));
       if (item.chosenOptionId() != null) {
         answered++;
-        int[] score = byTopic.computeIfAbsent(item.topic(), k -> new int[2]);
-        score[0]++;
-        if (Boolean.TRUE.equals(item.correct())) {
+        boolean right = Boolean.TRUE.equals(item.correct());
+        if (right) {
           correct++;
-          score[1]++;
+        }
+        if (!item.topic().isEmpty()) {
+          int[] score = byTopic.computeIfAbsent(item.topic(), k -> new int[2]);
+          score[0]++;
+          if (right) {
+            score[1]++;
+          }
         }
       }
     }
     List<TopicScore> topics = new ArrayList<>();
     byTopic.forEach((topic, s) -> topics.add(new TopicScore(topic, s[0], s[1])));
+    String quizTitle = null;
+    Integer previous = null;
+    if (attempt.quizId() != null && userIdForPrevious != null) {
+      quizTitle =
+          repo.findQuiz(attempt.quizId(), userIdForPrevious).map(QuizRow::title).orElse(null);
+      if (finished && attempt.retryOf() == null) {
+        previous =
+            repo.previousScore(
+                    userIdForPrevious, attempt.quizId(), attempt.id(), attempt.createdAt())
+                .map(sc -> percent(sc[0], sc[1]))
+                .orElse(null);
+      }
+    }
     return new AttemptView(
         attempt.id(),
         attempt.retryOf(),
@@ -432,11 +712,20 @@ public class QuizService {
         correct,
         attempt.finishedAt() == null ? null : percent(correct, attempt.total()),
         views,
-        topics);
+        topics,
+        attempt.quizId(),
+        quizTitle,
+        attempt.elapsedSeconds(),
+        previous);
   }
 
   /** Item na ordem sorteada; gabarito, explicação e fonte só depois da resposta. */
   static ItemView itemView(ItemRow item, List<OptionRow> options) {
+    return itemView(item, options, false);
+  }
+
+  /** {@code reveal}: tentativa terminada mostra gabarito e explicação até das em branco. */
+  static ItemView itemView(ItemRow item, List<OptionRow> options, boolean reveal) {
     Map<UUID, OptionRow> byId = new LinkedHashMap<>();
     options.forEach(o -> byId.put(o.id(), o));
     List<OptionView> shown = new ArrayList<>();
@@ -448,8 +737,9 @@ public class QuizService {
     }
     QuestionRow q = item.question();
     boolean answered = item.chosenOptionId() != null;
+    boolean show = answered || reveal;
     UUID correctId =
-        answered
+        show
             ? options.stream()
                 .filter(OptionRow::correct)
                 .map(OptionRow::id)
@@ -468,9 +758,25 @@ public class QuizService {
         item.chosenOptionId(),
         item.correct(),
         correctId,
-        answered ? q.explanation() : null,
-        answered ? new SourceView(q.sourceKind(), q.sourceNumber(), q.materialName()) : null,
-        q.reportedAt() != null);
+        show ? q.explanation() : null,
+        show ? sourceOf(q) : null,
+        q.reportedAt() != null,
+        item.flagged());
+  }
+
+  /** Fonte da questão; a escrita à mão não tem. */
+  private static SourceView sourceOf(QuestionRow q) {
+    return q.sourceKind() == null
+        ? null
+        : new SourceView(q.sourceKind(), q.sourceNumber(), q.materialName());
+  }
+
+  private static String tidyTitle(String raw) {
+    if (raw == null) {
+      return null;
+    }
+    String t = MaterialText.tidy(raw);
+    return t.isEmpty() ? null : (t.length() > 160 ? t.substring(0, 160) : t);
   }
 
   private static QuestionView view(QuestionRow q, List<NewOption> options) {
@@ -483,8 +789,9 @@ public class QuizService {
         q.explanation(),
         q.topic(),
         q.difficulty(),
-        new SourceView(q.sourceKind(), q.sourceNumber(), q.materialName()),
-        q.createdAt());
+        sourceOf(q),
+        q.createdAt(),
+        q.quizId());
   }
 
   private static AttemptSummary summary(AttemptCounts c) {

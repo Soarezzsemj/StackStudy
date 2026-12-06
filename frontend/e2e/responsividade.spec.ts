@@ -10,6 +10,7 @@ const APP_ROUTES = [
   '/schedule',
   '/deep-work',
   '/flashcards',
+  '/quizzes',
   '/notebooks',
   '/grades',
   '/roadmaps',

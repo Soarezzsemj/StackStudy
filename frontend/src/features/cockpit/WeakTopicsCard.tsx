@@ -84,7 +84,10 @@ function WeakTopicsContent() {
                     onClick={() =>
                       retry.mutate(
                         { topic: w.topic, subjectId: w.subjectId },
-                        { onSuccess: (attempt) => navigate(`/flashcards/quiz/${attempt.id}`) },
+                        {
+                          onSuccess: (attempt) =>
+                            navigate(`/quizzes/${attempt.quizId ?? ''}/play?attempt=${attempt.id}`),
+                        },
                       )
                     }
                   >

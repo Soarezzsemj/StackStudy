@@ -330,6 +330,8 @@ stackstudy:
       weak-below-percent: 70
       # Questões por "Refazer questões deste tópico" (sem IA, sem cota).
       topic-retry-max: 20
+      # Fase 27: escritas por minuto e por usuário em /api/quizzes (criar, começar, terminar, marcar).
+      writes-per-minute: ${QUIZ_WRITES_PER_MINUTE:60}
     # Plano de estudo (Fase 20). Completo custa STUDY_PLAN de AI_COST_UNITS (padrão 3).
     study-plan:
       simple-units: ${AI_STUDY_PLAN_SIMPLE_UNITS:2}

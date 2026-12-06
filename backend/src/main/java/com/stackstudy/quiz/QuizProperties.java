@@ -13,6 +13,8 @@ import org.springframework.validation.annotation.Validated;
  * @param weakLimit quantos tópicos o cartão mostra
  * @param weakBelowPercent abaixo deste acerto o tópico conta como fraco no plano de estudo
  * @param topicRetryMax questões por "Refazer questões deste tópico"
+ * @param writesPerMinute escritas por minuto e por usuário nas rotas novas de {@code /api/quizzes}
+ *     (Fase 27)
  */
 @Validated
 @ConfigurationProperties(prefix = "stackstudy.ai.quiz")
@@ -20,4 +22,5 @@ public record QuizProperties(
     @Min(1) int weakMinAnswers,
     @Min(1) @Max(20) int weakLimit,
     @Min(1) @Max(100) int weakBelowPercent,
-    @Min(1) @Max(QuizService.MAX_ITEMS) int topicRetryMax) {}
+    @Min(1) @Max(QuizService.MAX_ITEMS) int topicRetryMax,
+    @Min(1) int writesPerMinute) {}

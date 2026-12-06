@@ -14,7 +14,7 @@ Cockpit para estudantes de qualquer curso (posicionamento neutro, ver Decisão 2
 **Cockpit** (`/`), **The Stack** (`/stack`), **Deep Work** (`/deep-work`), **Flashcards**
 (`/flashcards`), **Grade Predictor** (`/grades`), **Roadmaps** (`/roadmaps`), **Salas de estudo** (`/rooms`),
 **Horários** (`/schedule`), **Cadernos** (`/notebooks`), **Estudo com IA** (`/flashcards/ia`) e
-**Questionários** (`/flashcards/quiz`) e **Plano de estudo** (`/flashcards/plan`), só com a IA ligada; **Planos** (`/planos`, pública; `/plano` e `/plano/assinatura` no app). Rota interna
+**Questionários** (`/quizzes`, área própria desde a Fase 27; criar à mão não precisa de IA) e **Plano de estudo** (`/flashcards/plan`, só com a IA ligada); **Planos** (`/planos`, pública; `/plano` e `/plano/assinatura` no app). Rota interna
 `/_design` mostra o design system.
 
 | Fase | Escopo | Status |
@@ -43,6 +43,7 @@ Cockpit para estudantes de qualquer curso (posicionamento neutro, ver Decisão 2
 | 22 | Planos (Grátis, Estudante, Pro) e assinatura com Stripe: catálogo configurável, Checkout hospedado, webhook como fonte de verdade, trocar/cancelar/retomar, carência, dados só leitura na queda, Portal do Cliente | ✅ |
 | 23 | Termos e Privacidade 2026-11-30 (IA, cadernos, Google, Stripe, operadores e transferência internacional; minuta com pendências marcadas), novo aceite obrigatório, histórico de aceites, trava de build e de boot | ✅ |
 | 28 | Tour guiado do primeiro acesso (depois dos Termos): estado na conta, destaque por `data-tour`, painel no celular, "Refazer tour" em Perfil › Ajuda | ✅ |
+| 27 | Questionários como área própria: entidade `quizzes` (IA ou manual), lista com números do mês, responder uma por vez (retomável), resultado com revisão, refazer erros; `/api/quizzes` sem exigir IA | ✅ |
 | 26 | Responsividade (QA em produção): página sem rolagem horizontal, diálogos com rodapé fixo, barra lateral/gaveta roláveis, "Mover para" em portal, campos de 16 px, alvos de 44 px, fonte sem data: URI; auditoria com Playwright | ✅ |
 
 # Leia e siga o arquivo @AGENTS.md, path: StackStudy\AGENTS.md
@@ -152,9 +153,12 @@ features/studyai/ StudyAiPage (/flashcards/ia: passos 1–3), StudyAiSteps (Usag
                 OptionsStep), StudyAiReview (abas, edição, fonte), StudyAiNoteOrigin (itens vindos de uma
                 nota pelo `state` da navegação, Fase 20); lógica pura e testada em
                 studyAiLogic.ts (+ quizLogic no mesmo teste)
-features/quiz/  QuizPage (/flashcards/quiz histórico, /flashcards/quiz/:attemptId uma questão por vez),
-                QuizResult (nota, tópicos, erros, refazer, cartas dos erros), QuizParts; quizLogic.ts;
-                queries.ts também com `useWeakTopics` e `useRetryTopic` (Fase 20)
+features/quiz/  só o que sobrou da Fase 19/20: quizLogic.ts (testado em studyAiLogic.test.ts) e queries.ts
+                (`useWeakTopics`, `useRetryTopic`); as telas de questionário vivem em features/quizzes
+features/quizzes/ Fase 27: QuizzesPage (/quizzes: números, filtro por matéria, cartões), QuizNewPage (/quizzes/new:
+                IA ou à mão), QuizDetailPage (/quizzes/:id + `LegacyQuizAttemptRedirect`), QuizPlayPage
+                (/quizzes/:id/play), QuizResultPage (/quizzes/:id/result), QuizParts; quizzesLogic.ts (puro,
+                testado), queries.ts, testData.ts (só testes); `?attempt=<id>` escolhe a tentativa
 features/studyplan/ StudyPlanPage (/flashcards/plan, /flashcards/plan/:planId), StudyPlanForm, StudyPlanPreview
                 (prévia por dia editável, "Criar tarefas" com confirmação); lógica pura e testada em
                 studyPlanLogic.ts
@@ -530,7 +534,7 @@ Pacotes `material` (envio, leitura, geração) e `quiz` (banco de questões, ten
   embaralhado, correção por id, refazer/cartas sem cota, IDOR, exportação). Arquivos de teste
   montados em código (`MaterialFixtures`), nada de binário no repositório.
 
-Frontend: botão "Criar com IA" e "Questionários" na tela de Flashcards (só com `aiEnabled`).
+Frontend: botão "Criar com IA" na tela de Flashcards (só com `aiEnabled`) e, para todos, "Gerar questionário" (→ `/quizzes/new`).
 `/flashcards/ia`: medidor do mês, passo 1 (arrastar/escolher; tipo e tamanho conferidos antes de
 enviar; aviso de direitos autorais e de terceiros), passo 2 (deck, tipos com quantidade,
 dificuldade, tópicos para desmarcar, botão com o custo "usa 1 de 10"), passo 3 (abas, editar,
@@ -595,6 +599,42 @@ deck, salvar e questionário da Fase 19). Cockpit: `WeakTopicsCard` ao lado do R
 "Plano de estudo" (`/flashcards/plan`): formulário (matéria, prova, horas, dias, tópicos sugeridos
 com "fraco" ou digitados, versão com custo e bloqueio, extras só marcados) e prévia por dia editável
 com "Criar tarefas" em dois cliques e limite por vez.
+
+## Questionários (Fase 27)
+
+Área própria no menu (entre Flashcards e Cadernos, ícone `checklist`), `/quizzes`. Reaproveita o banco de
+questões da Fase 19 (`quiz_questions`, `quiz_options`, `quiz_attempts`, `quiz_attempt_items`): as tentativas já
+guardavam resposta e acerto por questão, com dono. Mapa antes/depois em `docs/questionarios-mapa.md`.
+
+- **Dados (V24)**: `quizzes (user_id, subject_id SET NULL, title nulo = "sem título", origin AI|MANUAL)`;
+  `quiz_questions.quiz_id` (NOT NULL, cascade) e `position`; `quiz_attempts.quiz_id` e `elapsed_seconds`;
+  `quiz_attempt_items.flagged`. Fonte da questão passou a ser opcional (manual não tem). **Backfill**: cada
+  gravação antiga (mesmo usuário e mesmo `created_at`) virou um questionário de origem IA; tentativa antiga liga ao
+  questionário da primeira questão. Ids antigos não mudam. O backfill usa uma tabela comum descartável (`quiz_backfill`, apagada no fim), não `TEMP ... ON COMMIT DROP`, para rodar também no `scripts/db-restore-drill.sh` (psql em autocommit); `QuizBackfillMigrationTest` sobe o banco na V23, grava dados legados e confere o upgrade. Tema vazio (`''`) = sem tema: as consultas de
+  tópico (acerto por tópico, tópicos fracos, tópicos da matéria) ignoram.
+- **API nova** `/api/quizzes` (só login; **não** passa por `AiService.requireVisible`, então o manual funciona com a IA
+  desligada): `GET ?subjectId=` (cartões com última tentativa e `inProgressAttemptId`), `GET /stats?tz=` (respondidas
+  no mês, acerto médio nulo sem respostas, questões a revisar = última resposta errada), `POST` (manual: título,
+  matéria opcional, 1–50 questões com 4 alternativas distintas, tema e explicação opcionais; sem IA e sem cota),
+  `GET /{id}`, `GET|POST /{id}/attempts`, `POST /review-errors`, `GET /attempts/{id}`, `POST
+  /attempts/{id}/answers` (aceita `elapsedSeconds`; tentativa terminada = 409), `POST /finish` (deixa em branco; o
+  gabarito aparece em todas ao terminar), `PUT /flag`, `POST /retry` e `POST /flashcards` (os dois de antes, sem IA
+  nem cota). Outro usuário = 404. **Escritas novas** (criar, começar, revisar erros, finalizar, marcar) têm limite por
+  usuário (`RateLimiter`, `stackstudy.ai.quiz.writes-per-minute`, env `QUIZ_WRITES_PER_MINUTE`, padrão 60; 429) e o
+  manual recusa `<` e `>` em título, enunciado, alternativas, explicação e tema (400, como Roadmaps e Salas). A lógica é a de `QuizService` (métodos `...For(userId, ...)`); `/api/ai/quiz/**`
+  continua igual (404 com IA desligada) e `POST /api/ai/quiz/questions` agora também cria o questionário (título =
+  `title` ou o nome do material) e devolve `quizId`.
+- **Telas**: lista (números do mês; acerto médio escondido se não calculável; filtro por matéria; "Revisar erros (N)"),
+  criar (IA: escolhe matéria, 5/10/20 e dificuldade, mostra custo e o que resta e segue para `/flashcards/ia` com
+  `state.quizPreset`; à mão: formulário com reordenar/remover), responder (modo estudo: `radiogroup`, Confirmar trava e
+  explica, Pular, Marcar para revisar, painel numerado, teclado A–D/1–4, Enter, setas, Esc; tentativa salva no
+  servidor e retomada por `?attempt=`, ou pela em andamento), resultado (nota, comparação com a anterior, tempo,
+  tema só se houver, ACERTOU/ERROU/EM BRANCO, refazer, refazer só os erros, flashcards dos erros).
+- **Endereços antigos**: `/flashcards/quiz` → `/quizzes`; `/flashcards/quiz/:attemptId` → resultado ou responder
+  (`LegacyQuizAttemptRedirect`). O cartão "Tópicos fracos" do Cockpit abre `/quizzes/:id/play?attempt=`.
+- **Fora**: modo prova (tempo limite, resultado só no fim), editar/apagar questionário e questão.
+- Testes: `QuizzesIntegrationTest` (fluxo, IDOR, exportação, origem IA, HTML recusado, limite de escrita), `QuizzesAiDisabledIntegrationTest` (manual funciona com IA desligada, `/api/ai/quiz/**` 404), `QuizBackfillMigrationTest`, `quizzesLogic.test.ts`, `QuizzesPage`,
+  `QuizPlayPage`, `QuizResultPage`, `QuizNewPage` e `QuizzesFlow` (Vitest), `e2e/questionarios.spec.ts`.
 
 ## Deep Work (Fase 2)
 

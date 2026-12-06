@@ -43,7 +43,7 @@ function setup(ai: boolean, handlers: Parameters<typeof mockApi>[0] = {}) {
   const utils = renderWithProviders(
     [
       { path: '/', element: <WeakTopicsCard /> },
-      { path: '/flashcards/quiz/:id', element: <p>tela do questionário</p> },
+      { path: '/quizzes/:id/play', element: <p>tela do questionário</p> },
     ],
     { initialEntries: ['/'] },
   );
@@ -77,6 +77,8 @@ describe('WeakTopicsCard', () => {
       'POST /api/ai/quiz/topics/retry': () =>
         jsonResponse(201, {
           id: 'a1',
+          quizId: 'z1',
+          elapsedSeconds: 0,
           createdAt: '2026-11-30T10:00:00Z',
           total: 4,
           answered: 0,

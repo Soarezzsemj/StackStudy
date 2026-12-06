@@ -116,6 +116,7 @@ const item = (over: Partial<QuizItem>): QuizItem => ({
   ],
   answered: false,
   reported: false,
+  flagged: false,
   ...over,
 });
 
@@ -126,6 +127,7 @@ describe('questionário', () => {
     total: 3,
     answered: 2,
     correct: 1,
+    elapsedSeconds: 0,
     items: [
       item({ id: 'i1', answered: true, correct: true, topic: 'Leis' }),
       item({ id: 'i2', answered: true, correct: false, topic: 'Ética' }),

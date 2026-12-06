@@ -60,8 +60,26 @@ export const LegalPage = lazy(() =>
 export const StudyAiPage = lazy(() =>
   import('@/features/studyai/StudyAiPage').then((m) => ({ default: m.StudyAiPage })),
 );
-export const QuizPage = lazy(() =>
-  import('@/features/quiz/QuizPage').then((m) => ({ default: m.QuizPage })),
+// Fase 27: Questionários como área própria.
+export const QuizzesPage = lazy(() =>
+  import('@/features/quizzes/QuizzesPage').then((m) => ({ default: m.QuizzesPage })),
+);
+export const QuizNewPage = lazy(() =>
+  import('@/features/quizzes/QuizNewPage').then((m) => ({ default: m.QuizNewPage })),
+);
+export const QuizDetailPage = lazy(() =>
+  import('@/features/quizzes/QuizDetailPage').then((m) => ({ default: m.QuizDetailPage })),
+);
+export const LegacyQuizAttemptRedirect = lazy(() =>
+  import('@/features/quizzes/QuizDetailPage').then((m) => ({
+    default: m.LegacyQuizAttemptRedirect,
+  })),
+);
+export const QuizPlayPage = lazy(() =>
+  import('@/features/quizzes/QuizPlayPage').then((m) => ({ default: m.QuizPlayPage })),
+);
+export const QuizResultPage = lazy(() =>
+  import('@/features/quizzes/QuizResultPage').then((m) => ({ default: m.QuizResultPage })),
 );
 export const StudyPlanPage = lazy(() =>
   import('@/features/studyplan/StudyPlanPage').then((m) => ({ default: m.StudyPlanPage })),

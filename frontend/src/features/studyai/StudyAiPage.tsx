@@ -7,7 +7,8 @@ import { useAiConsent, useAiEnabled, useAiUsage } from '@/features/ai/queries';
 import { errorMessage } from '@/features/auth/errorMessage';
 import { FlashcardDialogHost } from '@/features/flashcards/FlashcardDialogs';
 import { useDecks } from '@/features/flashcards/queries';
-import { useStartQuiz } from '@/features/quiz/queries';
+import { useStartAttempt } from '@/features/quizzes/queries';
+import type { QuizPreset } from '@/features/quizzes/quizzesLogic';
 import { ApiError } from '@/lib/api/client';
 import type { AnalyzeResult, CardDraft, GenerateResult, QuestionDraft } from '@/lib/api/material';
 import { useTimeZone } from '@/lib/useTimeZone';
@@ -121,15 +122,27 @@ function StudyAiFlow({
   const generate = useGenerateMaterial();
   const addCards = useAddCardsToDeck();
   const saveQuestions = useSaveQuestions();
-  const startQuiz = useStartQuiz();
+  const startQuiz = useStartAttempt();
   // Fase 20: flashcards ou questões gerados de uma nota chegam prontos para revisar.
   const location = useLocation();
   const fromNote = (location.state as Partial<FromNoteState> | null)?.fromNote;
+  // Fase 27: "Novo questionário › com IA" chega com matéria, quantidade e dificuldade escolhidas.
+  const preset = (location.state as { quizPreset?: QuizPreset } | null)?.quizPreset;
 
   const [file, setFile] = useState<File | null>(null);
   const [analysis, setAnalysis] = useState<AnalyzeResult | null>(null);
   const [topics, setTopics] = useState<string[]>([]);
-  const [choice, setChoice] = useState<GenerateChoice>(DEFAULT_CHOICE);
+  const [choice, setChoice] = useState<GenerateChoice>(() =>
+    preset
+      ? {
+          ...DEFAULT_CHOICE,
+          flashcards: false,
+          questions: true,
+          questionCount: preset.count,
+          difficulty: preset.difficulty,
+        }
+      : DEFAULT_CHOICE,
+  );
   const [deckId, setDeckId] = useState('');
   const [result, setResult] = useState<GenerateResult | null>(fromNote ?? null);
   const [cards, setCards] = useState<Selectable<CardDraft>[]>(() =>
@@ -138,7 +151,8 @@ function StudyAiFlow({
   const [questions, setQuestions] = useState<Selectable<QuestionDraft>[]>(() =>
     fromNote ? selectAll(fromNote.questions) : [],
   );
-  const [savedIds, setSavedIds] = useState<string[] | null>(null);
+  // Questões salvas: o questionário que elas formam (Fase 27).
+  const [savedQuiz, setSavedQuiz] = useState<{ quizId: string | null } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
   const deck = useMemo(() => decks.data?.find((d) => d.id === deckId), [decks.data, deckId]);
@@ -150,7 +164,7 @@ function StudyAiFlow({
     setResult(null);
     setCards([]);
     setQuestions([]);
-    setSavedIds(null);
+    setSavedQuiz(null);
     setNotice(null);
     analyze.reset();
     generate.reset();
@@ -190,7 +204,7 @@ function StudyAiFlow({
           setResult(data);
           setCards(selectAll(data.flashcards));
           setQuestions(selectAll(data.questions));
-          setSavedIds(null);
+          setSavedQuiz(null);
           // O ticket vale uma vez: outra geração precisa de nova leitura.
           setAnalysis((a) => (a ? { ...a, ticket: '' } : a));
         },
@@ -219,17 +233,17 @@ function StudyAiFlow({
     );
   }
 
-  async function persistQuestions(): Promise<string[]> {
-    if (savedIds) return savedIds;
+  async function persistQuestions(): Promise<string | null> {
+    if (savedQuiz) return savedQuiz.quizId;
     const chosen = selectedItems(questions);
     const saved = await saveQuestions.mutateAsync({
       questions: questionsToSave(chosen, result?.sourceKind ?? 'PAGE'),
       materialName: result?.fileName || undefined,
-      subjectId: fromNote?.subjectId ?? deck?.subjectId,
+      subjectId: fromNote?.subjectId ?? preset?.subjectId ?? deck?.subjectId,
     });
-    const ids = saved.map((q) => q.id);
-    setSavedIds(ids);
-    return ids;
+    const quizId = saved[0]?.quizId ?? null;
+    setSavedQuiz({ quizId });
+    return quizId;
   }
 
   function onSaveQuestions() {
@@ -241,10 +255,12 @@ function StudyAiFlow({
 
   function onStartQuiz() {
     persistQuestions().then(
-      (ids) =>
-        startQuiz.mutate(ids, {
-          onSuccess: (attempt) => navigate(`/flashcards/quiz/${attempt.id}`),
-        }),
+      (quizId) => {
+        if (!quizId) return;
+        startQuiz.mutate(quizId, {
+          onSuccess: (attempt) => navigate(`/quizzes/${quizId}/play?attempt=${attempt.id}`),
+        });
+      },
       () => undefined,
     );
   }
@@ -308,12 +324,12 @@ function StudyAiFlow({
           questions={questions}
           onQuestions={(next) => {
             setQuestions(next);
-            setSavedIds(null);
+            setSavedQuiz(null);
           }}
           sourceLine={sourceLine}
           hasDeck={!!deckId}
           busy={addCards.isPending || saveQuestions.isPending || startQuiz.isPending}
-          saved={savedIds !== null}
+          saved={savedQuiz !== null}
           notice={notice}
           error={actionError}
           onAddCards={addToDeck}

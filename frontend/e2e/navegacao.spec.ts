@@ -8,6 +8,7 @@ const MENU_ROUTES = [
   { path: '/schedule', label: /horários/i },
   { path: '/deep-work', label: /deep work/i },
   { path: '/flashcards', label: /flashcards/i },
+  { path: '/quizzes', label: /questionários/i },
   { path: '/notebooks', label: /cadernos/i },
   { path: '/grades', label: /grade predictor|notas/i },
   { path: '/roadmaps', label: /roadmaps/i },

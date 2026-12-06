@@ -153,6 +153,7 @@ public class DataExportService {
         "aiMaterialTickets",
         "SELECT id, page_count, created_at, expires_at, used_at FROM ai_material_tickets"
             + " WHERE user_id = ? ORDER BY created_at");
+    QUERIES.put("quizzes", "SELECT * FROM quizzes WHERE user_id = ? ORDER BY created_at");
     QUERIES.put(
         "quizQuestions", "SELECT * FROM quiz_questions WHERE user_id = ? ORDER BY created_at");
     QUERIES.put(

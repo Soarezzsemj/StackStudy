@@ -95,6 +95,8 @@ const generated: GenerateResult = {
 const attempt: QuizAttempt = {
   id: 'att-1',
   createdAt: '2026-11-30T12:00:00Z',
+  quizId: 'z1',
+  elapsedSeconds: 0,
   total: 1,
   answered: 0,
   correct: 0,
@@ -114,6 +116,7 @@ const attempt: QuizAttempt = {
       ],
       answered: false,
       reported: false,
+      flagged: false,
     },
   ],
   byTopic: [],
@@ -129,9 +132,10 @@ function setup(handlers: Parameters<typeof mockApi>[0] = {}, accepted = true) {
     'POST /api/ai/material/analyze': () => jsonResponse(200, analysis),
     'POST /api/ai/material/generate': () => jsonResponse(200, generated),
     'POST /api/ai/material/cards': () => jsonResponse(201, { deckId: 'd1', created: 1 }),
-    'POST /api/ai/quiz/questions': () => jsonResponse(201, [{ id: 'q-1', correctOptionId: 'o-1' }]),
-    'POST /api/ai/quiz/attempts': () => jsonResponse(201, attempt),
-    'GET /api/ai/quiz/attempts/att-1': () => jsonResponse(200, attempt),
+    'POST /api/ai/quiz/questions': () =>
+      jsonResponse(201, [{ id: 'q-1', correctOptionId: 'o-1', quizId: 'z1' }]),
+    'POST /api/quizzes/z1/attempts': () => jsonResponse(201, attempt),
+    'GET /api/quizzes/attempts/att-1': () => jsonResponse(200, attempt),
     ...handlers,
   });
   renderWithProviders(routes, { initialEntries: ['/flashcards/ia'] });
@@ -233,7 +237,7 @@ describe('Estudo com IA', () => {
     expect(within(list).getByText('Fonte: aula.pdf · pág. 1')).toBeTruthy();
 
     await user.click(screen.getByRole('button', { name: 'Fazer questionário' }));
-    expect(await screen.findByText('Questão 1 de 1')).toBeTruthy();
+    expect(await screen.findByText('1 / 1')).toBeTruthy();
     const saved = JSON.parse(
       String(calls(fetchMock, 'POST', '/api/ai/quiz/questions')[0]![1]!.body),
     );
@@ -244,10 +248,8 @@ describe('Estudo com IA', () => {
       sourceNumber: 1,
       topic: 'Respiração celular',
     });
-    const started = JSON.parse(
-      String(calls(fetchMock, 'POST', '/api/ai/quiz/attempts')[0]![1]!.body),
-    );
-    expect(started.questionIds).toEqual(['q-1']);
+    // O questionário salvo (z1) é o que começa: uma tentativa nova, pela área de Questionários.
+    expect(calls(fetchMock, 'POST', '/api/quizzes/z1/attempts')).toHaveLength(1);
   });
 
   it('erro da IA aparece sem perder o material lido', async () => {

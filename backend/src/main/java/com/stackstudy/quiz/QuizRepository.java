@@ -35,16 +35,24 @@ class QuizRepository {
       String topic,
       Difficulty difficulty,
       SourceKind sourceKind,
-      int sourceNumber,
+      Integer sourceNumber,
       String materialName,
       Instant reportedAt,
-      Instant createdAt) {}
+      Instant createdAt,
+      UUID quizId) {}
 
   record OptionRow(UUID id, UUID questionId, int position, String text, boolean correct) {}
 
   record NewOption(UUID id, int position, String text, boolean correct) {}
 
-  record AttemptRow(UUID id, UUID retryOf, int total, Instant createdAt, Instant finishedAt) {}
+  record AttemptRow(
+      UUID id,
+      UUID retryOf,
+      int total,
+      Instant createdAt,
+      Instant finishedAt,
+      UUID quizId,
+      int elapsedSeconds) {}
 
   record ItemRow(
       UUID id,
@@ -53,7 +61,8 @@ class QuizRepository {
       String topic,
       UUID chosenOptionId,
       Boolean correct,
-      QuestionRow question) {}
+      QuestionRow question,
+      boolean flagged) {}
 
   record NewItem(UUID id, UUID questionId, int position, UUID[] optionOrder, String topic) {}
 
@@ -78,11 +87,11 @@ class QuizRepository {
     return n == null ? 0 : n;
   }
 
-  void insertQuestion(UUID userId, QuestionRow q, List<NewOption> options) {
+  void insertQuestion(UUID userId, QuestionRow q, List<NewOption> options, int position) {
     jdbc.update(
         "INSERT INTO quiz_questions (id, user_id, subject_id, topic, difficulty, statement,"
-            + " explanation, source_kind, source_number, material_name, created_at)"
-            + " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            + " explanation, source_kind, source_number, material_name, created_at, quiz_id, position)"
+            + " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         q.id(),
         userId,
         q.subjectId(),
@@ -90,10 +99,12 @@ class QuizRepository {
         q.difficulty().name(),
         q.statement(),
         q.explanation(),
-        q.sourceKind().name(),
+        q.sourceKind() == null ? null : q.sourceKind().name(),
         q.sourceNumber(),
         q.materialName(),
-        Timestamp.from(q.createdAt()));
+        Timestamp.from(q.createdAt()),
+        q.quizId(),
+        position);
     jdbc.batchUpdate(
         "INSERT INTO quiz_options (id, question_id, position, text, correct)"
             + " VALUES (?, ?, ?, ?, ?)",
@@ -173,12 +184,14 @@ class QuizRepository {
   // Tentativas
   // ---------------------------------------------------------------------------
 
-  void insertAttempt(UUID id, UUID userId, UUID retryOf, List<NewItem> items, Instant now) {
+  void insertAttempt(
+      UUID id, UUID userId, UUID quizId, UUID retryOf, List<NewItem> items, Instant now) {
     jdbc.update(
-        "INSERT INTO quiz_attempts (id, user_id, retry_of, total, created_at)"
-            + " VALUES (?, ?, ?, ?, ?)",
+        "INSERT INTO quiz_attempts (id, user_id, quiz_id, retry_of, total, created_at)"
+            + " VALUES (?, ?, ?, ?, ?, ?)",
         id,
         userId,
+        quizId,
         retryOf,
         items.size(),
         Timestamp.from(now));
@@ -219,7 +232,7 @@ class QuizRepository {
   List<ItemRow> findItems(UUID attemptId) {
     return jdbc.query(
         "SELECT i.id AS item_id, i.position AS item_position, i.option_order, i.topic AS item_topic,"
-            + " i.chosen_option_id, i.correct AS item_correct, q.*"
+            + " i.chosen_option_id, i.correct AS item_correct, i.flagged AS item_flagged, q.*"
             + " FROM quiz_attempt_items i JOIN quiz_questions q ON q.id = i.question_id"
             + " WHERE i.attempt_id = ? ORDER BY i.position",
         (rs, n) -> {
@@ -236,7 +249,8 @@ class QuizRepository {
               rs.getString("item_topic"),
               rs.getObject("chosen_option_id", UUID.class),
               correct == null ? null : (Boolean) correct,
-              question(rs, ""));
+              question(rs, ""),
+              rs.getBoolean("item_flagged"));
         },
         attemptId);
   }
@@ -263,6 +277,31 @@ class QuizRepository {
         Timestamp.from(now),
         attemptId,
         attemptId);
+  }
+
+  /** Termina a tentativa mesmo com questões em branco (idempotente). */
+  void finish(UUID attemptId, Instant now) {
+    jdbc.update(
+        "UPDATE quiz_attempts SET finished_at = ? WHERE id = ? AND finished_at IS NULL",
+        Timestamp.from(now),
+        attemptId);
+  }
+
+  /** Guarda o maior tempo já informado (a tela soma entre retomadas). */
+  void touchElapsed(UUID attemptId, int seconds) {
+    jdbc.update(
+        "UPDATE quiz_attempts SET elapsed_seconds = GREATEST(elapsed_seconds, ?) WHERE id = ?",
+        seconds,
+        attemptId);
+  }
+
+  boolean setFlag(UUID itemId, UUID attemptId, boolean flagged) {
+    return jdbc.update(
+            "UPDATE quiz_attempt_items SET flagged = ? WHERE id = ? AND attempt_id = ?",
+            flagged,
+            itemId,
+            attemptId)
+        == 1;
   }
 
   List<AttemptCounts> listAttempts(UUID userId, int limit, int offset) {
@@ -294,7 +333,7 @@ class QuizRepository {
         "SELECT min(i.topic) AS topic, count(*) AS answers,"
             + " count(*) FILTER (WHERE i.correct) AS correct_count"
             + " FROM quiz_attempt_items i JOIN quiz_attempts a ON a.id = i.attempt_id"
-            + " WHERE a.user_id = ? AND i.chosen_option_id IS NOT NULL"
+            + " WHERE a.user_id = ? AND i.chosen_option_id IS NOT NULL AND i.topic <> ''"
             + " GROUP BY lower(i.topic) ORDER BY count(*) DESC, min(i.topic)",
         (rs, i) ->
             new TopicRow(rs.getString("topic"), rs.getInt("answers"), rs.getInt("correct_count")),
@@ -330,7 +369,7 @@ class QuizRepository {
             + " FROM quiz_attempt_items i"
             + " JOIN quiz_attempts a ON a.id = i.attempt_id"
             + " JOIN quiz_questions q ON q.id = i.question_id AND q.user_id = a.user_id"
-            + " WHERE a.user_id = ? AND i.chosen_option_id IS NOT NULL"
+            + " WHERE a.user_id = ? AND i.chosen_option_id IS NOT NULL AND i.topic <> ''"
             + " GROUP BY q.subject_id, lower(i.topic)"
             + " HAVING count(*) >= ? AND count(*) FILTER (WHERE i.correct) < count(*))"
             + " SELECT t.*, s.name AS subject_name, s.color AS subject_color,"
@@ -423,7 +462,7 @@ class QuizRepository {
             + " count(i.id) FILTER (WHERE i.chosen_option_id IS NOT NULL) AS answers,"
             + " count(i.id) FILTER (WHERE i.correct) AS correct_count"
             + " FROM quiz_questions q LEFT JOIN quiz_attempt_items i ON i.question_id = q.id"
-            + " WHERE q.user_id = ? AND q.subject_id = ?"
+            + " WHERE q.user_id = ? AND q.subject_id = ? AND q.topic <> ''"
             + " GROUP BY lower(q.topic) ORDER BY min(q.created_at), min(q.topic) LIMIT ?",
         (rs, i) ->
             new SubjectTopicRow(
@@ -431,6 +470,216 @@ class QuizRepository {
         userId,
         subjectId,
         limit);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Questionários (Fase 27)
+  // ---------------------------------------------------------------------------
+
+  record QuizRow(
+      UUID id,
+      UUID subjectId,
+      String subjectName,
+      String subjectColor,
+      String title,
+      String origin,
+      Instant createdAt,
+      int questionCount) {}
+
+  record LastRow(UUID quizId, UUID attemptId, Instant finishedAt, int total, int correct) {}
+
+  record MonthRow(int answered, int correct) {}
+
+  void insertQuiz(UUID id, UUID userId, UUID subjectId, String title, String origin, Instant now) {
+    jdbc.update(
+        "INSERT INTO quizzes (id, user_id, subject_id, title, origin, created_at)"
+            + " VALUES (?, ?, ?, ?, ?, ?)",
+        id,
+        userId,
+        subjectId,
+        title,
+        origin,
+        Timestamp.from(now));
+  }
+
+  private static final String QUIZ_SELECT =
+      "SELECT z.id, z.subject_id, z.title, z.origin, z.created_at, s.name AS subject_name,"
+          + " s.color AS subject_color,"
+          + " (SELECT count(*) FROM quiz_questions q WHERE q.quiz_id = z.id) AS question_count"
+          + " FROM quizzes z LEFT JOIN subjects s ON s.id = z.subject_id";
+
+  private static QuizRow quizRow(ResultSet rs) throws SQLException {
+    return new QuizRow(
+        rs.getObject("id", UUID.class),
+        rs.getObject("subject_id", UUID.class),
+        rs.getString("subject_name"),
+        rs.getString("subject_color"),
+        rs.getString("title"),
+        rs.getString("origin"),
+        rs.getTimestamp("created_at").toInstant(),
+        rs.getInt("question_count"));
+  }
+
+  /** Questionários do usuário, do mais novo ao mais antigo; {@code subjectId} nulo = todos. */
+  List<QuizRow> listQuizzes(UUID userId, UUID subjectId) {
+    return jdbc.query(
+        QUIZ_SELECT
+            + " WHERE z.user_id = ? AND (?::uuid IS NULL OR z.subject_id = ?::uuid)"
+            + " ORDER BY z.created_at DESC, z.id",
+        (rs, i) -> quizRow(rs),
+        userId,
+        subjectId,
+        subjectId);
+  }
+
+  Optional<QuizRow> findQuiz(UUID id, UUID userId) {
+    return jdbc
+        .query(
+            QUIZ_SELECT + " WHERE z.id = ? AND z.user_id = ?", (rs, i) -> quizRow(rs), id, userId)
+        .stream()
+        .findFirst();
+  }
+
+  /** Última tentativa terminada de cada questionário (uma consulta para a lista toda). */
+  Map<UUID, LastRow> lastAttempts(UUID userId, Collection<UUID> quizIds) {
+    Map<UUID, LastRow> out = new LinkedHashMap<>();
+    if (quizIds.isEmpty()) {
+      return out;
+    }
+    jdbc.query(
+        con -> {
+          PreparedStatement ps =
+              con.prepareStatement(
+                  "SELECT DISTINCT ON (a.quiz_id) a.quiz_id, a.id, a.finished_at, a.total,"
+                      + " (SELECT count(*) FROM quiz_attempt_items i WHERE i.attempt_id = a.id"
+                      + " AND i.correct) AS correct_count"
+                      + " FROM quiz_attempts a WHERE a.user_id = ? AND a.quiz_id = ANY(?)"
+                      + " AND a.finished_at IS NOT NULL"
+                      + " ORDER BY a.quiz_id, a.finished_at DESC, a.id");
+          ps.setObject(1, userId);
+          ps.setArray(2, con.createArrayOf("uuid", quizIds.toArray()));
+          return ps;
+        },
+        rs -> {
+          LastRow r =
+              new LastRow(
+                  rs.getObject("quiz_id", UUID.class),
+                  rs.getObject("id", UUID.class),
+                  rs.getTimestamp("finished_at").toInstant(),
+                  rs.getInt("total"),
+                  rs.getInt("correct_count"));
+          out.put(r.quizId(), r);
+        });
+    return out;
+  }
+
+  /** Tentativa em andamento (a mais recente) de cada questionário. */
+  Map<UUID, UUID> inProgress(UUID userId, Collection<UUID> quizIds) {
+    Map<UUID, UUID> out = new LinkedHashMap<>();
+    if (quizIds.isEmpty()) {
+      return out;
+    }
+    jdbc.query(
+        con -> {
+          PreparedStatement ps =
+              con.prepareStatement(
+                  "SELECT DISTINCT ON (quiz_id) quiz_id, id FROM quiz_attempts"
+                      + " WHERE user_id = ? AND quiz_id = ANY(?) AND finished_at IS NULL"
+                      + " ORDER BY quiz_id, created_at DESC, id");
+          ps.setObject(1, userId);
+          ps.setArray(2, con.createArrayOf("uuid", quizIds.toArray()));
+          return ps;
+        },
+        rs -> {
+          out.put(rs.getObject("quiz_id", UUID.class), rs.getObject("id", UUID.class));
+        });
+    return out;
+  }
+
+  /** Questões do questionário na ordem dele (do usuário; de outro, nada volta). */
+  List<QuestionRow> questionsOfQuiz(UUID userId, UUID quizId) {
+    return jdbc.query(
+        "SELECT * FROM quiz_questions WHERE user_id = ? AND quiz_id = ?"
+            + " ORDER BY position, created_at, id",
+        (rs, i) -> question(rs, ""),
+        userId,
+        quizId);
+  }
+
+  /** Respostas e acertos dadas no intervalo (números do topo da lista). */
+  MonthRow answersBetween(UUID userId, Instant from, Instant to) {
+    return jdbc.queryForObject(
+        "SELECT count(*) AS answered, count(*) FILTER (WHERE i.correct) AS correct_count"
+            + " FROM quiz_attempt_items i JOIN quiz_attempts a ON a.id = i.attempt_id"
+            + " WHERE a.user_id = ? AND i.answered_at >= ? AND i.answered_at < ?",
+        (rs, i) -> new MonthRow(rs.getInt("answered"), rs.getInt("correct_count")),
+        userId,
+        Timestamp.from(from),
+        Timestamp.from(to));
+  }
+
+  /** Questões cuja resposta mais recente foi errada (as que valem revisar), mais novas antes. */
+  List<QuestionRow> wrongQuestions(UUID userId, int limit) {
+    return jdbc.query(
+        "SELECT q.* FROM quiz_questions q JOIN ("
+            + " SELECT DISTINCT ON (i.question_id) i.question_id, i.correct, i.answered_at"
+            + " FROM quiz_attempt_items i JOIN quiz_attempts a ON a.id = i.attempt_id"
+            + " WHERE a.user_id = ? AND i.answered_at IS NOT NULL"
+            + " ORDER BY i.question_id, i.answered_at DESC) lq ON lq.question_id = q.id"
+            + " WHERE q.user_id = ? AND lq.correct = false"
+            + " ORDER BY lq.answered_at DESC, q.id LIMIT ?",
+        (rs, i) -> question(rs, ""),
+        userId,
+        userId,
+        limit);
+  }
+
+  int countWrongQuestions(UUID userId) {
+    Integer n =
+        jdbc.queryForObject(
+            "SELECT count(*) FROM (SELECT DISTINCT ON (i.question_id) i.correct"
+                + " FROM quiz_attempt_items i JOIN quiz_attempts a ON a.id = i.attempt_id"
+                + " WHERE a.user_id = ? AND i.answered_at IS NOT NULL"
+                + " ORDER BY i.question_id, i.answered_at DESC) x WHERE x.correct = false",
+            Integer.class,
+            userId);
+    return n == null ? 0 : n;
+  }
+
+  /** Histórico de tentativas de um questionário (do mais novo ao mais antigo). */
+  List<AttemptCounts> attemptsOfQuiz(UUID userId, UUID quizId, int limit) {
+    return jdbc.query(
+        "SELECT a.*,"
+            + " (SELECT count(*) FROM quiz_attempt_items i WHERE i.attempt_id = a.id"
+            + " AND i.chosen_option_id IS NOT NULL) AS answered,"
+            + " (SELECT count(*) FROM quiz_attempt_items i WHERE i.attempt_id = a.id"
+            + " AND i.correct) AS correct_count"
+            + " FROM quiz_attempts a WHERE a.user_id = ? AND a.quiz_id = ?"
+            + " ORDER BY a.created_at DESC, a.id LIMIT ?",
+        (rs, i) ->
+            new AttemptCounts(attempt(rs), rs.getInt("answered"), rs.getInt("correct_count")),
+        userId,
+        quizId,
+        limit);
+  }
+
+  /** Nota (acertos e total) da tentativa completa anterior do mesmo questionário, se houver. */
+  Optional<int[]> previousScore(UUID userId, UUID quizId, UUID attemptId, Instant before) {
+    return jdbc
+        .query(
+            "SELECT a.total,"
+                + " (SELECT count(*) FROM quiz_attempt_items i WHERE i.attempt_id = a.id"
+                + " AND i.correct) AS correct_count"
+                + " FROM quiz_attempts a WHERE a.user_id = ? AND a.quiz_id = ? AND a.id <> ?"
+                + " AND a.retry_of IS NULL AND a.finished_at IS NOT NULL AND a.created_at <= ?"
+                + " ORDER BY a.created_at DESC LIMIT 1",
+            (rs, i) -> new int[] {rs.getInt("correct_count"), rs.getInt("total")},
+            userId,
+            quizId,
+            attemptId,
+            Timestamp.from(before))
+        .stream()
+        .findFirst();
   }
 
   // ---------------------------------------------------------------------------
@@ -444,11 +693,16 @@ class QuizRepository {
         rs.getObject("retry_of", UUID.class),
         rs.getInt("total"),
         rs.getTimestamp("created_at").toInstant(),
-        finished == null ? null : finished.toInstant());
+        finished == null ? null : finished.toInstant(),
+        rs.getObject("quiz_id", UUID.class),
+        rs.getInt("elapsed_seconds"));
   }
 
   private static QuestionRow question(ResultSet rs, String prefix) throws SQLException {
     Timestamp reported = rs.getTimestamp(prefix + "reported_at");
+    String kind = rs.getString(prefix + "source_kind");
+    int number = rs.getInt(prefix + "source_number");
+    boolean noNumber = rs.wasNull();
     return new QuestionRow(
         rs.getObject(prefix + "id", UUID.class),
         rs.getObject(prefix + "subject_id", UUID.class),
@@ -456,10 +710,11 @@ class QuizRepository {
         rs.getString(prefix + "explanation"),
         rs.getString(prefix + "topic"),
         Difficulty.valueOf(rs.getString(prefix + "difficulty")),
-        SourceKind.valueOf(rs.getString(prefix + "source_kind")),
-        rs.getInt(prefix + "source_number"),
+        kind == null ? null : SourceKind.valueOf(kind),
+        noNumber ? null : number,
         rs.getString(prefix + "material_name"),
         reported == null ? null : reported.toInstant(),
-        rs.getTimestamp(prefix + "created_at").toInstant());
+        rs.getTimestamp(prefix + "created_at").toInstant(),
+        rs.getObject(prefix + "quiz_id", UUID.class));
   }
 }

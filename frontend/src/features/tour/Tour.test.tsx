@@ -110,13 +110,13 @@ describe('tour guiado', () => {
     expect(await welcome()).toBeInTheDocument();
   });
 
-  it('percorre os 21 passos com as setas e "Concluir" grava COMPLETED', async () => {
+  it('percorre os 23 passos com as setas e "Concluir" grava COMPLETED', async () => {
     const user = userEvent.setup();
     openApp();
     await start(user);
     const first = await step('Cockpit');
     expect(first).toHaveAttribute('aria-modal', 'true');
-    expect(within(first).getByText(/Passo 1 de 21 · O que é/)).toBeInTheDocument();
+    expect(within(first).getByText(/Passo 1 de 23 · O que é/)).toBeInTheDocument();
     expect(await screen.findByTestId('tour-spotlight')).toBeInTheDocument();
 
     for (const name of [
@@ -132,7 +132,7 @@ describe('tour guiado', () => {
     }
     await user.keyboard('{ArrowLeft}');
     expect(await step('The Stack')).toBeInTheDocument();
-    for (let i = 6; i < 21; i++) await user.keyboard('{ArrowRight}');
+    for (let i = 6; i < 23; i++) await user.keyboard('{ArrowRight}');
     expect(await step('Salas de estudo: como usar')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Terminar' }));
 
@@ -176,7 +176,7 @@ describe('tour guiado', () => {
     openApp({}, { cockpit: setUp });
     await start(user);
     const first = await step('Cockpit');
-    expect(within(first).getByText(/Passo 1 de 20 ·/)).toBeInTheDocument();
+    expect(within(first).getByText(/Passo 1 de 22 ·/)).toBeInTheDocument();
     await user.keyboard('{ArrowRight}{ArrowRight}');
     await step('Bloco: Prazos');
     await user.keyboard('{ArrowRight}');
@@ -191,7 +191,7 @@ describe('tour guiado', () => {
     document.querySelector('[data-tour="cockpit-today"]')?.removeAttribute('data-tour');
     await user.keyboard('{ArrowRight}');
     expect(await step('Bloco: Prazos')).toBeInTheDocument();
-    expect(screen.getByText(/Passo 2 de 20 ·/)).toBeInTheDocument();
+    expect(screen.getByText(/Passo 2 de 22 ·/)).toBeInTheDocument();
   });
 
   it('"Refazer tour" no Perfil reabre no Cockpit sem desfazer o COMPLETED', async () => {
@@ -227,7 +227,7 @@ describe('passos do tour', () => {
   it('só fala de IA com a IA ligada, sempre com 3 ou 4 itens por tela', () => {
     for (const aiEnabled of [false, true]) {
       const steps = tourSteps({ aiEnabled });
-      expect(steps).toHaveLength(21);
+      expect(steps).toHaveLength(23);
       for (const s of steps.filter((x) => x.items.length > 0)) {
         expect(s.items.length).toBeGreaterThanOrEqual(3);
         expect(s.items.length).toBeLessThanOrEqual(4);
