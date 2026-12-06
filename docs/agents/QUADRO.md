@@ -20,7 +20,7 @@ Legenda de status: A FAZER | EM ANDAMENTO (agente) | PRONTO PARA REVISÃO | REVI
 |---|---|---|---|---|---|
 | 1 | **QA com Playwright: suíte completa (PRIORIDADE)** | Implementador (com Codex rodando a suíte) | PRONTO PARA REVISÃO | base pronta | Fase A completa: 110 passaram, 0 falharam, 31 ignorados (fixme das Fases 27/29/30) nos 5 viewports; relatório em `docs/agents/relatorios/qa/2026-12-06.md`. Fase B (backend local) segue pendente, só quando o humano pedir. Codex: rodar `npx playwright test` e `npm test` e revisar o diff |
 | 2 | Corrigir CI do front (npm audit) | Implementador | PRONTO PARA REVISÃO | — | Inclui as 11 vulnerabilidades (3 críticas); QA valida depois |
-| 3 | Retry do Gemini em 503/429 e log do status HTTP | Implementador | A FAZER | — | QA valida com a API simulada |
+| 3 | Retry do Gemini em 503/429 e log do status HTTP | Implementador | PRONTO PARA REVISÃO | — | QA valida com a API simulada |
 | 4 | Fase 27: Questionários como área própria | Implementador | A FAZER | 1, 2 | QA escreve o teste do fluxo de questionários |
 | 5 | Fase 29: Sino de avisos | Implementador | A FAZER | 4 | QA valida o sino e os avisos |
 | 6 | Fase 30: Timer de foco persistente | Implementador | A FAZER | 5 | QA valida o chip entre telas |
@@ -32,6 +32,8 @@ Já concluídas: Fases 24, 25, 26, 28, textos legais e a base do Playwright (con
 
 ## Dúvidas para o humano
 (agentes escrevem aqui em vez de supor)
+
+- **Tarefa 3, revisão do Codex (2026-12-06): NÃO PASSOU.** 248 unitários ok, spotless ok; `mvn verify` completo NÃO rodou (daemon do Docker indisponível; 45 testes Testcontainers com erro só por isso). Achados: (1) média, 5xx fora 503 → `AI_BUSY` em vez de `AI_UNAVAILABLE`: **mantido de propósito**, é o comportamento já documentado no CLAUDE.md ("cheia só quando esperar resolve: 429, 5xx, rede, 408") e o prompt da tarefa dizia "como já é hoje"; (2) média, 408 classificado TIMEOUT mas não repete: devolvido ao Implementador; (3) média, estouro do orçamento total quando o sleep passa do fim (`remainingMs<=0` usa o `request.timeout` inteiro): devolvido ao Implementador. Devolução única feita; **reconferência do Codex: PASSOU** (GeminiProviderTest 20/20, unitários 251/251, spotless ok, 408 e orçamento corrigidos). Achado baixo de documentação, sem devolver: o CLAUDE.md diz que 5xx viram `AI_BUSY` mas o resumo novo diz `AI_UNAVAILABLE` para "o resto"; o código mantém `AI_BUSY` em todo 5xx (decidido). Vale uma linha de ajuste no CLAUDE.md. **Pendência sua**: rodar `./mvnw verify` com Docker ligado (ou deixar o CI fazer) antes do push.
 
 - **Tarefa 2, revisão do Codex (2026-12-06): PASSOU.** Audit 0 vulnerabilidades (prod, nível high); lint/typecheck/build ok; Vitest 526/526; Playwright 110 ok/0 falhas/31 ignorados; redirects e idioma ok. Sobram só vulns de devDependencies (vitest/tinypool, minimatch; Decisão 68). Aviso baixo, pré-existente a conferir: build avisa chunk > 500 kB e LegalPage com import estático e dinâmico ao mesmo tempo.
 

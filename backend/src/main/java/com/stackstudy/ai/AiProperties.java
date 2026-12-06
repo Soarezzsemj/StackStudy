@@ -80,7 +80,8 @@ public record AiProperties(
    * {@code apiKey}: {@code GEMINI_API_KEY} (projeto do nível gratuito); {@code paidApiKey}: {@code
    * GEMINI_PAID_API_KEY} (projeto com faturamento, para quem paga). Vazia = provedor indisponível.
    */
-  public record Gemini(String apiKey, String paidApiKey, @NotBlank String baseUrl) {
+  public record Gemini(
+      String apiKey, String paidApiKey, @NotBlank String baseUrl, @Valid @NotNull Retry retry) {
 
     /** Nunca imprime as chaves (o record padrão imprimiria). */
     @Override
@@ -88,6 +89,19 @@ public record AiProperties(
       return "Gemini[baseUrl=" + baseUrl + ", apiKey=***, paidApiKey=***]";
     }
   }
+
+  /**
+   * Nova tentativa do Gemini só para 429, 503 e falha de rede/tempo. {@code maxAttempts}: chamadas
+   * no total (1 = sem repetir); espera = {@code initialDelay} dobrando a cada tentativa (teto
+   * {@code maxDelay}) mais um aleatório de até {@code jitter}; {@code Retry-After} vale no lugar da
+   * espera calculada. {@code totalBudget}: tempo máximo de todas as tentativas e esperas juntas.
+   */
+  public record Retry(
+      @Min(1) int maxAttempts,
+      @NotNull Duration initialDelay,
+      @NotNull Duration maxDelay,
+      @NotNull Duration jitter,
+      @NotNull Duration totalBudget) {}
 
   public AiProperties {
     allowedEmails =

@@ -342,3 +342,11 @@ stackstudy:
       api-key: ${GEMINI_API_KEY:}
       paid-api-key: ${GEMINI_PAID_API_KEY:}
       base-url: ${GEMINI_BASE_URL:https://generativelanguage.googleapis.com/v1beta}
+      # Nova tentativa só para 429/503 e rede/tempo (400, 401, 403 e 404 falham na hora).
+      # Espera 1 s, 2 s, 4 s... (teto max-delay) + aleatório; Retry-After manda se couber no total.
+      retry:
+        max-attempts: ${AI_GEMINI_RETRY_MAX_ATTEMPTS:3}
+        initial-delay: ${AI_GEMINI_RETRY_INITIAL_DELAY:PT1S}
+        max-delay: ${AI_GEMINI_RETRY_MAX_DELAY:PT8S}
+        jitter: ${AI_GEMINI_RETRY_JITTER:PT0.25S}
+        total-budget: ${AI_GEMINI_RETRY_TOTAL_BUDGET:PT40S}

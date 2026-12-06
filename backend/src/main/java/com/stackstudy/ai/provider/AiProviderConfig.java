@@ -33,7 +33,8 @@ public class AiProviderConfig {
         properties.gemini().baseUrl(),
         false,
         aiHttpClient,
-        json);
+        json,
+        properties.gemini().retry());
   }
 
   /** Projeto do Gemini COM faturamento (nível pago): obrigatório para STUDENT e PRO. */
@@ -46,7 +47,8 @@ public class AiProviderConfig {
         properties.gemini().baseUrl(),
         true,
         aiHttpClient,
-        json);
+        json,
+        properties.gemini().retry());
   }
 
   @Bean

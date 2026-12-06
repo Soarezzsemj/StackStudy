@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.stackstudy.ai.AiKind;
+import com.stackstudy.ai.AiProperties.Retry;
 import com.stackstudy.ai.FlashcardDraftTask;
 import com.stackstudy.ai.provider.AiProvider.AiRequest;
 import com.stackstudy.ai.provider.AiProvider.AiResponse;
@@ -17,18 +18,28 @@ import java.net.InetSocketAddress;
 import java.net.http.HttpClient;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 
 /**
  * Gemini contra um servidor HTTP local (nenhuma chamada ao Google): formato do pedido, chave só no
  * cabeçalho, leitura da resposta e tradução dos erros. Nenhuma mensagem leva a chave ou o texto.
  */
+@ExtendWith(OutputCaptureExtension.class)
 class GeminiProviderTest {
 
   static final String KEY = "test-key-NOT-REAL-9f8e7d";
+  static final String OK_REPLY =
+      "{\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"{}\"}]},\"finishReason\":\"STOP\"}],"
+          + "\"usageMetadata\":{\"promptTokenCount\":1,\"candidatesTokenCount\":1}}";
 
   final ObjectMapper json = new ObjectMapper();
   HttpServer server;
@@ -39,6 +50,12 @@ class GeminiProviderTest {
   volatile int status = 200;
   volatile String reply = "{}";
   volatile long delayMs = 0;
+
+  /** Se preenchida, cada chamada usa o próximo status (o último se repete). */
+  volatile List<Integer> script = List.of();
+
+  volatile String retryAfter = null;
+  final AtomicInteger calls = new AtomicInteger();
 
   @BeforeEach
   void start() throws IOException {
@@ -57,8 +74,14 @@ class GeminiProviderTest {
               Thread.currentThread().interrupt();
             }
           }
-          byte[] out = reply.getBytes(StandardCharsets.UTF_8);
-          exchange.sendResponseHeaders(status, out.length);
+          int n = calls.getAndIncrement();
+          int code = script.isEmpty() ? status : script.get(Math.min(n, script.size() - 1));
+          if (retryAfter != null && code >= 400) {
+            exchange.getResponseHeaders().add("Retry-After", retryAfter);
+          }
+          String payload = code >= 200 && code < 300 && !script.isEmpty() ? OK_REPLY : reply;
+          byte[] out = payload.getBytes(StandardCharsets.UTF_8);
+          exchange.sendResponseHeaders(code, out.length);
           try (OutputStream os = exchange.getResponseBody()) {
             os.write(out);
           } catch (IOException ignored) {
@@ -274,5 +297,203 @@ class GeminiProviderTest {
         .isInstanceOfSatisfying(
             AiProviderException.class, ex -> assertThat(ex.reason()).isEqualTo(Reason.UNAVAILABLE));
     assertThat(path.get()).isNull();
+  }
+
+  // ---- Nova tentativa (429/503/rede), com espera simulada ----
+
+  static Retry retry(int attempts, long totalBudgetMs) {
+    return new Retry(
+        attempts,
+        Duration.ofMillis(1000),
+        Duration.ofMillis(8000),
+        Duration.ZERO,
+        Duration.ofMillis(totalBudgetMs));
+  }
+
+  GeminiProvider retrying(Retry retry, List<Long> sleeps) {
+    return new GeminiProvider(
+        "gemini",
+        KEY,
+        "http://127.0.0.1:" + server.getAddress().getPort() + "/v1beta/",
+        false,
+        HttpClient.newHttpClient(),
+        json,
+        retry,
+        sleeps::add);
+  }
+
+  @Test
+  void succeedsOnTheSecondAttemptAfter503(CapturedOutput output) {
+    script = List.of(503, 200);
+    reply = googleError(503, "UNAVAILABLE", null);
+    List<Long> sleeps = new ArrayList<>();
+
+    AiResponse response =
+        retrying(retry(3, 40_000), sleeps).generate(request(Duration.ofSeconds(5)));
+
+    assertThat(response.content()).isEqualTo("{}");
+    assertThat(calls.get()).isEqualTo(2);
+    assertThat(sleeps).containsExactly(1000L);
+    assertThat(output.getAll())
+        .contains("gemini_attempt op=FLASHCARDS model=gemini-3.5-flash-lite tier=free attempt=1/3")
+        .contains("httpStatus=503")
+        .contains("result=OK_AFTER_RETRY")
+        .doesNotContain(KEY)
+        .doesNotContain("SECRETO");
+  }
+
+  @Test
+  void backoffGrowsAndExhaustsAfterTheMaxAttempts(CapturedOutput output) {
+    script = List.of(503);
+    reply = googleError(503, "UNAVAILABLE", null);
+    List<Long> sleeps = new ArrayList<>();
+
+    assertThatThrownBy(
+            () -> retrying(retry(3, 40_000), sleeps).generate(request(Duration.ofSeconds(5))))
+        .isInstanceOfSatisfying(
+            AiProviderException.class,
+            ex -> {
+              assertThat(ex.reason()).isEqualTo(Reason.BUSY);
+              assertThat(ex.httpStatus()).isEqualTo(503);
+            });
+
+    assertThat(calls.get()).isEqualTo(3);
+    assertThat(sleeps).containsExactly(1000L, 2000L);
+    assertThat(output.getAll())
+        .contains("attempt=3/3")
+        .contains("result=EXHAUSTED")
+        .contains("ERROR")
+        .doesNotContain(KEY)
+        .doesNotContain("SECRETO");
+  }
+
+  @Test
+  void retryAfterIsRespectedWhenItFitsTheBudget() {
+    script = List.of(429, 200);
+    reply = googleError(429, "RESOURCE_EXHAUSTED", null);
+    retryAfter = "3";
+    List<Long> sleeps = new ArrayList<>();
+
+    retrying(retry(3, 40_000), sleeps).generate(request(Duration.ofSeconds(5)));
+
+    assertThat(sleeps).containsExactly(3000L);
+    assertThat(calls.get()).isEqualTo(2);
+  }
+
+  @Test
+  void retryAfterBeyondTheTotalBudgetFailsAtOnce() {
+    script = List.of(429);
+    reply = googleError(429, "RESOURCE_EXHAUSTED", null);
+    retryAfter = "120";
+    List<Long> sleeps = new ArrayList<>();
+
+    assertThatThrownBy(
+            () -> retrying(retry(3, 10_000), sleeps).generate(request(Duration.ofSeconds(5))))
+        .isInstanceOfSatisfying(
+            AiProviderException.class, ex -> assertThat(ex.reason()).isEqualTo(Reason.BUSY));
+
+    assertThat(calls.get()).isEqualTo(1);
+    assertThat(sleeps).isEmpty();
+  }
+
+  @Test
+  void clientErrorsAreNeverRetried() {
+    for (int code : new int[] {400, 401, 403, 404, 500, 504}) {
+      calls.set(0);
+      script = List.of(code);
+      reply = googleError(code, "INVALID_ARGUMENT", null);
+      List<Long> sleeps = new ArrayList<>();
+      assertThatThrownBy(
+              () -> retrying(retry(3, 40_000), sleeps).generate(request(Duration.ofSeconds(5))))
+          .isInstanceOf(AiProviderException.class);
+      assertThat(calls.get()).as("calls for %s", code).isEqualTo(1);
+      assertThat(sleeps).isEmpty();
+    }
+  }
+
+  @Test
+  void timeoutIsRetriedWithinTheTotalBudget() {
+    delayMs = 1500;
+    script = List.of(200);
+    List<Long> sleeps = new ArrayList<>();
+
+    assertThatThrownBy(
+            () -> retrying(retry(2, 40_000), sleeps).generate(request(Duration.ofMillis(200))))
+        .isInstanceOfSatisfying(
+            AiProviderException.class, ex -> assertThat(ex.reason()).isEqualTo(Reason.TIMEOUT));
+
+    assertThat(sleeps).hasSize(1);
+  }
+
+  @Test
+  void logsNeverCarryTheKeyThePromptOrTheMaterial(CapturedOutput output) {
+    script = List.of(429, 503, 400);
+    reply = googleError(400, "INVALID_ARGUMENT", "API_KEY_INVALID");
+    assertThatThrownBy(
+            () ->
+                retrying(retry(3, 40_000), new ArrayList<>())
+                    .generate(request(Duration.ofSeconds(5))))
+        .isInstanceOf(AiProviderException.class);
+    assertThat(output.getAll())
+        .contains("httpStatus=400")
+        .contains("retry=no_not_retryable")
+        .doesNotContain(KEY)
+        .doesNotContain("SECRETO")
+        .doesNotContain("INSTRUCOES")
+        .doesNotContain("models/x");
+  }
+
+  @Test
+  void status408IsRetriedLikeATimeout() {
+    script = List.of(408, 200);
+    reply = "";
+    List<Long> sleeps = new ArrayList<>();
+
+    AiResponse response =
+        retrying(retry(3, 40_000), sleeps).generate(request(Duration.ofSeconds(5)));
+
+    assertThat(response.content()).isEqualTo("{}");
+    assertThat(calls.get()).isEqualTo(2);
+    assertThat(sleeps).containsExactly(1000L);
+  }
+
+  @Test
+  void sleepThatConsumesTheBudgetExhaustsInsteadOfCallingAgain() {
+    script = List.of(503);
+    reply = googleError(503, "UNAVAILABLE", null);
+    // Orçamento de 1,5 s: a espera de 1 s cabe, mas o "sleep" simulado gasta 2 s de verdade.
+    GeminiProvider slow =
+        new GeminiProvider(
+            "gemini",
+            KEY,
+            "http://127.0.0.1:" + server.getAddress().getPort() + "/v1beta/",
+            false,
+            HttpClient.newHttpClient(),
+            json,
+            retry(3, 1_500),
+            millis -> Thread.sleep(2_000));
+
+    assertThatThrownBy(() -> slow.generate(request(Duration.ofSeconds(5))))
+        .isInstanceOfSatisfying(
+            AiProviderException.class,
+            ex -> {
+              assertThat(ex.reason()).isEqualTo(Reason.BUSY);
+              assertThat(ex.httpStatus()).isEqualTo(503);
+            });
+    assertThat(calls.get()).isEqualTo(1);
+  }
+
+  @Test
+  void eachSendIsCappedToWhatIsLeftOfTheBudget() {
+    // Resposta de 1,5 s com orçamento de 600 ms: o envio é cortado no que resta, não em 5 s.
+    delayMs = 1500;
+    script = List.of(200);
+    long t0 = System.nanoTime();
+    assertThatThrownBy(
+            () ->
+                retrying(retry(3, 600), new ArrayList<>()).generate(request(Duration.ofSeconds(5))))
+        .isInstanceOfSatisfying(
+            AiProviderException.class, ex -> assertThat(ex.reason()).isEqualTo(Reason.TIMEOUT));
+    assertThat((System.nanoTime() - t0) / 1_000_000).isLessThan(1_400);
   }
 }

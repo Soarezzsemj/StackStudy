@@ -438,6 +438,19 @@ rascunho não salvo) e, na Fase 19, `MaterialTopicsTask` e `MaterialGenerationTa
   (`AiPeriod`, puro). O teto global é por mês UTC.
 - **Prompt** (`AiPrompts`): material entre marcadores com código aleatório por chamada; regras
   dizem que é DADO e para ignorar instruções nele. Caracteres de controle saem na ida e na volta.
+- **Nova tentativa do Gemini** (dentro do `GeminiProvider`, não no `AiService`): só 429, 503, 408 e
+  rede/tempo esgotado; 400, 401, 403, 404 e os demais 5xx (500, 502, 504) falham na hora. Espera `initial-delay`
+  dobrando (1 s, 2 s, 4 s…, teto `max-delay`) + aleatório até `jitter`; `Retry-After` (segundos)
+  vale no lugar da espera e, se não couber no `total-budget`, não repete. No máximo `max-attempts`
+  chamadas, e cada uma respeita o que sobra do total (nunca o excede: se a espera o consumir, esgota) (`stackstudy.ai.gemini.retry.*`; env
+  `AI_GEMINI_RETRY_{MAX_ATTEMPTS,INITIAL_DELAY,MAX_DELAY,JITTER,TOTAL_BUDGET}`; padrões 3, PT1S, PT8S,
+  PT0.25S, PT40S). Esgotou = o mesmo `AiProviderException` de antes (`AI_BUSY` para 429/503/rede,
+  `AI_UNAVAILABLE` para o resto) e a unidade é devolvida como sempre. Logs do provedor, sem chave,
+  prompt nem material: `gemini_attempt op= model= tier=free|paid attempt=n/N httpStatus= providerError=
+  reason= attemptMs= retry=yes|no_* waitMs=` (WARN a cada falha), `gemini_call ... result=EXHAUSTED`
+  (ERROR, só ao esgotar) e `result=OK_AFTER_RETRY` (INFO). O `ai_call` continua com um registro por
+  geração. Pior caso por geração: 2 chamadas do `AiService` (esquema inválido) × `total-budget`;
+  mantenha-o abaixo dos 120 s do rewrite da Vercel.
 - **Logs**: só `ai_call user= kind= plan= provider= model= tokensIn= tokensOut= durationMs=
   attempts= httpStatus= providerError= result=`. `attempts` = chamadas feitas (também na falha);
   `httpStatus` e `providerError` vêm do erro do provedor (`-` sem erro): `providerError` é o

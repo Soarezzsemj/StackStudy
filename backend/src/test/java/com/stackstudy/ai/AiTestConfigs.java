@@ -34,6 +34,15 @@ final class AiTestConfigs {
         Duration.ofMinutes(10),
         plans,
         new AiProperties.Consent("0.1", "classpath:ai/consent.pt-BR.md"),
-        new AiProperties.Gemini("", "", "https://example.invalid/v1beta"));
+        new AiProperties.Gemini(
+            "",
+            "",
+            "https://example.invalid/v1beta",
+            new AiProperties.Retry(
+                3,
+                Duration.ofSeconds(1),
+                Duration.ofSeconds(8),
+                Duration.ofMillis(250),
+                Duration.ofSeconds(40))));
   }
 }

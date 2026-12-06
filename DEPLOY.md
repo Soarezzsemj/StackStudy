@@ -469,6 +469,7 @@ No nível gratuito, o provedor pode usar o material para melhorar os modelos. Po
 | `AI_GLOBAL_MONTHLY_UNITS` | `1000` | Teto do mês, todos os usuários juntos. |
 | `AI_REQUESTS_PER_MINUTE` | `5` | Gerações por minuto por usuário. |
 | `AI_TIMEOUT` / `AI_MAX_INPUT_CHARS` / `AI_MAX_OUTPUT_TOKENS` | `PT30S` / `20000` / `8192` | Tempo limite por chamada, tamanho máximo do material e da resposta. |
+| `AI_GEMINI_RETRY_MAX_ATTEMPTS` / `_INITIAL_DELAY` / `_MAX_DELAY` / `_JITTER` / `_TOTAL_BUDGET` | `3` / `PT1S` / `PT8S` / `PT0.25S` / `PT40S` | Nova tentativa do Gemini só para 429, 503 e rede/tempo (400, 401, 403 e 404 não repetem). Mantenha o total abaixo dos 120 s do rewrite da Vercel. |
 | `AI_CONSENT_VERSION` / `AI_CONSENT_FILE` | `0.1` / `classpath:ai/consent.pt-BR.md` | Versão e texto do consentimento. Versão nova = todos aceitam de novo. |
 
 Os padrões são modelos atuais do Gemini (dezembro de 2026): `gemini-3.5-flash-lite` no FREE e

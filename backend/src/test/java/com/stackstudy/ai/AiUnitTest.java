@@ -45,7 +45,17 @@ class AiUnitTest {
   void allowedEmailsAreNormalizedAndKeysNeverPrinted() {
     AiProperties p = AiTestConfigs.properties(true, false, AiTestConfigs.defaultPlans());
     assertThat(p.allowedEmails()).containsExactly("convidada@example.com");
-    AiProperties.Gemini g = new AiProperties.Gemini("secret-key-123", "paid-key-456", "https://x");
+    AiProperties.Gemini g =
+        new AiProperties.Gemini(
+            "secret-key-123",
+            "paid-key-456",
+            "https://x",
+            new AiProperties.Retry(
+                3,
+                java.time.Duration.ofSeconds(1),
+                java.time.Duration.ofSeconds(8),
+                java.time.Duration.ofMillis(250),
+                java.time.Duration.ofSeconds(40)));
     assertThat(g.toString()).doesNotContain("secret-key-123").doesNotContain("paid-key-456");
     assertThat(p.toString()).doesNotContain("secret-key");
   }
