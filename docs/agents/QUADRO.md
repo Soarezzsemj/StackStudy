@@ -19,7 +19,7 @@ Legenda de status: A FAZER | EM ANDAMENTO (agente) | PRONTO PARA REVISÃO | REVI
 | # | Tarefa | Agente | Status | Depende de | Notas |
 |---|---|---|---|---|---|
 | 1 | **QA com Playwright: suíte completa (PRIORIDADE)** | Implementador (com Codex rodando a suíte) | PRONTO PARA REVISÃO | base pronta | Fase A completa: 110 passaram, 0 falharam, 31 ignorados (fixme das Fases 27/29/30) nos 5 viewports; relatório em `docs/agents/relatorios/qa/2026-12-06.md`. Fase B (backend local) segue pendente, só quando o humano pedir. Codex: rodar `npx playwright test` e `npm test` e revisar o diff |
-| 2 | Corrigir CI do front (npm audit) | Implementador | A FAZER | — | Inclui as 11 vulnerabilidades (3 críticas); QA valida depois |
+| 2 | Corrigir CI do front (npm audit) | Implementador | PRONTO PARA REVISÃO | — | Inclui as 11 vulnerabilidades (3 críticas); QA valida depois |
 | 3 | Retry do Gemini em 503/429 e log do status HTTP | Implementador | A FAZER | — | QA valida com a API simulada |
 | 4 | Fase 27: Questionários como área própria | Implementador | A FAZER | 1, 2 | QA escreve o teste do fluxo de questionários |
 | 5 | Fase 29: Sino de avisos | Implementador | A FAZER | 4 | QA valida o sino e os avisos |
@@ -32,6 +32,8 @@ Já concluídas: Fases 24, 25, 26, 28, textos legais e a base do Playwright (con
 
 ## Dúvidas para o humano
 (agentes escrevem aqui em vez de supor)
+
+- **Tarefa 2, revisão do Codex (2026-12-06): PASSOU.** Audit 0 vulnerabilidades (prod, nível high); lint/typecheck/build ok; Vitest 526/526; Playwright 110 ok/0 falhas/31 ignorados; redirects e idioma ok. Sobram só vulns de devDependencies (vitest/tinypool, minimatch; Decisão 68). Aviso baixo, pré-existente a conferir: build avisa chunk > 500 kB e LegalPage com import estático e dinâmico ao mesmo tempo.
 
 - **Tarefa 1, revisão do Codex (2026-12-06, corrigida)**: Playwright 110 ok / 0 falhas / 31 ignorados; Vitest 526/526; guardas de produção, `.auth`, `.env.e2e`, versões e senha ok. Único achado (baixa): `.env.e2e.example` tinha `E2E_BASE_URL` preenchida (critério: sem valores). QUADRO.md não é achado (dentro de docs/agents). Devolvido UMA vez ao Implementador; corrigido. Reconferência do Codex: PASSOU (desktop-1366: 26 ok/0 falhas/3 ignorados; Vitest 526/526; sem diff em frontend/src ou backend).
 
