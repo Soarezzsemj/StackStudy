@@ -10,6 +10,7 @@ import { CommandPalette } from './CommandPalette';
 import { DeepWorkEngine } from '@/features/deepwork/DeepWorkEngine';
 import { RoomEngine } from '@/features/rooms/RoomEngine';
 import { TourGate } from '@/features/tour/TourGate';
+import { NotificationsHost } from '@/features/notifications/NotificationsHost';
 import { RouteFallback } from './RouteFallback';
 import { useMediaQuery } from '@/lib/useMediaQuery';
 
@@ -136,6 +137,7 @@ export function AppShell() {
       <DeepWorkEngine />
       <RoomEngine />
       <TourGate />
+      <NotificationsHost />
     </div>
   );
 }

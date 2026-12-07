@@ -237,7 +237,12 @@ describe('GradesPage', () => {
     await user.click(within(card).getByRole('button', { name: 'Limpar simulação' }));
     expect(within(card).getByLabelText('E se eu tirar em P2')).toHaveValue('');
     // Nada foi enviado ao servidor.
-    expect(fetchMock.mock.calls.every(([, init]) => (init?.method ?? 'GET') === 'GET')).toBe(true);
+    // O sync de prazos do sino (POST /notifications/sync) não é gravação de nota.
+    expect(
+      fetchMock.mock.calls
+        .filter(([url]) => !String(url).includes('/notifications/'))
+        .every(([, init]) => (init?.method ?? 'GET') === 'GET'),
+    ).toBe(true);
   });
 
   it('cenários pior, realista e melhor para o que falta', async () => {

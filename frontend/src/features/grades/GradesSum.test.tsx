@@ -244,7 +244,10 @@ describe('Grade Predictor em soma de pontos', () => {
     await user.type(input, '4,5');
     expect(within(card).getByText('Use uma nota de 0 a 4, com até 2 casas.')).toBeVisible();
     expect(
-      fetchMock.mock.calls.filter(([, init]) => init?.method && init.method !== 'GET'),
+      fetchMock.mock.calls.filter(
+        ([url, init]) =>
+          init?.method && init.method !== 'GET' && !String(url).includes('/notifications/'),
+      ),
     ).toHaveLength(0);
   });
 

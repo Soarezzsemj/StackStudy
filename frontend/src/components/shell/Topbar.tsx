@@ -2,6 +2,7 @@ import { useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { findNavItem } from '@/app/routes';
 import { Button, Icon } from '@/components/ui';
+import { NotificationBell } from '@/features/notifications/NotificationBell';
 import { useUiStore } from '@/stores/uiStore';
 
 export function Topbar() {
@@ -48,6 +49,7 @@ export function Topbar() {
           {isMac ? '⌘ K' : 'Ctrl K'}
         </kbd>
       </button>
+      <NotificationBell />
     </header>
   );
 }

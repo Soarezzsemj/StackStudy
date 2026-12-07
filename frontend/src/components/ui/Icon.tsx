@@ -59,6 +59,12 @@ const paths = {
       <path d="M20 20l-3.5-3.5" />
     </>
   ),
+  bell: (
+    <>
+      <path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15L6 17z" />
+      <path d="M10 21h4" />
+    </>
+  ),
   menu: <path d="M4 7h16M4 12h16M4 17h16" />,
   close: <path d="M6 6l12 12M18 6L6 18" />,
   logout: (

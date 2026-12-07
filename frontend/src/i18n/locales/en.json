@@ -1076,6 +1076,22 @@
       "title": "Help",
       "hint": "The guided tour shows each part of the app. It opens on the Cockpit.",
       "redo": "Redo tour"
+    },
+    "notices": {
+      "title": "Notices",
+      "hint": "Choose what shows up in the bell. It applies when the notice is created.",
+      "types": {
+        "cardsReady": "Flashcards ready",
+        "quizReady": "Quiz ready",
+        "dueSoon": "Due soon (under 24 h)",
+        "goalReached": "Weekly goal reached"
+      },
+      "browser": {
+        "label": "Browser notices",
+        "hint": "Off by default. The permission is only asked when you turn this on, and it only applies to this browser.",
+        "denied": "The browser did not allow notices. Allow them in the site settings and try again.",
+        "unsupported": "This browser does not offer notices."
+      }
     }
   },
   "cockpit": {
@@ -3211,6 +3227,53 @@
         "topic": "Topic",
         "optional": "Optional."
       }
+    }
+  },
+  "notifications": {
+    "bellLabel": "Notifications, {{count}} unread",
+    "title": "Notifications",
+    "markAll": "Mark all as read",
+    "filter": "Filter notices",
+    "filterAll": "All",
+    "filterUnread": "Unread ({{count}})",
+    "clearAll": "Clear all",
+    "undo": "Undo",
+    "cleared": "Notices cleared. You can undo for 30 seconds.",
+    "empty": "No notices here",
+    "emptyUnread": "Nothing new to read",
+    "emptyBody": "We will let you know when something is ready or needs your attention.",
+    "retention": "Notices are kept for 30 days",
+    "preferences": "Notice preferences",
+    "unread": "Unread",
+    "closeToast": "Close notice",
+    "actions": {
+      "deck": "Open deck",
+      "quiz": "Open quiz",
+      "task": "View tasks",
+      "deepWork": "Open Deep Work"
+    },
+    "cardsReady": {
+      "title": "Flashcards ready",
+      "body": "{{count}} cards were added to the deck {{name}}."
+    },
+    "quizReady": {
+      "title": "Quiz ready",
+      "body": "{{name}}: {{count}} questions."
+    },
+    "dueSoon": {
+      "title": "Due soon",
+      "body": "{{title}} is due {{when}}."
+    },
+    "goalReached": {
+      "title": "Weekly goal reached",
+      "body": "You reached {{hours}} h of focus this week."
+    },
+    "phase": {
+      "title": "Deep Work",
+      "grouped": "{{count}} phase changes in Deep Work",
+      "FOCUS": "Time to get back to focus.",
+      "SHORT_BREAK": "Short break: take a breath.",
+      "LONG_BREAK": "Long break: you earned it."
     }
   }
 }

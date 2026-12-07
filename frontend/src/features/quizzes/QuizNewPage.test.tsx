@@ -47,7 +47,11 @@ describe('Questionários: criar', () => {
     await user.click(screen.getByRole('button', { name: 'Salvar questionário' }));
     expect(await screen.findByText('Dê um título ao questionário.')).toBeTruthy();
     expect(screen.getByText('Escreva o enunciado.')).toBeTruthy();
-    expect(fetchMock.mock.calls.some(([, i]) => i?.method === 'POST')).toBe(false);
+    expect(
+      fetchMock.mock.calls.some(
+        ([u, i]) => i?.method === 'POST' && !String(u).includes('/notifications/'),
+      ),
+    ).toBe(false);
 
     await user.type(screen.getByLabelText('Título'), 'Meu quiz');
     await user.selectOptions(screen.getByLabelText('Matéria'), 's1');

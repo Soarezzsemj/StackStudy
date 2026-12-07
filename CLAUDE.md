@@ -14,7 +14,7 @@ Cockpit para estudantes de qualquer curso (posicionamento neutro, ver Decisão 2
 **Cockpit** (`/`), **The Stack** (`/stack`), **Deep Work** (`/deep-work`), **Flashcards**
 (`/flashcards`), **Grade Predictor** (`/grades`), **Roadmaps** (`/roadmaps`), **Salas de estudo** (`/rooms`),
 **Horários** (`/schedule`), **Cadernos** (`/notebooks`), **Estudo com IA** (`/flashcards/ia`) e
-**Questionários** (`/quizzes`, área própria desde a Fase 27; criar à mão não precisa de IA) e **Plano de estudo** (`/flashcards/plan`, só com a IA ligada); **Planos** (`/planos`, pública; `/plano` e `/plano/assinatura` no app). Rota interna
+**Questionários** (`/quizzes`, área própria desde a Fase 27; criar à mão não precisa de IA), **sino de avisos** (barra superior, Fase 29) e **Plano de estudo** (`/flashcards/plan`, só com a IA ligada); **Planos** (`/planos`, pública; `/plano` e `/plano/assinatura` no app). Rota interna
 `/_design` mostra o design system.
 
 | Fase | Escopo | Status |
@@ -44,6 +44,7 @@ Cockpit para estudantes de qualquer curso (posicionamento neutro, ver Decisão 2
 | 23 | Termos e Privacidade 2026-11-30 (IA, cadernos, Google, Stripe, operadores e transferência internacional; minuta com pendências marcadas), novo aceite obrigatório, histórico de aceites, trava de build e de boot | ✅ |
 | 28 | Tour guiado do primeiro acesso (depois dos Termos): estado na conta, destaque por `data-tour`, painel no celular, "Refazer tour" em Perfil › Ajuda | ✅ |
 | 27 | Questionários como área própria: entidade `quizzes` (IA ou manual), lista com números do mês, responder uma por vez (retomável), resultado com revisão, refazer erros; `/api/quizzes` sem exigir IA | ✅ |
+| 29 | Sino de avisos: `notifications` (CARDS_READY, QUIZ_READY, DUE_SOON, GOAL_REACHED), sem job nem websocket, contagem só com a aba visível, limpar/desfazer, retenção de 30 dias, preferências por tipo, avisos locais do timer preparados para a Fase 30 | ✅ |
 | 26 | Responsividade (QA em produção): página sem rolagem horizontal, diálogos com rodapé fixo, barra lateral/gaveta roláveis, "Mover para" em portal, campos de 16 px, alvos de 44 px, fonte sem data: URI; auditoria com Playwright | ✅ |
 
 # Leia e siga o arquivo @AGENTS.md, path: StackStudy\AGENTS.md
@@ -159,6 +160,10 @@ features/quizzes/ Fase 27: QuizzesPage (/quizzes: números, filtro por matéria,
                 IA ou à mão), QuizDetailPage (/quizzes/:id + `LegacyQuizAttemptRedirect`), QuizPlayPage
                 (/quizzes/:id/play), QuizResultPage (/quizzes/:id/result), QuizParts; quizzesLogic.ts (puro,
                 testado), queries.ts, testData.ts (só testes); `?attempt=<id>` escolhe a tentativa
+features/notifications/ Fase 29: NotificationBell (sino + painel), NotificationsHost (AppShell: sync de prazos e toast `aria-live`),
+                NotificationPreferences (Perfil › Avisos), queries.ts (`useUnreadCount`, `notifyReadyIfAway`), localNotices.ts
+                (avisos locais em memória; `publishLocalNotice` é o ponto de integração do timer da Fase 30), browserNotices.ts
+                (Notification API, desligada), lógica pura e testada em noticeLogic.ts
 features/studyplan/ StudyPlanPage (/flashcards/plan, /flashcards/plan/:planId), StudyPlanForm, StudyPlanPreview
                 (prévia por dia editável, "Criar tarefas" com confirmação); lógica pura e testada em
                 studyPlanLogic.ts
@@ -635,6 +640,20 @@ guardavam resposta e acerto por questão, com dono. Mapa antes/depois em `docs/q
 - **Fora**: modo prova (tempo limite, resultado só no fim), editar/apagar questionário e questão.
 - Testes: `QuizzesIntegrationTest` (fluxo, IDOR, exportação, origem IA, HTML recusado, limite de escrita), `QuizzesAiDisabledIntegrationTest` (manual funciona com IA desligada, `/api/ai/quiz/**` 404), `QuizBackfillMigrationTest`, `quizzesLogic.test.ts`, `QuizzesPage`,
   `QuizPlayPage`, `QuizResultPage`, `QuizNewPage` e `QuizzesFlow` (Vitest), `e2e/questionarios.spec.ts`.
+
+## Sino de avisos (Fase 29)
+
+Mapa antes/depois em `docs/notificacoes-mapa.md`. Pacote `notification` (JDBC), tudo do dono, sem job e sem websocket.
+
+- **Dados (V25)**: `notifications` (tipo, `title_key`/`body_key` + `params` JSONB — nunca o texto pronto —, `link` interno, `read_at`, `deleted_at`, `dedupe_key`, único por usuário) e `notification_preferences` (4 booleanos, padrão ligados; sem linha = tudo ligado). Exportação `notifications` e `notificationPreferences`; cascata na exclusão da conta.
+- **API** `/api/notifications`: `GET ?unread=&page=&size=` (aplica a retenção), `GET /unread-count`, `POST /{id}/read` (204), `POST /read-all`, `POST /clear`, `POST /undo-clear`, `POST /sync?tz=`, `POST /ready`, `GET|PUT /preferences`. Outro usuário = 404. Escritas (inclui `/sync` e `/ready`) com limite por usuário (120/min, 429).
+- **Retenção sem job**: ao listar **e ao contar** (`unread-count`), apaga os avisos do próprio usuário com mais de 30 dias (a contagem nunca inclui vencidos). `POST /sync` também passa pelo limite de escrita (120/min por usuário). "Limpar todas" só marca `deleted_at` (a linha fica até a retenção, senão o aviso de prazo voltaria na próxima abertura); "Desfazer" restaura as limpas há ≤ 30 s.
+- **Quem gera**: `GOAL_REACHED` em `SessionService` (concluir ou registrar sessão manual: soma da semana seg–dom no fuso do perfil ≥ meta; dedupe `goal:<segunda>`). `DUE_SOON` preguiçoso em `POST /sync` (tarefa não feita com prazo em < 24 h; dedupe `due:<tarefa>:<dia local>`, até 20 por chamada), chamado pelo frontend ao abrir o app e ao voltar à aba (máx. 1 vez a cada 10 min). `CARDS_READY`/`QUIZ_READY`: a geração por IA é **síncrona** e os rascunhos vivem na tela `/flashcards/ia`; o item só existe ao salvar (`/ai/material/cards`, `/ai/quiz/questions`). Se a pessoa já saiu da tela (ou a aba está oculta) quando o salvar termina, o frontend (`notifyReadyIfAway`, `onSuccess` do hook) chama `POST /ready` com tipo, id do item e quantidade; o servidor confere o dono (deck/questionário de outro usuário = 404), monta o link (`/flashcards/decks/:id`, `/quizzes/:id`) e respeita a preferência. Quem espera na tela não recebe aviso. O cliente só pode pedir esses dois tipos.
+- **Preferências**: aplicadas na hora de gerar. "Avisos do navegador" (Notification API) fica só no navegador (`localStorage` `stackstudy.browserNotices`, desligado); a permissão só é pedida ao ligar em Perfil › Avisos (`#avisos`).
+- **Atualização**: contagem ao carregar, ao voltar o foco (`staleTime` 0), após salvar item de IA e a cada 5 min **só com a aba visível** (`usePageVisible`; com a aba oculta nenhuma consulta). A lista só é lida com o painel aberto.
+- **Fase 30 (preparado)**: `publishLocalNotice('FOCUS' | 'SHORT_BREAK' | 'LONG_BREAK')` em `features/notifications/localNotices.ts` guarda o aviso só em memória (Zustand); o sino mostra e agrupa fases seguidas ("N mudanças de fase no Deep Work") e o contador soma 1 se houver fase não lida. O timer só precisa chamar essa função a cada mudança de fase.
+- **Tela**: sino ao lado da busca (`aria-label` "Notificações, N não lidas", 99+), painel como diálogo não modal (Esc fecha e devolve o foco, setas percorrem os avisos, filtros Todas/Não lidas, marcar tudo, limpar/desfazer, rodapé "Os avisos ficam por 30 dias" e link para as preferências); no celular ocupa a largura da tela com rolagem interna. Toast discreto em região `aria-live="polite"` quando chega aviso novo com a pessoa no app.
+- Testes: `NotificationIntegrationTest` (dedupe, dono, preferências, prazo preguiçoso, meta uma vez por semana, limpar/desfazer, retenção, IDOR, exportação), `noticeLogic.test.ts`, `NotificationBell.test.tsx`, `NotificationsHost.test.tsx`, `NotificationPreferences.test.tsx`, `e2e/notificacoes.spec.ts`.
 
 ## Deep Work (Fase 2)
 

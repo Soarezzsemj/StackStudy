@@ -132,7 +132,11 @@ describe('Plano de estudo', () => {
     await user.click(screen.getByRole('button', { name: /Gerar plano/ }));
     expect(await screen.findByText('Escolha a matéria.')).toBeInTheDocument();
     expect(screen.getByText('Escolha ou digite pelo menos um tópico.')).toBeInTheDocument();
-    expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(false);
+    expect(
+      fetchMock.mock.calls.some(
+        ([url, init]) => init?.method === 'POST' && !String(url).includes('/notifications/'),
+      ),
+    ).toBe(false);
 
     await user.selectOptions(screen.getByLabelText('Matéria'), 'sub1');
     const exam = new Date(Date.now() + 10 * 86_400_000);

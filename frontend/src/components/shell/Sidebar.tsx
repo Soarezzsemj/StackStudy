@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ADMIN_ITEM, NAV_ITEMS, PROFILE_ITEM } from '@/app/routes';
@@ -27,6 +28,7 @@ export function Sidebar({
   const { t, i18n } = useTranslation();
   const user = useAuthStore((s) => s.user);
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const items = [...NAV_ITEMS, ...(user?.role === 'ADMIN' ? [ADMIN_ITEM] : [])];
 
   /** Troca o idioma na hora e grava na conta (vale no próximo login, em qualquer aparelho). */
@@ -40,6 +42,8 @@ export function Sidebar({
   }
 
   async function handleLogout() {
+    // Consultas em voo não podem chegar ao servidor já sem sessão (daria 401 à toa).
+    await queryClient.cancelQueries();
     await authApi.logout().catch(() => undefined);
     navigate('/login', { replace: true });
   }

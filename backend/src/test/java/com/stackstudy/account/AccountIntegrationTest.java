@@ -470,6 +470,13 @@ class AccountIntegrationTest extends IntegrationTest {
         "INSERT INTO quizzes (id, user_id, title, origin) VALUES (?, ?, 'Q', 'AI')",
         quizId,
         aliceId);
+    // Fase 29: avisos e preferências também saem com a conta.
+    jdbc.update(
+        "INSERT INTO notifications (user_id, type, title_key, body_key, link, dedupe_key)"
+            + " VALUES (?, 'QUIZ_READY', 'k.title', 'k.body', '/quizzes', 'quiz_ready:x')",
+        aliceId);
+    jdbc.update(
+        "INSERT INTO notification_preferences (user_id, due_soon) VALUES (?, false)", aliceId);
     UUID questionId = UUID.randomUUID();
     jdbc.update(
         "INSERT INTO quiz_questions (id, user_id, quiz_id, topic, difficulty, statement,"
@@ -548,6 +555,8 @@ class AccountIntegrationTest extends IntegrationTest {
             "ai_consent",
             "ai_material_tickets",
             "quizzes",
+            "notifications",
+            "notification_preferences",
             "quiz_questions",
             "quiz_attempts")) {
       assertThat(

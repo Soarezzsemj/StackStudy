@@ -99,11 +99,10 @@ export const authApi = {
   },
 
   async logout(): Promise<void> {
-    try {
-      await apiRequest<void>('/auth/logout', { method: 'POST', auth: false });
-    } finally {
-      useAuthStore.getState().clear();
-    }
+    // Primeiro a sessão local: as consultas (cockpit, sino…) ficam desligadas e nada novo sai com o
+    // token antigo enquanto o servidor encerra a sessão.
+    useAuthStore.getState().clear();
+    await apiRequest<void>('/auth/logout', { method: 'POST', auth: false });
   },
 
   me: () => apiRequest<User>('/me'),

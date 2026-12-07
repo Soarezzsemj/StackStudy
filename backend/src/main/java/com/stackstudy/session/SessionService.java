@@ -4,6 +4,7 @@ import com.stackstudy.common.error.ApiException;
 import com.stackstudy.common.error.ErrorCode;
 import com.stackstudy.common.security.CurrentUser;
 import com.stackstudy.common.web.PageResponse;
+import com.stackstudy.notification.NotificationService;
 import com.stackstudy.roadmap.RoadmapService;
 import com.stackstudy.session.SessionEnums.Mode;
 import com.stackstudy.session.dto.SessionRequests;
@@ -11,8 +12,12 @@ import com.stackstudy.session.dto.SessionResponses.Session;
 import com.stackstudy.subject.SubjectRepository;
 import com.stackstudy.task.TaskRepository;
 import java.time.Clock;
+import java.time.DayOfWeek;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.temporal.TemporalAdjusters;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -34,6 +39,7 @@ public class SessionService {
   private final DeepWorkSettingsService settings;
   private final RoadmapService roadmaps;
   private final RoomSessionBridge rooms;
+  private final NotificationService notifications;
   private final CurrentUser currentUser;
   private final Clock clock;
 
@@ -44,6 +50,7 @@ public class SessionService {
       DeepWorkSettingsService settings,
       RoadmapService roadmaps,
       RoomSessionBridge rooms,
+      NotificationService notifications,
       CurrentUser currentUser,
       Clock clock) {
     this.sessions = sessions;
@@ -52,6 +59,7 @@ public class SessionService {
     this.settings = settings;
     this.roadmaps = roadmaps;
     this.rooms = rooms;
+    this.notifications = notifications;
     this.currentUser = currentUser;
     this.clock = clock;
   }
@@ -136,7 +144,36 @@ public class SessionService {
         request == null ? null : request.focusRating());
     sessions.flush();
     roadmaps.refreshFocus(session.getUserId(), session.getRoadmapNodeId());
+    checkWeeklyGoal(session.getUserId());
     return Session.from(session, now);
+  }
+
+  /**
+   * Meta da semana (Fase 29): se a soma da semana (seg–dom, fuso do perfil) bateu a meta, avisa uma
+   * vez por semana. Meta 0 = sem meta.
+   */
+  private void checkWeeklyGoal(UUID userId) {
+    int goalMinutes = settings.forUser(userId).getWeeklyGoalMinutes();
+    if (goalMinutes <= 0) {
+      return;
+    }
+    ZoneId zone = notifications.zoneOf(userId);
+    LocalDate weekStart =
+        LocalDate.now(clock.withZone(zone))
+            .with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+    long seconds =
+        sessions
+            .sumByDay(
+                userId,
+                zone.getId(),
+                weekStart.atStartOfDay(zone).toInstant(),
+                weekStart.plusDays(7).atStartOfDay(zone).toInstant())
+            .stream()
+            .mapToLong(row -> ((Number) row[1]).longValue())
+            .sum();
+    if (seconds >= goalMinutes * 60L) {
+      notifications.goalReached(userId, weekStart, goalMinutes);
+    }
   }
 
   /** Descarta a sessão ativa (não conta no histórico). */
@@ -162,6 +199,7 @@ public class SessionService {
     session.linkRoadmapNode(request.roadmapNodeId());
     Session saved = Session.from(sessions.saveAndFlush(session), clock.instant());
     roadmaps.refreshFocus(userId, request.roadmapNodeId());
+    checkWeeklyGoal(userId);
     return saved;
   }
 

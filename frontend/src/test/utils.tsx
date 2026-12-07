@@ -125,6 +125,20 @@ export function mockApi(handlers: Record<string, Handler> = {}) {
     // Formas de entrar (Fase 21): só senha, Google desligado.
     if (method === 'GET' && path === '/api/me/identities')
       return jsonResponse(200, { hasPassword: true, googleAvailable: false, identities: [] });
+    // Sino de avisos (Fase 29): nada novo.
+    if (method === 'GET' && path === '/api/notifications/unread-count')
+      return jsonResponse(200, { count: 0 });
+    if (method === 'GET' && path === '/api/notifications')
+      return jsonResponse(200, { items: [], page: 0, size: 20, hasNext: false, unreadCount: 0 });
+    if (method === 'POST' && path === '/api/notifications/sync')
+      return jsonResponse(200, { changed: 0 });
+    if (method === 'GET' && path === '/api/notifications/preferences')
+      return jsonResponse(200, {
+        cardsReady: true,
+        quizReady: true,
+        dueSoon: true,
+        goalReached: true,
+      });
     // Grade Predictor: sem semestre, sem matérias.
     if (method === 'GET' && path === '/api/grades/overview')
       return jsonResponse(200, emptyOverview);

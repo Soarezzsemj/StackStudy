@@ -76,6 +76,29 @@ export async function setupMockApi(page: Page, options: MockApiOptions = {}) {
     attempts: [] as AttemptMock[],
   };
 
+  // Sino de avisos (Fase 29): avisos com estado, para o teste adicionar e conferir.
+  interface NoticeMock {
+    id: string;
+    type: 'CARDS_READY' | 'QUIZ_READY' | 'DUE_SOON' | 'GOAL_REACHED';
+    params: Record<string, string | number>;
+    link: string;
+    createdAt: string;
+    readAt?: string;
+    deleted?: boolean;
+  }
+  const noticeStore = {
+    items: [] as NoticeMock[],
+    prefs: { cardsReady: true, quizReady: true, dueSoon: true, goalReached: true },
+    /** Toda chamada a /api/notifications (método + caminho), para conferir a frequência. */
+    requests: [] as string[],
+  };
+  const noticeKeys: Record<NoticeMock['type'], [string, string]> = {
+    CARDS_READY: ['notifications.cardsReady.title', 'notifications.cardsReady.body'],
+    QUIZ_READY: ['notifications.quizReady.title', 'notifications.quizReady.body'],
+    DUE_SOON: ['notifications.dueSoon.title', 'notifications.dueSoon.body'],
+    GOAL_REACHED: ['notifications.goalReached.title', 'notifications.goalReached.body'],
+  };
+
   const state = {
     user: {
       id: '00000000-0000-0000-0000-000000000001',
@@ -1192,6 +1215,70 @@ export async function setupMockApi(page: Page, options: MockApiOptions = {}) {
         });
       }
 
+      // Sino de avisos (Fase 29)
+      if (path.startsWith('/api/notifications')) {
+        noticeStore.requests.push(`${method} ${path}`);
+        const visible = noticeStore.items
+          .filter((n) => !n.deleted)
+          .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+        const unread = visible.filter((n) => !n.readAt);
+        const view = (n: NoticeMock) => ({
+          id: n.id,
+          type: n.type,
+          titleKey: noticeKeys[n.type][0],
+          bodyKey: noticeKeys[n.type][1],
+          params: n.params,
+          link: n.link,
+          createdAt: n.createdAt,
+          readAt: n.readAt,
+        });
+        if (method === 'GET' && path === '/api/notifications/unread-count') {
+          return json(route, 200, { count: unread.length });
+        }
+        if (method === 'GET' && path === '/api/notifications/preferences') {
+          return json(route, 200, noticeStore.prefs);
+        }
+        if (method === 'PUT' && path === '/api/notifications/preferences') {
+          noticeStore.prefs = route.request().postDataJSON();
+          return json(route, 200, noticeStore.prefs);
+        }
+        if (method === 'GET' && path === '/api/notifications') {
+          const only = new URL(route.request().url()).searchParams.get('unread') === 'true';
+          return json(route, 200, {
+            items: (only ? unread : visible).map(view),
+            page: 0,
+            size: 20,
+            hasNext: false,
+            unreadCount: unread.length,
+          });
+        }
+        if (method === 'POST' && path === '/api/notifications/read-all') {
+          const now = new Date().toISOString();
+          unread.forEach((n) => (n.readAt = now));
+          return json(route, 200, { changed: unread.length });
+        }
+        if (method === 'POST' && path === '/api/notifications/clear') {
+          visible.forEach((n) => (n.deleted = true));
+          return json(route, 200, { changed: visible.length });
+        }
+        if (method === 'POST' && path === '/api/notifications/undo-clear') {
+          const gone = noticeStore.items.filter((n) => n.deleted);
+          gone.forEach((n) => (n.deleted = false));
+          return json(route, 200, { changed: gone.length });
+        }
+        if (method === 'POST' && path === '/api/notifications/sync') {
+          return json(route, 200, { changed: 0 });
+        }
+        const readOne = path.match(/^\/api\/notifications\/([^/]+)\/read$/);
+        if (method === 'POST' && readOne) {
+          const n = noticeStore.items.find((x) => x.id === readOne[1]);
+          if (!n) return json(route, 404, { code: 'NOT_FOUND', message: 'Notification not found' });
+          n.readAt ??= new Date().toISOString();
+          return route.fulfill({ status: 204 });
+        }
+        return json(route, 404, { code: 'NOT_FOUND', message: `Unmocked ${method} ${path}` });
+      }
+
       // Questionários (Fase 27)
       if (path.startsWith('/api/quizzes')) {
         const quizCard = (q: QuizMock) => {
@@ -1422,6 +1509,21 @@ export async function setupMockApi(page: Page, options: MockApiOptions = {}) {
 
   return {
     state,
+    /** Avisos do sino (Fase 29). */
+    notices: {
+      add(notice: Omit<NoticeMock, 'id' | 'createdAt'> & { createdAt?: string }) {
+        const id = `n${noticeStore.items.length + 1}`;
+        noticeStore.items.push({ id, createdAt: new Date().toISOString(), ...notice });
+        return id;
+      },
+      requests: noticeStore.requests,
+      get items() {
+        return noticeStore.items;
+      },
+      get prefs() {
+        return noticeStore.prefs;
+      },
+    },
     setAiMode(mode: AiMockMode) {
       aiMode = mode;
     },

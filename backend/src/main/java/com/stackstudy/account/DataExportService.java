@@ -153,6 +153,13 @@ public class DataExportService {
         "aiMaterialTickets",
         "SELECT id, page_count, created_at, expires_at, used_at FROM ai_material_tickets"
             + " WHERE user_id = ? ORDER BY created_at");
+    // Sino de avisos (Fase 29): avisos (sem o texto pronto) e preferências.
+    QUERIES.put(
+        "notifications",
+        "SELECT id, type, title_key, body_key, params, link, read_at, created_at, deleted_at,"
+            + " dedupe_key FROM notifications WHERE user_id = ? ORDER BY created_at");
+    QUERIES.put(
+        "notificationPreferences", "SELECT * FROM notification_preferences WHERE user_id = ?");
     QUERIES.put("quizzes", "SELECT * FROM quizzes WHERE user_id = ? ORDER BY created_at");
     QUERIES.put(
         "quizQuestions", "SELECT * FROM quiz_questions WHERE user_id = ? ORDER BY created_at");

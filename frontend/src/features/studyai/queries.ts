@@ -4,6 +4,7 @@ import { flashcardKeys } from '@/features/flashcards/queries';
 import { materialApi, type GenerateParams } from '@/lib/api/material';
 import { quizApi, type QuestionInput } from '@/lib/api/quiz';
 import { quizKeys } from '@/features/quiz/queries';
+import { notifyReadyIfAway } from '@/features/notifications/queries';
 
 export const materialKeys = {
   config: ['ai', 'material', 'config'] as const,
@@ -49,7 +50,11 @@ export function useAddCardsToDeck() {
       deckId: string;
       cards: { front: string; back: string; topic: string }[];
     }) => materialApi.addCards(deckId, cards),
-    onSuccess: () => qc.invalidateQueries({ queryKey: flashcardKeys.all }),
+    onSuccess: (result) => {
+      void qc.invalidateQueries({ queryKey: flashcardKeys.all });
+      // Terminou com a pessoa em outra tela: avisa pelo sino (Fase 29).
+      notifyReadyIfAway(qc, 'CARDS_READY', result.deckId, Math.max(1, result.created));
+    },
   });
 }
 
@@ -65,6 +70,11 @@ export function useSaveQuestions() {
       materialName?: string;
       subjectId?: string;
     }) => quizApi.saveQuestions(questions, materialName, subjectId),
-    onSuccess: () => qc.invalidateQueries({ queryKey: quizKeys.all }),
+    onSuccess: (saved) => {
+      void qc.invalidateQueries({ queryKey: quizKeys.all });
+      void qc.invalidateQueries({ queryKey: ['quizzes'] });
+      const quizId = saved[0]?.quizId;
+      if (quizId) notifyReadyIfAway(qc, 'QUIZ_READY', quizId, saved.length);
+    },
   });
 }

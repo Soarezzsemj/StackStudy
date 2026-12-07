@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation } from 'react-router-dom';
 import { LoadingState, PageTitle } from '@/components/ui';
+import { NotificationPreferences } from '@/features/notifications/NotificationPreferences';
 import { AiUsageCard } from '@/features/ai/AiUsageCard';
 import { useAuthStore } from '@/stores/authStore';
 import { AccountSection } from './AccountSection';
@@ -14,6 +15,7 @@ const SECTIONS = [
   { id: 'perfil', key: 'profile.profile.title' },
   { id: 'preferencias', key: 'profile.preferences.title' },
   { id: 'conta', key: 'profile.account.title' },
+  { id: 'avisos', key: 'profile.notices.title' },
   { id: 'privacidade', key: 'profile.privacy.title' },
   { id: 'ajuda', key: 'profile.help.title' },
 ] as const;
@@ -42,7 +44,7 @@ export function ProfilePage() {
           <nav aria-label={t('profile.sectionsNav')} className="hidden xl:block">
             <ul className="sticky top-4 m-0 flex list-none flex-col gap-1 p-0">
               {(user.aiEnabled
-                ? [...SECTIONS.slice(0, 3), AI_SECTION, ...SECTIONS.slice(3)]
+                ? [...SECTIONS.slice(0, 4), AI_SECTION, ...SECTIONS.slice(4)]
                 : SECTIONS
               ).map((s) => (
                 <li key={s.id}>
@@ -61,6 +63,7 @@ export function ProfilePage() {
             <ProfileSection key={`profile-${user.id}`} user={user} />
             <PreferencesSection />
             <AccountSection key={`account-${user.id}`} user={user} />
+            <NotificationPreferences />
             {user.aiEnabled && <AiUsageCard />}
             <PrivacySection user={user} />
             <HelpSection />

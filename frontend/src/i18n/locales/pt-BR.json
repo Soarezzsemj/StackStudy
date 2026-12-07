@@ -1076,6 +1076,22 @@
       "title": "Ajuda",
       "hint": "O tour guiado mostra cada parte do app. Ele abre no Cockpit.",
       "redo": "Refazer tour"
+    },
+    "notices": {
+      "title": "Avisos",
+      "hint": "Escolha o que aparece no sino. Vale na hora de gerar o aviso.",
+      "types": {
+        "cardsReady": "Flashcards prontos",
+        "quizReady": "Questionário pronto",
+        "dueSoon": "Prazos em breve (menos de 24 h)",
+        "goalReached": "Meta da semana batida"
+      },
+      "browser": {
+        "label": "Avisos do navegador",
+        "hint": "Desligado por padrão. A permissão só é pedida quando você liga, e vale só neste navegador.",
+        "denied": "O navegador não liberou os avisos. Libere nas configurações do site e tente de novo.",
+        "unsupported": "Este navegador não oferece avisos."
+      }
     }
   },
   "cockpit": {
@@ -3211,6 +3227,53 @@
         "topic": "Tema",
         "optional": "Opcional."
       }
+    }
+  },
+  "notifications": {
+    "bellLabel": "Notificações, {{count}} não lidas",
+    "title": "Notificações",
+    "markAll": "Marcar tudo como lido",
+    "filter": "Filtrar avisos",
+    "filterAll": "Todas",
+    "filterUnread": "Não lidas ({{count}})",
+    "clearAll": "Limpar todas",
+    "undo": "Desfazer",
+    "cleared": "Avisos limpos. Você pode desfazer por 30 segundos.",
+    "empty": "Nenhum aviso por aqui",
+    "emptyUnread": "Nada novo para ler",
+    "emptyBody": "Avisaremos quando algo ficar pronto ou precisar da sua atenção.",
+    "retention": "Os avisos ficam por 30 dias",
+    "preferences": "Preferências de avisos",
+    "unread": "Não lida",
+    "closeToast": "Fechar aviso",
+    "actions": {
+      "deck": "Abrir deck",
+      "quiz": "Abrir questionário",
+      "task": "Ver tarefas",
+      "deepWork": "Abrir Deep Work"
+    },
+    "cardsReady": {
+      "title": "Flashcards prontos",
+      "body": "{{count}} cartas foram adicionadas ao deck {{name}}."
+    },
+    "quizReady": {
+      "title": "Questionário pronto",
+      "body": "{{name}}: {{count}} questões."
+    },
+    "dueSoon": {
+      "title": "Prazo em breve",
+      "body": "{{title}} vence {{when}}."
+    },
+    "goalReached": {
+      "title": "Meta da semana batida",
+      "body": "Você chegou a {{hours}} h de foco nesta semana."
+    },
+    "phase": {
+      "title": "Deep Work",
+      "grouped": "{{count}} mudanças de fase no Deep Work",
+      "FOCUS": "Hora de voltar ao foco.",
+      "SHORT_BREAK": "Pausa curta: respire um pouco.",
+      "LONG_BREAK": "Pausa longa: você merece."
     }
   }
 }
