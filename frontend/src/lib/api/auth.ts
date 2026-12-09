@@ -2,6 +2,10 @@ import { apiRequest, refreshSession } from './client';
 import { wakeServer } from './wake';
 import type { AuthResponse, User } from './types';
 import { useAuthStore } from '@/stores/authStore';
+import { isGoogleHandoff, isLogoutPending, setLogoutPending } from './logoutPending';
+
+/** Tempo máximo para o servidor confirmar o encerramento da sessão. */
+export const LOGOUT_TIMEOUT_MS = 10_000;
 
 export interface LoginInput {
   email: string;
@@ -55,8 +59,47 @@ export interface RoadmapSuggestion {
   area: string;
 }
 
+export type SettleResult = 'none' | 'revoked' | 'failed';
+let settleInFlight: Promise<SettleResult> | null = null;
+
+/** Só para testes. */
+export function __resetAuthForTests() {
+  settleInFlight = null;
+}
+
 export const authApi = {
+  /**
+   * Antes de abrir OUTRA sessão (login, cadastro, e-mail verificado, Google) e no bootstrap: se o último
+   * logout não foi confirmado, tenta encerrá-lo (o cookie de refresh ainda é o antigo). Uma promise só
+   * enquanto pendente: quem chega depois espera a mesma e nunca dispara outro `POST /logout` (um
+   * Set-Cookie de remoção tardio apagaria o cookie da sessão nova).
+   *  - 'revoked': deu certo; marca e aviso somem na hora.
+   *  - 'failed': marca e aviso ficam até a autenticação nova ter sucesso (`setSession` apaga a marca
+   *    sem chamar o servidor) e o bootstrap segue sem restaurar a sessão.
+   */
+  settlePendingLogout(): Promise<SettleResult> {
+    if (settleInFlight) return settleInFlight;
+    if (!isLogoutPending()) return Promise.resolve('none');
+    const promise: Promise<SettleResult> = (async (): Promise<SettleResult> => {
+      try {
+        await authApi.revokeSession();
+        setLogoutPending(false);
+        useAuthStore.getState().setLogoutUnconfirmed(false);
+        return 'revoked';
+      } catch {
+        // Uma sessão nova aberta no meio tempo já apagou a marca: sem aviso à toa.
+        if (isLogoutPending()) useAuthStore.getState().setLogoutUnconfirmed(true);
+        return 'failed';
+      }
+    })().finally(() => {
+      if (settleInFlight === promise) settleInFlight = null;
+    });
+    settleInFlight = promise;
+    return promise;
+  },
+
   async login(input: LoginInput): Promise<User> {
+    await authApi.settlePendingLogout();
     const data = await apiRequest<AuthResponse>('/auth/login', {
       method: 'POST',
       body: input,
@@ -67,6 +110,7 @@ export const authApi = {
   },
 
   async register(input: SignupInput): Promise<SignupResult> {
+    await authApi.settlePendingLogout();
     const data = await apiRequest<AuthResponse | { status: 'VERIFICATION_SENT' }>(
       '/auth/register',
       { method: 'POST', body: input, auth: false },
@@ -77,6 +121,7 @@ export const authApi = {
   },
 
   async verifyEmail(token: string): Promise<User> {
+    await authApi.settlePendingLogout();
     const data = await apiRequest<AuthResponse>('/auth/verify-email', {
       method: 'POST',
       body: { token },
@@ -98,11 +143,22 @@ export const authApi = {
     return data ?? null;
   },
 
-  async logout(): Promise<void> {
-    // Primeiro a sessão local: as consultas (cockpit, sino…) ficam desligadas e nada novo sai com o
-    // token antigo enquanto o servidor encerra a sessão.
-    useAuthStore.getState().clear();
-    await apiRequest<void>('/auth/logout', { method: 'POST', auth: false });
+  /**
+   * Pede ao servidor para encerrar a sessão (só o cookie de refresh, sem token) e apagar o cookie.
+   * Rejeita em rede, 5xx e tempo esgotado. Quem limpa o store é o `performLogout`.
+   */
+  async revokeSession(): Promise<void> {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), LOGOUT_TIMEOUT_MS);
+    try {
+      await apiRequest<void>('/auth/logout', {
+        method: 'POST',
+        auth: false,
+        signal: controller.signal,
+      });
+    } finally {
+      clearTimeout(timer);
+    }
   },
 
   me: () => apiRequest<User>('/me'),
@@ -114,6 +170,22 @@ export const authApi = {
    */
   async bootstrap() {
     await wakeServer();
+    // Um logout anterior não confirmou no servidor: não restaura a sessão sem a pessoa saber.
+    if (isLogoutPending()) {
+      // Volta do Google já autenticada: a marca era de antes do desvio; a sessão nova vale e a
+      // marca sai sem chamar o servidor (revogar agora derrubaria a sessão nova).
+      const backFromGoogle =
+        isGoogleHandoff() && new URLSearchParams(window.location.search).get('login') === 'google';
+      if (backFromGoogle) {
+        setLogoutPending(false);
+        useAuthStore.getState().setLogoutUnconfirmed(false);
+      } else {
+        await authApi.settlePendingLogout();
+        // Um login que andou junto pode ter aberto a sessão nova: não a derruba.
+        if (useAuthStore.getState().status === 'unknown') useAuthStore.getState().clear();
+        return null;
+      }
+    }
     return refreshSession();
   },
 };

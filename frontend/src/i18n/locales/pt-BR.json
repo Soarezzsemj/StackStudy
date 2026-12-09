@@ -103,7 +103,11 @@
       "wakeHint": "Servidor acordando? A primeira entrada do dia pode levar alguns segundos.",
       "noAccount": "Ainda não tem conta?",
       "toRegister": "Criar conta",
-      "expired": "Sua sessão expirou. Entre de novo para continuar."
+      "expired": "Sua sessão expirou. Entre de novo para continuar.",
+      "logoutUnconfirmed": "Não foi possível confirmar o encerramento da sessão no servidor. Você saiu neste aparelho, mas a sessão pode continuar ativa até o servidor responder.",
+      "logoutRetry": "Tentar encerrar de novo",
+      "logoutRetrying": "Tentando…",
+      "logoutRetryFailed": "Ainda não deu. Verifique a conexão e tente de novo."
     },
     "register": {
       "title": "Criar conta",

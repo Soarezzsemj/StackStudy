@@ -95,6 +95,17 @@ async function parse<T>(res: Response): Promise<T> {
 }
 
 let refreshInFlight: Promise<string | null> | null = null;
+/** Sobe a cada logout: refresh iniciado numa geração antiga nunca grava sessão. */
+let sessionGeneration = 0;
+
+/**
+ * Chamado pelo logout: invalida refresh em andamento (o resultado será descartado) e impede que uma
+ * requisição com 401 em voo abra um refresh novo e reautentique.
+ */
+export function invalidateSession() {
+  sessionGeneration++;
+  refreshInFlight = null;
+}
 
 /**
  * Troca o cookie de refresh por um novo access token.
@@ -103,10 +114,13 @@ let refreshInFlight: Promise<string | null> | null = null;
  */
 export function refreshSession(): Promise<string | null> {
   if (!refreshInFlight) {
-    refreshInFlight = trackSlow(
+    const generation = sessionGeneration;
+    const promise: Promise<string | null> = trackSlow(
       (async () => {
         try {
           const res = await rawRequest('/auth/refresh', { method: 'POST' }, null);
+          // Logout no meio do caminho: o resultado não vale (nem para entrar, nem para derrubar).
+          if (generation !== sessionGeneration) return null;
           // Muitas tentativas (429): não desloga; a sessão continua e o próximo pedido tenta de novo.
           if (res.status === 429) return null;
           if (!res.ok) {
@@ -114,9 +128,11 @@ export function refreshSession(): Promise<string | null> {
             return null;
           }
           const data = (await res.json()) as AuthResponse;
+          if (generation !== sessionGeneration) return null;
           useAuthStore.getState().setSession(data.accessToken, data.user);
           return data.accessToken;
         } catch {
+          if (generation !== sessionGeneration) return null;
           // Sem rede: quem já estava logado continua (o aviso de offline aparece); só no primeiro
           // carregamento, sem sessão conhecida, vai para o login.
           if (useAuthStore.getState().status !== 'authenticated') useAuthStore.getState().clear();
@@ -124,8 +140,10 @@ export function refreshSession(): Promise<string | null> {
         }
       })(),
     ).finally(() => {
-      refreshInFlight = null;
+      // Só solta o seu próprio registro (um logout pode ter aberto outro refresh depois).
+      if (refreshInFlight === promise) refreshInFlight = null;
     });
+    refreshInFlight = promise;
   }
   return refreshInFlight;
 }
@@ -134,13 +152,18 @@ export function refreshSession(): Promise<string | null> {
 async function authorized(path: string, options: RequestOptions): Promise<Response> {
   const useAuth = options.auth ?? true;
   const token = useAuth ? useAuthStore.getState().accessToken : null;
+  const generation = sessionGeneration;
   let res = await sendWithRetry(path, options, token);
 
   if (res.status === 401 && useAuth) {
+    // Saiu da conta com a requisição em voo: não renova (reautenticaria a pessoa).
+    if (generation !== sessionGeneration) return res;
     const fresh = await refreshSession();
-    if (!fresh) return res;
+    if (!fresh || generation !== sessionGeneration) return res;
     res = await sendWithRetry(path, options, fresh);
-    if (res.status === 401) useAuthStore.getState().clear('expired');
+    if (res.status === 401 && generation === sessionGeneration) {
+      useAuthStore.getState().clear('expired');
+    }
   }
   return res;
 }
@@ -222,4 +245,5 @@ export const api = {
 /** Só para testes: limpa o estado do módulo. */
 export function __resetClientForTests() {
   refreshInFlight = null;
+  sessionGeneration = 0;
 }

@@ -5,6 +5,8 @@ import { routes } from '@/app/router';
 import type { SignupConfig } from '@/lib/api/auth';
 import type { GooglePending, SignInMethods } from '@/lib/api/google';
 import * as navigation from '@/lib/navigation';
+import { authApi } from '@/lib/api/auth';
+import { isGoogleHandoff, isLogoutPending, setLogoutPending } from '@/lib/api/logoutPending';
 import { useAuthStore } from '@/stores/authStore';
 import { authBody, jsonResponse, mockApi, renderWithProviders, testUser } from '@/test/utils';
 
@@ -42,6 +44,7 @@ function open(path: string, handlers: Parameters<typeof mockApi>[0] = {}) {
 }
 
 afterEach(() => {
+  localStorage.clear();
   cleanup();
   useAuthStore.getState().clear();
   vi.restoreAllMocks();
@@ -59,6 +62,65 @@ describe('Login com Google', () => {
       'aria-busy',
       'true',
     );
+  });
+
+  it('com logout não confirmado: tenta encerrar a sessão antiga antes de ir ao Google', async () => {
+    const go = vi.spyOn(navigation, 'goTo').mockImplementation(() => undefined);
+    useAuthStore.getState().clear();
+    setLogoutPending(true);
+    const { fetchMock } = open('/login', {
+      'GET /api/auth/config': () => jsonResponse(200, config(true)),
+      'POST /api/auth/logout': () => new Response(null, { status: 204 }),
+    });
+    await userEvent.click(await screen.findByRole('button', { name: 'Continuar com o Google' }));
+    await waitFor(() => expect(go).toHaveBeenCalledWith('/api/auth/google/start'));
+    const urls = fetchMock.mock.calls.map(([u]) => String(u));
+    expect(urls).toContain('/api/auth/logout');
+    expect(isLogoutPending()).toBe(false);
+  });
+
+  it('login + Google ao mesmo tempo: um só POST /logout e o Google só sai depois dele', async () => {
+    const go = vi.spyOn(navigation, 'goTo').mockImplementation(() => undefined);
+    useAuthStore.getState().clear();
+    setLogoutPending(true);
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    const order: string[] = [];
+    const { fetchMock } = open('/login', {
+      'GET /api/auth/config': () => jsonResponse(200, config(true)),
+      'POST /api/auth/logout': async () => {
+        order.push('logout');
+        await gate;
+        return new Response(null, { status: 204 });
+      },
+      'POST /api/auth/login': () => {
+        order.push('login');
+        return jsonResponse(401, { code: 'INVALID_CREDENTIALS', message: 'x' });
+      },
+    });
+    const button = await screen.findByRole('button', { name: 'Continuar com o Google' });
+    const login = authApi.login({ email: 'a@example.com', password: 'x' }).catch(() => undefined);
+    await userEvent.click(button);
+    expect(go).not.toHaveBeenCalled();
+    release();
+    await login;
+    await waitFor(() => expect(go).toHaveBeenCalledWith('/api/auth/google/start'));
+    expect(order).toEqual(['logout', 'login']);
+    expect(fetchMock.mock.calls.filter(([u]) => String(u) === '/api/auth/logout')).toHaveLength(1);
+  });
+
+  it('Google com revogação que falhou: vai ao Google e deixa a marca de desvio', async () => {
+    const go = vi.spyOn(navigation, 'goTo').mockImplementation(() => undefined);
+    useAuthStore.getState().clear();
+    setLogoutPending(true);
+    open('/login', {
+      'GET /api/auth/config': () => jsonResponse(200, config(true)),
+      'POST /api/auth/logout': () => Promise.reject(new TypeError('x')),
+    });
+    await userEvent.click(await screen.findByRole('button', { name: 'Continuar com o Google' }));
+    await waitFor(() => expect(go).toHaveBeenCalled());
+    expect(isGoogleHandoff()).toBe(true);
+    expect(isLogoutPending()).toBe(true);
   });
 
   it('sem a flag, nenhum botão', async () => {

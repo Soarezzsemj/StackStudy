@@ -1,11 +1,10 @@
-import { useQueryClient } from '@tanstack/react-query';
-import { NavLink, useNavigate } from 'react-router-dom';
+import { NavLink } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ADMIN_ITEM, NAV_ITEMS, PROFILE_ITEM } from '@/app/routes';
 import { Avatar, Button, Icon, Wordmark } from '@/components/ui';
 import { accountApi } from '@/lib/api/account';
 import { useAuthStore } from '@/stores/authStore';
-import { authApi } from '@/lib/api/auth';
+import { useLogout } from '@/features/auth/performLogout';
 import { changeLanguage, SUPPORTED_LANGUAGES, type Language } from '@/i18n';
 import { cn } from '@/lib/cn';
 import { navTarget } from '@/features/tour/tourSteps';
@@ -27,8 +26,7 @@ export function Sidebar({
 }) {
   const { t, i18n } = useTranslation();
   const user = useAuthStore((s) => s.user);
-  const navigate = useNavigate();
-  const queryClient = useQueryClient();
+  const handleLogout = useLogout();
   const items = [...NAV_ITEMS, ...(user?.role === 'ADMIN' ? [ADMIN_ITEM] : [])];
 
   /** Troca o idioma na hora e grava na conta (vale no próximo login, em qualquer aparelho). */
@@ -39,13 +37,6 @@ export function Sidebar({
       useAuthStore.getState().setUser({ ...current, locale: lang });
       accountApi.updatePreferences({ locale: lang }).catch(() => undefined);
     }
-  }
-
-  async function handleLogout() {
-    // Consultas em voo não podem chegar ao servidor já sem sessão (daria 401 à toa).
-    await queryClient.cancelQueries();
-    await authApi.logout().catch(() => undefined);
-    navigate('/login', { replace: true });
   }
 
   if (compact) {

@@ -1,11 +1,10 @@
 import { useState, type FormEvent } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { Trans, useTranslation } from 'react-i18next';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui';
 import { LEGAL_DOCUMENTS } from '@/content/legal/documents';
 import { slugify } from '@/content/legal/legalMarkdown';
-import { authApi } from '@/lib/api/auth';
 import { ApiError } from '@/lib/api/client';
 import { legalApi } from '@/lib/api/legal';
 import { accountApi } from '@/lib/api/account';
@@ -13,6 +12,7 @@ import { downloadJson, exportFileName } from '@/features/profile/helpers';
 import { CONTACT_EMAIL } from '@/lib/site';
 import { AuthLayout } from './AuthLayout';
 import { errorMessage } from './errorMessage';
+import { useLogout } from './performLogout';
 import { Consent } from './signup/SignupFields';
 
 /** Âncora do "Registro de mudanças" nos dois documentos. */
@@ -26,7 +26,6 @@ const TOPICS = ['ai', 'notebooks', 'google', 'payments', 'transfers'] as const;
  */
 export function LegalUpdatePage() {
   const { t } = useTranslation();
-  const navigate = useNavigate();
   const [acceptTerms, setAcceptTerms] = useState(false);
   const [confirmAge, setConfirmAge] = useState(false);
   const [tried, setTried] = useState(false);
@@ -51,10 +50,7 @@ export function LegalUpdatePage() {
     });
   }
 
-  async function leave() {
-    await authApi.logout();
-    navigate('/login', { replace: true });
-  }
+  const leave = useLogout();
 
   const link = (to: string) => (
     <Link

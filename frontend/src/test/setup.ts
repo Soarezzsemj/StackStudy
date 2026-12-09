@@ -11,6 +11,7 @@ import { useRoomStore } from '@/stores/roomStore';
 import { useTourStore } from '@/stores/tourStore';
 import { DEFAULT_FILTERS } from '@/features/stack/filters';
 import { __resetClientForTests } from '@/lib/api/client';
+import { __resetAuthForTests } from '@/lib/api/auth';
 import { __resetWakeForTests } from '@/lib/api/wake';
 
 // O React Router cria `new Request(url, { signal })` com o AbortSignal do jsdom,
@@ -132,7 +133,9 @@ afterEach(() => {
     accessToken: null,
     user: null,
     sessionExpired: false,
+    logoutUnconfirmed: false,
   });
+  localStorage.clear();
   useUiStore.setState({ paletteOpen: false, mobileNavOpen: false });
   useDeepWorkStore.setState({
     mode: 'POMODORO',
@@ -153,6 +156,7 @@ afterEach(() => {
     dialog: null,
   });
   __resetClientForTests();
+  __resetAuthForTests();
   __resetWakeForTests();
   vi.useRealTimers();
 });

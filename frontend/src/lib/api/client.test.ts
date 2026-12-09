@@ -94,7 +94,7 @@ describe('api client', () => {
 });
 
 describe('auth api', () => {
-  it('login stores the session; logout clears it', async () => {
+  it('login stores the session; revokeSession asks the server', async () => {
     const fetchMock = mockFetch(async (url) =>
       url.endsWith('/logout')
         ? new Response(null, { status: 204 })
@@ -107,8 +107,8 @@ describe('auth api', () => {
     const loginHeaders = fetchMock.mock.calls[0]![1]!.headers as Record<string, string>;
     expect(loginHeaders.Authorization).toBeUndefined();
 
-    await authApi.logout();
-    expect(useAuthStore.getState()).toMatchObject({ status: 'anonymous', accessToken: null });
+    await authApi.revokeSession();
+    expect(fetchMock.mock.calls.at(-1)![0]).toBe('/api/auth/logout');
   });
 
   it('bootstrap marks the user anonymous when there is no refresh cookie', async () => {

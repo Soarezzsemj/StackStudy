@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { authApi } from '@/lib/api/auth';
 import { googleStartUrl } from '@/lib/api/google';
+import { isLogoutPending, markGoogleHandoff } from '@/lib/api/logoutPending';
 import { goTo } from '@/lib/navigation';
 
 /**
@@ -24,7 +26,16 @@ export function GoogleButton({
       type="button"
       onClick={() => {
         setLeaving(true);
-        goTo(googleStartUrl(linkTicket));
+        const url = googleStartUrl(linkTicket);
+        // O Google volta com a sessão nova num cookie: encerra a antiga antes de sair (promise
+        // compartilhada com o login e o bootstrap). Se falhar, a marca fica e vira "desvio pelo Google":
+        // só uma volta autenticada a apaga, sem revogar.
+        if (isLogoutPending()) {
+          void authApi.settlePendingLogout().then((result) => {
+            if (result === 'failed') markGoogleHandoff();
+            goTo(url);
+          });
+        } else goTo(url);
       }}
       disabled={leaving}
       aria-busy={leaving}

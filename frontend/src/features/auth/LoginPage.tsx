@@ -10,6 +10,7 @@ import { AuthCorner, AuthLayout } from './AuthLayout';
 import { errorMessage } from './errorMessage';
 import { GoogleButton } from './GoogleButton';
 import { GoogleConfirmLink } from './GoogleConfirmLink';
+import { retryRevokeSession } from './performLogout';
 import { useSignupConfig } from './googleQueries';
 
 /** Volta do Google com aviso (o resto da tela continua igual). */
@@ -24,6 +25,13 @@ export function LoginPage() {
   const [password, setPassword] = useState('');
   const from = safeRedirect((location.state as { from?: string } | null)?.from);
   const expired = useAuthStore((s) => s.sessionExpired);
+  const logoutUnconfirmed = useAuthStore((s) => s.logoutUnconfirmed);
+  const [retry, setRetry] = useState<'idle' | 'busy' | 'failed'>('idle');
+
+  async function retryLogout() {
+    setRetry('busy');
+    setRetry((await retryRevokeSession()) ? 'idle' : 'failed');
+  }
   // Volta do login com Google (Fase 21): aviso ou confirmação da senha para vincular.
   const google = new URLSearchParams(location.search).get('google');
   const notice = GOOGLE_NOTICES.find((n) => n === google) as GoogleNotice | undefined;
@@ -52,23 +60,45 @@ export function LoginPage() {
         />
       }
       notice={
-        notice ? (
-          <p
-            role="status"
-            className="mb-6 rounded-inner border border-warning/40 bg-warning/10 px-4 py-3 text-sm text-text"
-          >
-            {t(`google.notice.${notice}`)}
-          </p>
-        ) : (
-          expired && (
+        <>
+          {logoutUnconfirmed && (
+            <div
+              role="alert"
+              className="mb-6 flex flex-col gap-3 rounded-inner border border-warning/40 bg-warning/10 px-4 py-3 text-sm text-text"
+            >
+              <p>{t('auth.login.logoutUnconfirmed')}</p>
+              {retry === 'failed' && (
+                <p className="text-text-secondary">{t('auth.login.logoutRetryFailed')}</p>
+              )}
+              <Button
+                type="button"
+                variant="ghost"
+                className="self-start"
+                disabled={retry === 'busy'}
+                onClick={() => void retryLogout()}
+              >
+                {retry === 'busy' ? t('auth.login.logoutRetrying') : t('auth.login.logoutRetry')}
+              </Button>
+            </div>
+          )}
+          {notice ? (
             <p
               role="status"
               className="mb-6 rounded-inner border border-warning/40 bg-warning/10 px-4 py-3 text-sm text-text"
             >
-              {t('auth.login.expired')}
+              {t(`google.notice.${notice}`)}
             </p>
-          )
-        )
+          ) : (
+            expired && (
+              <p
+                role="status"
+                className="mb-6 rounded-inner border border-warning/40 bg-warning/10 px-4 py-3 text-sm text-text"
+              >
+                {t('auth.login.expired')}
+              </p>
+            )
+          )}
+        </>
       }
       footer={t('auth.login.wakeHint')}
     >

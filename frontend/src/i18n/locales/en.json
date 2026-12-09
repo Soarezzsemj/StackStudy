@@ -103,7 +103,11 @@
       "wakeHint": "Server waking up? The first sign-in of the day can take a few seconds.",
       "noAccount": "No account yet?",
       "toRegister": "Create account",
-      "expired": "Your session expired. Sign in again to continue."
+      "expired": "Your session expired. Sign in again to continue.",
+      "logoutUnconfirmed": "We could not confirm that the server ended your session. You are signed out on this device, but the session may stay active until the server responds.",
+      "logoutRetry": "Try ending it again",
+      "logoutRetrying": "Trying…",
+      "logoutRetryFailed": "It did not work yet. Check your connection and try again."
     },
     "register": {
       "title": "Create account",

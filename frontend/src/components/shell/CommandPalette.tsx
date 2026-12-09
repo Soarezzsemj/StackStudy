@@ -4,7 +4,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ADMIN_ITEM, NAV_ITEMS, PROFILE_ITEM } from '@/app/routes';
 import { useAuthStore } from '@/stores/authStore';
-import { authApi } from '@/lib/api/auth';
+import { useLogout } from '@/features/auth/performLogout';
 import { Icon } from '@/components/ui';
 import { useUiStore } from '@/stores/uiStore';
 import { useStackStore, type StackDialog } from '@/stores/stackStore';
@@ -42,6 +42,7 @@ const ACCOUNT_LINKS: { key: string; icon: IconName; to: string }[] = [
 export function CommandPalette() {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const logout = useLogout();
   const location = useLocation();
   const open = useUiStore((s) => s.paletteOpen);
   const setOpen = useUiStore((s) => s.setPaletteOpen);
@@ -192,10 +193,7 @@ export function CommandPalette() {
             value={t('palette.logout')}
             onSelect={() =>
               run(() => {
-                void authApi
-                  .logout()
-                  .catch(() => undefined)
-                  .then(() => navigate('/login', { replace: true }));
+                void logout();
               })
             }
             className={ITEM_CLASS}
