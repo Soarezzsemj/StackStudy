@@ -18,11 +18,11 @@ Legenda de status: A FAZER | EM ANDAMENTO (agente) | PRONTO PARA REVISÃO | REVI
 
 | # | Tarefa | Agente | Status | Depende de | Notas |
 |---|---|---|---|---|---|
-| 1 | **QA com Playwright: suíte completa (PRIORIDADE)** | Implementador (com Codex rodando a suíte) | PRONTO PARA REVISÃO | base pronta | Fase A completa: 110 passaram, 0 falharam, 31 ignorados (fixme das Fases 27/29/30) nos 5 viewports; relatório em `docs/agents/relatorios/qa/2026-12-06.md`. Fase B (backend local) segue pendente, só quando o humano pedir. Codex: rodar `npx playwright test` e `npm test` e revisar o diff |
-| 2 | Corrigir CI do front (npm audit) | Implementador | PRONTO PARA REVISÃO | — | Inclui as 11 vulnerabilidades (3 críticas); QA valida depois |
-| 3 | Retry do Gemini em 503/429 e log do status HTTP | Implementador | PRONTO PARA REVISÃO | — | QA valida com a API simulada |
-| 4 | Fase 27: Questionários como área própria | Implementador | PRONTO PARA REVISÃO | 1, 2 | QA escreve o teste do fluxo de questionários |
-| 5 | Fase 29: Sino de avisos | Implementador | PRONTO PARA REVISÃO | 4 | V25; `mvn verify` 535/0 falhas, Vitest, lint, typecheck, build, Playwright 155 ok/21 skip (Fase 30), db-restore-drill ok. Codex: rodar `mvn verify`, `npm test`, `npx playwright test` e revisar o diff |
+| 1 | **QA com Playwright: suíte completa (PRIORIDADE)** | Implementador (com Codex rodando a suíte) | REVISADO (commitada) | base pronta | Fase A completa: 110 passaram, 0 falharam, 31 ignorados (fixme das Fases 27/29/30) nos 5 viewports; relatório em `docs/agents/relatorios/qa/2026-12-06.md`. Fase B (backend local) segue pendente, só quando o humano pedir. Codex: rodar `npx playwright test` e `npm test` e revisar o diff |
+| 2 | Corrigir CI do front (npm audit) | Implementador | REVISADO (commitada) | — | Inclui as 11 vulnerabilidades (3 críticas); QA valida depois |
+| 3 | Retry do Gemini em 503/429 e log do status HTTP | Implementador | REVISADO (commitada) | — | QA valida com a API simulada |
+| 4 | Fase 27: Questionários como área própria | Implementador | REVISADO (commitada) | 1, 2 | QA escreve o teste do fluxo de questionários |
+| 5 | Fase 29: Sino de avisos | Implementador | REVISADO (commitada) | 4 | V25; `mvn verify` 535/0 falhas, Vitest, lint, typecheck, build, Playwright 155 ok/21 skip (Fase 30), db-restore-drill ok. Codex: rodar `mvn verify`, `npm test`, `npx playwright test` e revisar o diff |
 | 6 | Fase 30: Timer de foco persistente | Implementador | A FAZER | 5 | QA valida o chip entre telas |
 
 Já concluídas: Fases 24, 25, 26, 28, textos legais e a base do Playwright (config, Chromium, smoke passando). Mockup: https://claude.ai/artifact/RmKhNu1hdeAnjN7WwE5hUU
