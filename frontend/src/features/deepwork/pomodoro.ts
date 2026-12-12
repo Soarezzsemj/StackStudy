@@ -38,6 +38,22 @@ export function nextBreak(
   };
 }
 
+/**
+ * Pausa depois de um foco que terminou em `endedAt` (ms). Conta a partir do fim PLANEJADO do foco,
+ * não de "agora": se o app ficou fechado, a pausa já pode ter passado (inteira ou em parte).
+ * Devolve a pausa em andamento ou `null` se já venceu (o Deep Work não inicia um novo foco
+ * sozinho: a pessoa só recebe o aviso "pronto para o próximo foco").
+ */
+export function catchUpBreak(
+  completedFocus: number,
+  settings: DeepWorkSettings,
+  endedAt: number,
+  now: number,
+): BreakState | null {
+  const pause = nextBreak(completedFocus, settings, Math.min(endedAt, now));
+  return breakRemaining(pause, now) > 0 ? pause : null;
+}
+
 /** Segundos restantes da pausa (nunca negativo). */
 export function breakRemaining(state: BreakState, now: number): number {
   return Math.max(0, Math.ceil(state.durationSeconds - (now - state.startedAt) / 1000));

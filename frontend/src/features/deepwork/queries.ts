@@ -12,6 +12,7 @@ import {
 } from '@/lib/api/deepwork';
 import type { Page } from '@/lib/api/stack';
 import { useAuthStore } from '@/stores/authStore';
+import { broadcastSessionChange } from './tabSignals';
 
 export const deepWorkKeys = {
   all: ['deepwork'] as const,
@@ -84,8 +85,10 @@ export function useHistory() {
 /** Ações sobre a sessão ativa. A resposta já traz o estado novo (e o relógio do servidor). */
 export function useSessionActions() {
   const qc = useQueryClient();
-  const setActive = (s: StudySession) =>
+  const setActive = (s: StudySession) => {
     qc.setQueryData<ActiveSession | null>(deepWorkKeys.active, s.active ? withOffset(s) : null);
+    broadcastSessionChange();
+  };
   // Sessão encerrada muda estatísticas, heatmap e histórico.
   const refreshTotals = () =>
     Promise.all([
@@ -125,7 +128,10 @@ export function useSessionActions() {
     }),
     cancel: useMutation({
       mutationFn: (id: string) => deepWorkApi.cancel(id),
-      onSuccess: () => qc.setQueryData(deepWorkKeys.active, null),
+      onSuccess: () => {
+        qc.setQueryData(deepWorkKeys.active, null);
+        broadcastSessionChange();
+      },
       onError: resync,
     }),
   };

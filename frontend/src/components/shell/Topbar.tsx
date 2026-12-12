@@ -2,6 +2,7 @@ import { useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { findNavItem } from '@/app/routes';
 import { Button, Icon } from '@/components/ui';
+import { DeepWorkChip } from '@/features/deepwork/DeepWorkChip';
 import { NotificationBell } from '@/features/notifications/NotificationBell';
 import { useUiStore } from '@/stores/uiStore';
 
@@ -37,6 +38,7 @@ export function Topbar() {
         </ol>
       </nav>
 
+      <DeepWorkChip />
       <button
         type="button"
         onClick={() => setPaletteOpen(true)}

@@ -3279,5 +3279,25 @@
       "SHORT_BREAK": "Pausa curta: respire um pouco.",
       "LONG_BREAK": "Pausa longa: você merece."
     }
+  },
+  "timer": {
+    "heading": "DEEP WORK",
+    "panelLabel": "Timer de foco",
+    "progress": "Progresso da fase",
+    "cycle": "Ciclo {{current}} de {{total}}",
+    "skip": "Pular fase",
+    "open": "Abrir Deep Work",
+    "end": "Encerrar sessão",
+    "retry": "Tentar de novo",
+    "saveFailed": "Não foi possível salvar agora. O tempo não se perdeu: a sessão continua ativa. Tente de novo.",
+    "savedTitle": "Sessão salva",
+    "savedBody_one": "{{count}} minuto de foco registrado no Deep Work.",
+    "savedBody_other": "{{count}} minutos de foco registrados no Deep Work.",
+    "savedShort": "Menos de 1 minuto de foco registrado.",
+    "phaseNow": "Fase atual: {{phase}}",
+    "chipRemaining_one": "Timer de foco, {{phase}}, {{count}} minuto restante",
+    "chipRemaining_other": "Timer de foco, {{phase}}, {{count}} minutos restantes",
+    "chipElapsed_one": "Timer de foco, {{phase}}, {{count}} minuto decorrido",
+    "chipElapsed_other": "Timer de foco, {{phase}}, {{count}} minutos decorridos"
   }
 }

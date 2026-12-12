@@ -152,7 +152,7 @@ describe('Deep Work page', () => {
     await waitFor(() => expect(timer.textContent).toMatch(/^1[45]:\d\d$/));
     expect(screen.getByRole('button', { name: 'Pausar' })).toBeInTheDocument();
     // Título da aba mostra o tempo restante.
-    await waitFor(() => expect(document.title).toMatch(/^1[45]:\d\d · Foco$/));
+    await waitFor(() => expect(document.title).toMatch(/^FOCO 1[45]:\d\d · StackStudy$/));
     // A barra de status mostra a sessão em qualquer tela.
     const status = screen.getByRole('contentinfo', { name: 'Barra de status' });
     expect(within(status).getByText('Anatomia')).toBeInTheDocument();
@@ -179,18 +179,18 @@ describe('Deep Work page', () => {
 
   it('completes automatically when the pomodoro ends and starts the break', async () => {
     const { fetchMock } = setup({
-      // Reabriu o app 30 min depois de iniciar um pomodoro de 25.
-      'GET /api/deepwork/sessions/active': () => jsonResponse(200, activeSession(30)),
+      // Reabriu o app 27 min depois de iniciar um pomodoro de 25.
+      'GET /api/deepwork/sessions/active': () => jsonResponse(200, activeSession(27)),
       'POST /api/deepwork/sessions/sess1/complete': () =>
-        jsonResponse(200, activeSession(30, { active: false, effectiveSeconds: 1500 })),
+        jsonResponse(200, activeSession(27, { active: false, effectiveSeconds: 1500 })),
     });
     await waitFor(() =>
       expect(calls(fetchMock, 'POST', '/api/deepwork/sessions/sess1/complete')).toHaveLength(1),
     );
     await waitFor(() => expect(useDeepWorkStore.getState().breakState?.kind).toBe('shortBreak'));
     expect(useDeepWorkStore.getState().completedFocus).toBe(1);
-    expect(await screen.findByText('Pausa curta')).toBeInTheDocument();
-    expect(screen.getByRole('timer')).toHaveTextContent(/^0[45]:\d\d$/);
+    expect((await screen.findAllByText('Pausa curta')).length).toBeGreaterThan(0);
+    expect(screen.getByRole('timer')).toHaveTextContent(/^0[23]:\d\d$/);
   });
 
   it('completes with a commit message', async () => {

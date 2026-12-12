@@ -45,6 +45,7 @@ Cockpit para estudantes de qualquer curso (posicionamento neutro, ver Decisão 2
 | 28 | Tour guiado do primeiro acesso (depois dos Termos): estado na conta, destaque por `data-tour`, painel no celular, "Refazer tour" em Perfil › Ajuda | ✅ |
 | 27 | Questionários como área própria: entidade `quizzes` (IA ou manual), lista com números do mês, responder uma por vez (retomável), resultado com revisão, refazer erros; `/api/quizzes` sem exigir IA | ✅ |
 | 29 | Sino de avisos: `notifications` (CARDS_READY, QUIZ_READY, DUE_SOON, GOAL_REACHED), sem job nem websocket, contagem só com a aba visível, limpar/desfazer, retenção de 30 dias, preferências por tipo, avisos locais do timer preparados para a Fase 30 | ✅ |
+| 30 | Timer de foco persistente: chip no cabeçalho (fase + mm:ss) e painel de controles em qualquer tela, fim de fase anunciado uma vez (sino, toast, som e aviso do navegador opcionais), título da aba, sincronia entre abas; sem estado novo no servidor | ✅ |
 | 26 | Responsividade (QA em produção): página sem rolagem horizontal, diálogos com rodapé fixo, barra lateral/gaveta roláveis, "Mover para" em portal, campos de 16 px, alvos de 44 px, fonte sem data: URI; auditoria com Playwright | ✅ |
 
 # Leia e siga o arquivo @AGENTS.md, path: StackStudy\AGENTS.md
@@ -453,8 +454,8 @@ rascunho não salvo) e, na Fase 19, `MaterialTopicsTask` e `MaterialGenerationTa
   vale no lugar da espera e, se não couber no `total-budget`, não repete. No máximo `max-attempts`
   chamadas, e cada uma respeita o que sobra do total (nunca o excede: se a espera o consumir, esgota) (`stackstudy.ai.gemini.retry.*`; env
   `AI_GEMINI_RETRY_{MAX_ATTEMPTS,INITIAL_DELAY,MAX_DELAY,JITTER,TOTAL_BUDGET}`; padrões 3, PT1S, PT8S,
-  PT0.25S, PT40S). Esgotou = o mesmo `AiProviderException` de antes (`AI_BUSY` para 429/503/rede,
-  `AI_UNAVAILABLE` para o resto) e a unidade é devolvida como sempre. Logs do provedor, sem chave,
+  PT0.25S, PT40S). Esgotou = o mesmo `AiProviderException` de antes (`AI_BUSY` para 429, qualquer 5xx e rede/tempo esgotado;
+  `AI_UNAVAILABLE` para os outros 4xx; a nova tentativa continua só nos casos acima) e a unidade é devolvida como sempre. Logs do provedor, sem chave,
   prompt nem material: `gemini_attempt op= model= tier=free|paid attempt=n/N httpStatus= providerError=
   reason= attemptMs= retry=yes|no_* waitMs=` (WARN a cada falha), `gemini_call ... result=EXHAUSTED`
   (ERROR, só ao esgotar) e `result=OK_AFTER_RETRY` (INFO). O `ai_call` continua com um registro por
@@ -641,6 +642,17 @@ guardavam resposta e acerto por questão, com dono. Mapa antes/depois em `docs/q
 - Testes: `QuizzesIntegrationTest` (fluxo, IDOR, exportação, origem IA, HTML recusado, limite de escrita), `QuizzesAiDisabledIntegrationTest` (manual funciona com IA desligada, `/api/ai/quiz/**` 404), `QuizBackfillMigrationTest`, `quizzesLogic.test.ts`, `QuizzesPage`,
   `QuizPlayPage`, `QuizResultPage`, `QuizNewPage` e `QuizzesFlow` (Vitest), `e2e/questionarios.spec.ts`.
 
+## Timer de foco persistente (Fase 30)
+
+Mapa em `docs/timer-mapa.md`. **Nenhum estado novo nem migration**: o timer deriva do que o Deep Work já tem (sessão do servidor + `deepWorkStore.breakState`/`completedFocus`) e das durações de `GET /api/deepwork/settings` (25/5/15, longa a cada 4).
+
+- `features/deepwork/timerView.ts` (puro, testado): fase (`focus|paused|shortBreak|longBreak`), segundos, progresso, ciclo, `endsAt`, `overdue`; `chipLabel` (rótulo sem segundos). `useTimerClock`: 1 s só com a aba visível; oculta, um único `setTimeout` até o fim da fase.
+- `DeepWorkChip` (no `Topbar`, à esquerda da busca): só com sessão ou pausa; bolinha (sem pulso com `prefers-reduced-motion`), fase e tempo; no celular só bolinha e tempo. Painel (`role="dialog"`; Esc fecha e devolve o foco; no celular, de baixo): matéria, tempo, barra, "Ciclo N de 4", Pausar/Retomar, Pular fase, Abrir Deep Work, Encerrar sessão. Só a MUDANÇA de fase é anunciada (`role="status"`).
+- Encerrar usa o `complete` existente e mostra o resumo; falha mantém a sessão ativa (o tempo não se perde), mostra "Tentar de novo", e a conclusão automática tenta de novo a cada 15 s.
+- `DeepWorkEngine` (AppShell): conclui o Pomodoro vencido (também ao reabrir), encerra a pausa, título da aba "FOCO 18:41 · StackStudy", sincroniza abas. Fim de fase = `usePhaseAnnouncer`: `claimPhaseEnd` (chave em `localStorage`, uma aba só) → `publishLocalNotice`, toast, som e aviso do navegador (`useAlert`: configurações do Deep Work ou Perfil › Avisos).
+- Abas: `tabSync` reidrata o `deepWorkStore` e refaz a consulta da sessão ativa por `storage` (`broadcastSessionChange` em toda ação de sessão).
+- Testes: `timerView.test.ts`, `DeepWorkChip.test.tsx`, `DeepWorkPage.test.tsx`.
+
 ## Sino de avisos (Fase 29)
 
 Mapa antes/depois em `docs/notificacoes-mapa.md`. Pacote `notification` (JDBC), tudo do dono, sem job e sem websocket.
@@ -651,7 +663,7 @@ Mapa antes/depois em `docs/notificacoes-mapa.md`. Pacote `notification` (JDBC), 
 - **Quem gera**: `GOAL_REACHED` em `SessionService` (concluir ou registrar sessão manual: soma da semana seg–dom no fuso do perfil ≥ meta; dedupe `goal:<segunda>`). `DUE_SOON` preguiçoso em `POST /sync` (tarefa não feita com prazo em < 24 h; dedupe `due:<tarefa>:<dia local>`, até 20 por chamada), chamado pelo frontend ao abrir o app e ao voltar à aba (máx. 1 vez a cada 10 min). `CARDS_READY`/`QUIZ_READY`: a geração por IA é **síncrona** e os rascunhos vivem na tela `/flashcards/ia`; o item só existe ao salvar (`/ai/material/cards`, `/ai/quiz/questions`). Se a pessoa já saiu da tela (ou a aba está oculta) quando o salvar termina, o frontend (`notifyReadyIfAway`, `onSuccess` do hook) chama `POST /ready` com tipo, id do item e quantidade; o servidor confere o dono (deck/questionário de outro usuário = 404), monta o link (`/flashcards/decks/:id`, `/quizzes/:id`) e respeita a preferência. Quem espera na tela não recebe aviso. O cliente só pode pedir esses dois tipos.
 - **Preferências**: aplicadas na hora de gerar. "Avisos do navegador" (Notification API) fica só no navegador (`localStorage` `stackstudy.browserNotices`, desligado); a permissão só é pedida ao ligar em Perfil › Avisos (`#avisos`).
 - **Atualização**: contagem ao carregar, ao voltar o foco (`staleTime` 0), após salvar item de IA e a cada 5 min **só com a aba visível** (`usePageVisible`; com a aba oculta nenhuma consulta). A lista só é lida com o painel aberto.
-- **Fase 30 (preparado)**: `publishLocalNotice('FOCUS' | 'SHORT_BREAK' | 'LONG_BREAK')` em `features/notifications/localNotices.ts` guarda o aviso só em memória (Zustand); o sino mostra e agrupa fases seguidas ("N mudanças de fase no Deep Work") e o contador soma 1 se houver fase não lida. O timer só precisa chamar essa função a cada mudança de fase.
+- **Fase 30 (feito, ver "Timer de foco")**: `publishLocalNotice('FOCUS' | 'SHORT_BREAK' | 'LONG_BREAK')` em `features/notifications/localNotices.ts` guarda o aviso só em memória (Zustand); o sino mostra e agrupa fases seguidas ("N mudanças de fase no Deep Work") e o contador soma 1 se houver fase não lida. O timer só precisa chamar essa função a cada mudança de fase.
 - **Tela**: sino ao lado da busca (`aria-label` "Notificações, N não lidas", 99+), painel como diálogo não modal (Esc fecha e devolve o foco, setas percorrem os avisos, filtros Todas/Não lidas, marcar tudo, limpar/desfazer, rodapé "Os avisos ficam por 30 dias" e link para as preferências); no celular ocupa a largura da tela com rolagem interna. Toast discreto em região `aria-live="polite"` quando chega aviso novo com a pessoa no app.
 - Testes: `NotificationIntegrationTest` (dedupe, dono, preferências, prazo preguiçoso, meta uma vez por semana, limpar/desfazer, retenção, IDOR, exportação), `noticeLogic.test.ts`, `NotificationBell.test.tsx`, `NotificationsHost.test.tsx`, `NotificationPreferences.test.tsx`, `e2e/notificacoes.spec.ts`.
 

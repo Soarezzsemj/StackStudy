@@ -3279,5 +3279,25 @@
       "SHORT_BREAK": "Short break: take a breath.",
       "LONG_BREAK": "Long break: you earned it."
     }
+  },
+  "timer": {
+    "heading": "DEEP WORK",
+    "panelLabel": "Focus timer",
+    "progress": "Phase progress",
+    "cycle": "Cycle {{current}} of {{total}}",
+    "skip": "Skip phase",
+    "open": "Open Deep Work",
+    "end": "End session",
+    "retry": "Try again",
+    "saveFailed": "Could not save right now. Your time is not lost: the session is still active. Try again.",
+    "savedTitle": "Session saved",
+    "savedBody_one": "{{count}} minute of focus logged in Deep Work.",
+    "savedBody_other": "{{count}} minutes of focus logged in Deep Work.",
+    "savedShort": "Less than 1 minute of focus logged.",
+    "phaseNow": "Current phase: {{phase}}",
+    "chipRemaining_one": "Focus timer, {{phase}}, {{count}} minute left",
+    "chipRemaining_other": "Focus timer, {{phase}}, {{count}} minutes left",
+    "chipElapsed_one": "Focus timer, {{phase}}, {{count}} minute elapsed",
+    "chipElapsed_other": "Focus timer, {{phase}}, {{count}} minutes elapsed"
   }
 }
